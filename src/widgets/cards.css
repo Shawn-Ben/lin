@@ -1,0 +1,336 @@
+/* Every widget is the same block of material. It glows from below as you get closer to the goal. */
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-card);
+  background: #1a1310;
+  color: #fff;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to top, #f0a878 0, #d9713a 9px, #b84a16 34px, #9c3a10 34%, #6b220c 60%, rgb(64 22 9 / 0.75) 80%, rgb(47 19 11 / 0) 100%);
+  transform: translateY(calc((1 - var(--heat, 0)) * 82%));
+  transition: transform 1s var(--ease);
+}
+/* Frosted rim, like light caught in the edge of glass */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 226 210 / 0.1),
+    inset 0 0 30px rgb(255 214 192 / 0.12);
+  pointer-events: none;
+}
+.card-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.card-open:focus-visible {
+  outline-offset: -5px;
+}
+.card-in {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 15px 16px 17px;
+  pointer-events: none;
+}
+.card-in button {
+  pointer-events: auto;
+}
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.card-top h3 {
+  flex: 1;
+  font: inherit;
+  white-space: nowrap;
+}
+.card-top .round {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: -1px -3px 0 0;
+}
+/* The touch area stays 44px even though the circle looks smaller */
+.card-top .round::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.card-top .date {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.13);
+  font-size: 0.875rem;
+}
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: auto;
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.figure .count {
+  font-variant-numeric: tabular-nums;
+}
+.figure small {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #f1e4dc;
+}
+.sub {
+  color: #f1e4dc;
+  font-size: 0.875rem;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.card .ticks {
+  margin-top: 11px;
+}
+.pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+.pair .figure {
+  margin: 0;
+}
+.pair > :last-child:not(:first-child) {
+  text-align: right;
+}
+.pair > :last-child:not(:first-child) .figure {
+  justify-content: flex-end;
+}
+
+/* Calories */
+.calories.large .card-in {
+  padding: 20px 20px 22px;
+}
+.calories.large .card-top {
+  font-size: 1.125rem;
+}
+.calories.large .figure {
+  font-size: 1.5rem;
+}
+.calories.large .ticks {
+  height: 34px;
+  margin-top: 14px;
+}
+.big-dots {
+  display: flex;
+  align-items: flex-end;
+  align-self: center;
+  gap: 10px;
+  margin: auto;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  transition: transform 0.32s var(--spring);
+}
+.big-dots:active {
+  transform: scale(0.96);
+  transition-duration: 0.04s;
+}
+.big-dots .dots {
+  width: auto;
+  height: 98px;
+}
+.wide .big-dots {
+  margin: auto 0 0;
+  padding: 0;
+  font-size: 1.125rem;
+}
+.wide .big-dots .dots {
+  height: 46px;
+}
+
+/* Nutrition */
+.macros {
+  flex: 1;
+  display: grid;
+  align-content: end;
+  gap: 11px;
+}
+.macros dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.macros dl > div {
+  display: flex;
+  justify-content: space-between;
+}
+.macros dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9375rem;
+}
+.macros dt::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--tone);
+}
+.macros dd {
+  margin: 0;
+  font-weight: 600;
+}
+.macros dd:not(.figure) small {
+  margin-left: 2px;
+  font-weight: 500;
+}
+.macros .protein {
+  --tone: #fff;
+}
+.macros .carbs {
+  --tone: #ffb48a;
+}
+.macros .fat {
+  --tone: #2b0f05;
+}
+.macros .fat dt::before {
+  box-shadow: 0 0 0 1.5px #ffd9c4;
+}
+.wide .macros dl {
+  grid-template-columns: repeat(3, 1fr);
+}
+.wide .macros dl > div {
+  flex-direction: column-reverse;
+}
+.split {
+  display: flex;
+  gap: 3px;
+  height: 22px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.24);
+}
+.split i {
+  flex: 0 1 0;
+  background: var(--tone);
+  transition: flex-grow 0.6s var(--ease);
+}
+.split .fat {
+  box-shadow: inset 0 0 0 1.5px #ffd9c4;
+}
+
+/* Muscle sets */
+.muscles .card-in {
+  gap: 4px;
+}
+.muscles.large .card-in {
+  padding: 18px 20px 18px;
+}
+.muscles.large .card-top {
+  font-size: 1.125rem;
+}
+.muscle-list {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.muscle-list li {
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+}
+.muscle-list b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.muscle-list .ticks {
+  grid-column: 1 / -1;
+  height: 12px;
+  margin-top: 4px;
+}
+.muscle-list .ticks i {
+  max-width: none;
+}
+
+/* Weight */
+.trend {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin-top: 6px;
+  overflow: visible;
+}
+.trend path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.trend .dot {
+  stroke: #b5a59b;
+  stroke-width: 4;
+}
+.trend .last {
+  stroke: var(--ember);
+  stroke-width: 10;
+}
+.weight .pair {
+  margin-top: 2px;
+}
+
+/* Sleep */
+.nights {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  height: 74px;
+}
+.nights span {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  height: 100%;
+  font-size: 0.75rem;
+  color: #f1e4dc;
+}
+.nights i {
+  width: 14px;
+  height: calc(var(--h) * 54px);
+  min-height: 3px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.5);
+  transition: height 0.6s var(--ease);
+}
+.nights .now i {
+  background: #fff;
+}

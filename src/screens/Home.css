@@ -1,0 +1,32 @@
+.edit-bar {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #000 55%);
+  pointer-events: none;
+}
+.edit-bar .key {
+  flex: 0 1 190px;
+  pointer-events: auto;
+}
+/* Messages sit above the arrange bar instead of covering it */
+body:has(.edit-bar) .toast {
+  bottom: calc(86px + env(safe-area-inset-bottom));
+}
+.install {
+  margin: 34px var(--gutter) 0;
+  color: var(--ink-soft);
+}
+.install h2 {
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.install ol {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}

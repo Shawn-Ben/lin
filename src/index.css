@@ -1,0 +1,284 @@
+/* Colors: black page, warm dark surfaces, one ember ramp. Text pairs are checked for contrast; keep it that way when adding more. */
+:root {
+  --bg: #000;
+  --surface: #171311;
+  --raised: #29231f;
+  --line: #4a423d;
+  --ink: #fff;
+  --ink-soft: #c6bdb7; /* second line of text, on --bg, --surface and --raised */
+  --ember: #ff7a38; /* accent text and lit flames on black */
+  --field-line: #857a73;
+  --bad: #ff9d8f;
+
+  --radius-card: 30px;
+  --radius-key: 16px;
+  --gutter: 16px;
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+
+  color-scheme: dark;
+  font-family: 'Instrument Sans Variable', -apple-system, system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keys: buttons with a real edge. They drop the moment you touch them and spring back when you let go. */
+.key {
+  --face: #f7f3f0;
+  --edge: #a2978f;
+  --label: #14100e;
+  --shine: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  margin-bottom: 4px;
+  padding: 0 20px;
+  border-radius: var(--radius-key);
+  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(0 0 0 / 0.07)) var(--face);
+  color: var(--label);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 4px 0 var(--edge);
+  transition:
+    transform 0.32s var(--spring),
+    box-shadow 0.32s var(--spring),
+    opacity 0.2s;
+}
+.key:active:not(:disabled),
+.key[aria-pressed='true'],
+.key[aria-checked='true'] {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 1px 0 var(--edge);
+}
+.key:active:not(:disabled) {
+  transition-duration: 0.04s;
+}
+.key:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.key.dark {
+  --face: #342d29;
+  --edge: #14100e;
+  --label: #fff;
+  --shine: rgb(255 255 255 / 0.16);
+}
+.key.small {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+.key.block {
+  width: 100%;
+}
+/* A pressed-in toggle turns light, so state never depends on depth alone */
+.key.dark[aria-pressed='true'],
+.key.dark[aria-checked='true'] {
+  --face: #f7f3f0;
+  --edge: #a2978f;
+  --label: #14100e;
+  --shine: #fff;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.13);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  transition:
+    transform 0.32s var(--spring),
+    background-color 0.2s;
+}
+.round:active {
+  transform: scale(0.88);
+  background: rgb(255 255 255 / 0.24);
+  transition-duration: 0.04s;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--field-line);
+  text-underline-offset: 4px;
+}
+.link:active {
+  color: #fff;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field > span,
+.legend {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.field input,
+.field select,
+.box {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background-color: #0d0b0a;
+  color: #fff;
+  font-size: 1.0625rem; /* at least 16px, or iPhones zoom in on tap */
+  transition: border-color 0.2s;
+}
+select {
+  appearance: none;
+  background: #0d0b0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23c6bdb7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+.field input::placeholder {
+  color: #9d928b;
+}
+.field input:focus,
+.field select:focus {
+  border-color: #fff;
+  outline: none;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.1);
+}
+.segmented button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+.segmented button[aria-selected='true'],
+.segmented button[aria-checked='true'] {
+  color: #14100e;
+}
+.segmented .pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: #f7f3f0;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 2px 0 #a2978f;
+}
+.segmented .on-top {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.rescue {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  max-width: 420px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px;
+}
+.rescue h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.rescue p {
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

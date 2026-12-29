@@ -1,0 +1,30 @@
+import { checkFood, NUTRIENTS, scale, tidy, type Nutrition } from '../engine/food.ts'
+import type { BankFood } from '../lib/foodBank.ts'
+import { newId } from '../lib/id.ts'
+import { setFoods, type Food } from '../lib/store.ts'
+import { showToast } from '../lib/toast.ts'
+
+export const ready = (food: Food): Food => {
+  const { nutrition } = checkFood(food.nutrition, food.amount)
+  return { ...food, name: food.name.trim() || 'Food', nutrition, kcalWorkedOut: food.kcalWorkedOut || (food.nutrition.kcal === null && nutrition.kcal !== null) }
+}
+export const isEmpty = (food: Food) => NUTRIENTS.every((k) => !food.nutrition[k])
+
+export function addFoods(foods: Food[]) {
+  const ids = foods.map((f) => f.id)
+  setFoods((all) => [...all, ...foods.map(ready)])
+  const [first, ...rest] = foods.map((f) => ready(f).name)
+  showToast(`Added ${first}${rest.length ? ` and ${rest.length} more` : ''}`, () => setFoods((all) => all.filter((f) => !ids.includes(f.id))))
+}
+
+export const nutritionOf = ({ kcal, protein, carbs, fat, fiber, sugar, sodium }: Nutrition): Nutrition => ({ kcal, protein, carbs, fat, fiber, sugar, sodium })
+
+// The log keeps its own copy, so a later change in the Food Bank never changes what you already ate
+export const fromBank = (food: Omit<BankFood, 'id' | 'starter'>, servings: number): Food => ({
+  id: newId(),
+  name: food.name,
+  amount: food.amount && food.amount * servings,
+  unit: food.unit,
+  nutrition: tidy(scale(nutritionOf(food), servings)),
+  source: 'bank',
+})

@@ -1,0 +1,123 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import type { Nutrient, Nutrition } from '../engine/food.ts'
+import { call } from './api.ts'
+import { accountsConnected } from './auth.ts'
+
+// The database has the same two lists (supabase/migrations, food_bank), so change both together
+export const TYPES = ['Alcohol', 'Baked', 'Bread', 'Creatine', 'Dairy', 'Dessert', 'Drink', 'Egg', 'Fast food', 'Fried', 'Fruit', 'Grain', 'Grilled', 'Legumes', 'Meal', 'Meat', 'Noodles', 'Nuts and seeds', 'Other', 'Pasta', 'Protein', 'Rice', 'Salad', 'Sauce', 'Seafood', 'Snack', 'Soup', 'Steamed', 'Vegetable', 'Vitamin', 'Yogurt'] as const
+export const VITAMINS = ['A', 'B1', 'B2', 'B3', 'B5', 'B6', 'B7', 'B9', 'B12', 'C', 'D', 'E', 'K'] as const
+export type FoodType = (typeof TYPES)[number]
+export type Vitamin = (typeof VITAMINS)[number]
+
+// All numbers are for one serving
+export type BankFood = Nutrition & {
+  id: string
+  name: string
+  type: FoodType
+  serving: string // "1 cup"
+  amount: number | null // what that serving weighs
+  unit: 'g' | 'ml'
+  vitamins: Vitamin[] // the ones it is high in
+  starter: boolean // from USDA, can't be changed
+}
+
+export type High = Exclude<Nutrient, 'fat'> | 'vitamins'
+export type Show = 'az' | High
+
+// What counts as "high" in one serving. Protein, fiber, sodium and vitamins: 20% of the FDA daily value, the rule for US food labels.
+// Sugar: 20% of the daily limit for added sugar. Carbs and calories: 10% of a day, because almost no single food reaches 20%.
+export const HIGH: Record<Exclude<High, 'vitamins'>, number> = { protein: 10, fiber: 5.6, carbs: 28, sugar: 10, sodium: 460, kcal: 200 }
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+const byName = (a: BankFood, b: BankFood) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
+
+// Every word has to appear in the name or the type. Names that start with what was typed come first.
+export function searchFoods(foods: BankFood[], typed: string): BankFood[] {
+  const wanted = plain(typed).trim()
+  if (!wanted) return foods.toSorted(byName)
+  const words = wanted.split(/\s+/)
+  const rank = (f: BankFood) => {
+    const name = plain(f.name)
+    return name.startsWith(wanted) ? 0 : name.split(/[^a-z0-9]+/).some((w) => w.startsWith(words[0])) ? 1 : 2
+  }
+  return foods.filter((f) => words.every((w) => plain(`${f.name} ${f.type}`).includes(w))).sort((a, b) => rank(a) - rank(b) || byName(a, b))
+}
+
+export function showFoods(foods: BankFood[], typed: string, show: Show, type: FoodType | ''): BankFood[] {
+  const found = searchFoods(type ? foods.filter((f) => f.type === type) : foods, typed)
+  if (show === 'az') return found
+  const value = (f: BankFood) => (show === 'vitamins' ? f.vitamins.length : (f[show] ?? 0))
+  return found.filter((f) => value(f) >= (show === 'vitamins' ? 1 : HIGH[show])).sort((a, b) => value(b) - value(a) || byName(a, b))
+}
+
+
+type State = { foods: BankFood[] | null; problem: string | null } // foods is null until the first answer
+const KEY = 'lin.foods' // a copy for searching right away and without internet
+
+const saved = (): BankFood[] | null => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+let state: State | null = null
+let latest = 0
+let loadedAt = 0
+const listeners = new Set<() => void>()
+const read = () => (state ??= { foods: saved(), problem: null })
+
+function publish(next: State) {
+  state = next
+  listeners.forEach((l) => l())
+}
+
+export async function loadFoods() {
+  const mine = ++latest // an older, slower answer must not replace a newer one
+  loadedAt = Date.now()
+  try {
+    const foods = await call<BankFood[]>('food_bank')
+    if (mine !== latest) return
+    publish({ foods, problem: null })
+    try {
+      localStorage.setItem(KEY, JSON.stringify(foods))
+    } catch {
+      // Storage is full: it loads from the internet next time
+    }
+  } catch (error) {
+    loadedAt = 0
+    if (mine === latest) publish({ ...read(), problem: (error as Error).message })
+  }
+}
+
+const FRESH = 30_000
+export function useFoodBank(): State {
+  useEffect(() => {
+    if (accountsConnected && Date.now() - loadedAt > FRESH) loadFoods()
+  }, [])
+  return useSyncExternalStore((l) => {
+    listeners.add(l)
+    return () => listeners.delete(l)
+  }, read)
+}
+
+
+const TOO_MANY = 'You’ve reached today’s limit for changing the Food Bank. Try again tomorrow.'
+const SAID: Record<string, string> = {
+  exists: 'The Food Bank already has a food with that name.',
+  invalid: 'Something here isn’t allowed. Check the name and the numbers.',
+  locked: 'This food came from USDA, so it can’t be changed.',
+  gone: 'Someone already removed this food.',
+  too_many: TOO_MANY,
+}
+async function change(name: string, args: Record<string, unknown>, good: string) {
+  const result = await call<string>(name, args)
+  if (result === good) return loadFoods()
+  if (result === 'gone') loadFoods()
+  throw new Error(SAID[result] ?? SAID.invalid)
+}
+
+export type FoodDraft = Omit<BankFood, 'id' | 'starter'> & { id?: string }
+export const saveFood = (food: FoodDraft) => change('save_food', { food }, 'saved')
+export const removeFood = (food: BankFood) => change('remove_food', { which: food.id }, 'removed')
+export const restoreFood = (food: BankFood) => change('restore_food', { which: food.id }, 'restored')

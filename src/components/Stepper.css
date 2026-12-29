@@ -1,0 +1,20 @@
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(104px, auto) auto;
+  align-items: center;
+  gap: 6px;
+}
+.stepper .key {
+  width: 48px;
+  padding: 0;
+}
+.stepper output {
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stepper small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}

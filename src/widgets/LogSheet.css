@@ -1,0 +1,33 @@
+.quick {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.quick .key {
+  min-height: 60px;
+  padding: 0 4px;
+  font-size: 1.125rem;
+}
+.quick small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.amounts {
+  display: grid;
+  gap: 14px;
+}
+.amounts .problem {
+  color: var(--bad);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.amounts .problem:empty {
+  display: none;
+}
+.sheet-goal {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}

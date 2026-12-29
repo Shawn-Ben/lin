@@ -1,0 +1,89 @@
+import { EXERCISES, MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
+import { DETAILS, MOST_EXERCISES, nextLoad, WANTED_AIM, WEEKLY_AIM, WITH_DUMBBELLS, WITHOUT_GEAR, type Next, type Session } from '../engine/training.ts'
+import { HARD_SET_MIN_RPE, HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
+import { addDays, weekOf, type DateKey } from './dates.ts'
+import { answersOf, isRested, restOf } from './progress.ts'
+import { dayOf, exercisesOf, setsThisWeek, type Data, type DoneSet } from './store.ts'
+
+// What to train today: formulas.md section 11.3. Rested muscles only, the ones with the fewest sets this week first.
+export type Pick = { exercise: Exercise; sets: number; next: Next | null; last: Session | null }
+export type Suggested = { picks: Pick[]; muscles: Muscle[]; done: number; resting: boolean } // resting = every muscle still needs a break
+
+const SETS = 3
+const KEEP = 42 // days. Six weeks with the same exercise makes progress easy to see.
+// Arms, calves and core come second: the big lifts already work the arms, and these are quick to add
+const SECOND: Muscle[] = ['biceps', 'triceps', 'calves', 'core']
+const HURTS = 14 // days to leave an exercise alone after it hurt
+
+export const hurts = (data: Data, exercise: string, today: DateKey) => (data.pain[exercise] ?? '') > addDays(today, -HURTS)
+
+// The first half year of logging counts as new to lifting
+export function isBeginner(data: Data, today: DateKey) {
+  const first = Object.keys(data.days).filter((d) => data.days[d].sets.length).sort()[0]
+  return !first || first > addDays(today, -182)
+}
+
+const topSet = (sets: DoneSet[]): Session | null => {
+  const known = sets.filter((s) => s.reps)
+  const most = Math.max(...known.map((s) => s.kg ?? 0))
+  const top = known.find((s) => (s.kg ?? 0) === most)
+  return top ? { kg: top.kg, reps: top.reps!, rpe: top.rpe } : null
+}
+
+export function nextFor(data: Data, exercise: string, today: DateKey): { next: Next; last: Session } | null {
+  const [last, before = null] = Object.keys(data.days)
+    .filter((d) => d < today)
+    .sort()
+    .reverse()
+    .flatMap((d) => topSet(data.days[d].sets.filter((s) => s.exercise === exercise)) ?? [])
+  if (!last) return null
+  if (exercise === 'plank') return { last, next: { kg: last.kg, reps: last.reps + 5, why: 'rep' } } // seconds
+  return { last, next: nextLoad(last, before, isBeginner(data, today)) }
+}
+
+export function suggest(data: Data, today: DateKey): Suggested {
+  const wanted = answersOf(data)?.muscles ?? []
+  const before = Object.fromEntries(Object.entries(data.days).filter(([d]) => d < today))
+  const rest = restOf({ ...data, days: before }, today)
+  const doneToday = exercisesOf(dayOf(data, today)).map((e) => e.exercise)
+  const sets = weeklySets(setsThisWeek(data, today))
+  const beginner = isBeginner(data, today)
+  const recent = new Set(Object.keys(data.days).filter((d) => d > addDays(today, -KEEP)).flatMap((d) => data.days[d].sets.map((s) => s.exercise)))
+  const thisWeek = new Set(weekOf(today).flatMap((d) => dayOf(data, d).sets.filter((s) => s.rpe >= HARD_SET_MIN_RPE).map((s) => s.exercise)))
+  const fits = ({ id }: Exercise) =>
+    (data.gear === 'gym' || (data.gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(id)) && !doneToday.includes(id) && !hurts(data, id, today) && (!beginner || DETAILS[id].level === 'beginner' || recent.has(id))
+
+  const picked: Exercise[] = []
+  const free = MUSCLES.filter((m) => isRested(rest[m]))
+  const needOf = (m: Muscle) => {
+    const aim = wanted.includes(m) ? WANTED_AIM : WEEKLY_AIM
+    return (aim - sets[m]) / aim + (wanted.includes(m) ? 0.3 : SECOND.includes(m) ? -0.2 : 0) - (sets[m] >= aim ? 9 : 0)
+  }
+  const worth = (e: Exercise) => {
+    const { compound, region, stretched } = DETAILS[e.id]
+    const covered = [...thisWeek, ...picked.map((p) => p.id)].some((id) => EXERCISES.find((x) => x.id === id)?.main === e.main && DETAILS[id].region === region)
+    return (recent.has(e.id) ? 3 : 0) + (covered ? 0 : 2) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0)
+  }
+  while (picked.length < MOST_EXERCISES - doneToday.length) {
+    const options = free
+      .filter((m) => needOf(m) > -0.2 && picked.filter((p) => p.main === m).length < 2)
+      .sort((a, b) => needOf(b) - needOf(a))
+      .flatMap((m) => EXERCISES.filter((e) => e.main === m && !picked.includes(e) && fits(e)).sort((a, b) => worth(b) - worth(a)))
+    const [best] = options
+    if (!best) break
+    picked.push(best)
+    sets[best.main] += SETS
+    for (const m of best.helpers) sets[m] += SETS * HELPER_CREDIT
+  }
+  // Big lifts first, while you are fresh
+  picked.sort((a, b) => Number(DETAILS[b.id].compound) - Number(DETAILS[a.id].compound))
+  return {
+    picks: picked.map((exercise) => {
+      const known = nextFor(data, exercise.id, today)
+      return { exercise, sets: SETS, next: known?.next ?? null, last: known?.last ?? null }
+    }),
+    muscles: [...new Set(picked.map((e) => e.main))],
+    done: doneToday.length,
+    resting: free.length === 0,
+  }
+}

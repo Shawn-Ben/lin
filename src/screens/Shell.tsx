@@ -1,0 +1,185 @@
+import { motion } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Dock } from '../components/Dock.tsx'
+import { FeelSheet, type FeelTask } from '../components/Feel.tsx'
+import { LogMenu } from '../components/LogMenu.tsx'
+import { Party } from '../components/Party.tsx'
+import { ProfileSheet, type ProfileTask } from '../components/ProfileSheet.tsx'
+import { FoodSheet, type FoodTask } from '../food/FoodSheet.tsx'
+import { accountsConnected, type User } from '../lib/auth.ts'
+import { applyFix, fixFor } from '../lib/correct.ts'
+import { addDays } from '../lib/dates.ts'
+import { loadFriends, shareStreak, useFriends } from '../lib/friends.ts'
+import { goTo, usePage } from '../lib/page.ts'
+import { usesWeight } from '../lib/progress.ts'
+import { loadProfile, useProfile } from '../lib/profile.ts'
+import { isClosed, streakOf, useStore, type WidgetId } from '../lib/store.ts'
+import { useSync } from '../lib/sync.ts'
+import { LogSheet } from '../widgets/LogSheet.tsx'
+import { ExerciseSheet, type WorkoutTask } from '../workout/ExerciseSheet.tsx'
+import type { RankUp } from '../workout/rankUp.ts'
+import { RankSheet } from '../workout/RankSheet.tsx'
+import { RankUpCard } from '../workout/RankUpCard.tsx'
+import { WeighInSheet, type WeighTask } from '../workout/WeighIn.tsx'
+import { Diet } from './Diet.tsx'
+import { FoodBank } from './FoodBank.tsx'
+import { Friends } from './Friends.tsx'
+import { Home } from './Home.tsx'
+import { Questions } from './Questions.tsx'
+import { Top } from './Top.tsx'
+import { Workout } from './Workout.tsx'
+import './Shell.css'
+
+// Everything that stays put while you move between pages: the bottom bar, the + menu and the sheets
+export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
+  const { data, today } = useStore()
+  const page = usePage()
+  const [arranging, setArranging] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [widget, setWidget] = useState<WidgetId | null>(null)
+  const [food, setFood] = useState<FoodTask | null>(null)
+  const [workout, setWorkout] = useState<WorkoutTask | null>(null)
+  const [ranks, setRanks] = useState(false)
+  const [rankUp, setRankUp] = useState<RankUp | null>(null)
+  const [weigh, setWeigh] = useState<WeighTask | null>(null)
+  const [feel, setFeel] = useState<FeelTask | null>(null)
+  const [picked, setPicked] = useState<ProfileTask | null>(null)
+  const [later, setLater] = useState(false)
+  const [again, setAgain] = useState(false) // answering the first-time questions once more
+  const plus = useRef<HTMLButtonElement>(null)
+  const editing = arranging && page === 'home'
+
+  const log = useCallback((id: WidgetId) => {
+    if (id === 'muscles') setWorkout({ exercise: null })
+    else if (id === 'nutrition') setFood({ kind: 'new' })
+    else setWidget(id)
+  }, [])
+  const open = useCallback((id: WidgetId) => (id === 'muscles' ? goTo('workout') : id === 'nutrition' ? goTo('diet') : setWidget(id)), [])
+  const closeMenu = useCallback(() => setMenu(false), [])
+
+  const { status } = useProfile()
+  // The name from sign-up was already taken: ask for another one, until they close it
+  const profile = picked ?? (status === 'needs_name' && !later ? 'name' : null)
+  const setProfile = (task: ProfileTask | null) => {
+    setPicked(task)
+    if (!task) setLater(true)
+  }
+  const { people } = useFriends()
+  const requests = people?.filter((p) => p.state === 'asked_me').length ?? 0
+  // Checks for friends and requests when the app opens or comes back to the front
+  useEffect(() => {
+    if (!accountsConnected || status === 'needs_name') return
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      if (status === 'loading') loadProfile()
+      else loadFriends()
+    }
+    if (status === 'ready') check()
+    document.addEventListener('visibilitychange', check)
+    addEventListener('online', check)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      removeEventListener('online', check)
+    }
+  }, [status])
+
+  const sync = useSync()
+  const streak = streakOf(data, today)
+  const lastDay = isClosed(data, today) ? today : addDays(today, -1)
+  useEffect(() => {
+    if (accountsConnected && status === 'ready' && !data.sample) shareStreak(streak, lastDay)
+  }, [status, streak, lastDay, data.sample])
+
+  // The calorie goal corrects itself once there are enough weigh-ins. Waits for the other devices' logs first.
+  const fresh = !accountsConnected || sync.status === 'ok'
+  useEffect(() => {
+    const fix = fresh && !data.sample ? fixFor(data, today) : null
+    if (fix) applyFix(fix)
+  }, [fresh, data, today])
+
+  useLayoutEffect(() => {
+    scrollTo(0, 0) // keep the braces: newer browsers return a promise here, which React would take for a cleanup function
+  }, [page])
+
+  // On a new device: look for your answers and logs first, so nobody is asked the same questions twice
+  if (accountsConnected && data.answers === null && !data.sample && sync.status === 'first')
+    return (
+      <p className="fetching" role="status">
+        Getting your logs…
+      </p>
+    )
+  if (again || (data.answers === null && !data.sample)) return <Questions data={data} today={today} onDone={() => setAgain(false)} />
+
+  return (
+    <main className="shell">
+      <Top page={page} editing={editing} onEdit={setArranging} onProfile={() => setProfile('menu')} />
+      <motion.div key={page} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
+        {page === 'home' && <Home data={data} today={today} editing={editing} onEdit={setArranging} onOpen={open} onLog={log} onWeigh={() => setWeigh('log')} onFeel={setFeel} />}
+        {page === 'workout' && <Workout data={data} today={today} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} />}
+        {page === 'diet' && <Diet data={data} today={today} onLog={log} onFood={setFood} />}
+        {page === 'food-bank' && <FoodBank onFood={setFood} />}
+        {page === 'friends' && <Friends today={today} onName={() => setProfile('name')} />}
+      </motion.div>
+
+      <Dock page={page} hidden={editing} plus={plus} requests={requests} onAdd={() => setMenu(true)} />
+      <LogMenu
+        open={menu}
+        anchor={plus}
+        onClose={closeMenu}
+        onPick={(id) => {
+          setMenu(false)
+          if (id === 'muscles') goTo('workout')
+          log(id)
+        }}
+        onFood={() => {
+          setMenu(false)
+          setFood({ kind: 'new' })
+        }}
+        onPhoto={(mode, file) => {
+          setMenu(false)
+          setFood({ kind: 'photo', mode, file })
+        }}
+        onWeigh={
+          usesWeight(data)
+            ? () => {
+                setMenu(false)
+                setWeigh('log')
+              }
+            : null
+        }
+        onFeel={() => {
+          setMenu(false)
+          setFeel({ feeling: null })
+        }}
+      />
+      <LogSheet
+        id={widget}
+        data={data}
+        today={today}
+        onClose={() => setWidget(null)}
+        onMore={() => {
+          setWidget(null)
+          setFood({ kind: 'new' })
+        }}
+      />
+      <FoodSheet task={food} onTask={setFood} />
+      <ExerciseSheet task={workout} data={data} today={today} onClose={() => setWorkout(null)} onRankUp={setRankUp} />
+      <RankSheet open={ranks} data={data} onClose={() => setRanks(false)} />
+      <WeighInSheet task={weigh} onTask={setWeigh} data={data} today={today} />
+      <FeelSheet task={feel} onTask={setFeel} data={data} today={today} />
+      <RankUpCard up={rankUp} data={data} onClose={() => setRankUp(null)} />
+      <ProfileSheet
+        task={profile}
+        onTask={setProfile}
+        onAnswers={() => {
+          setPicked(null)
+          setAgain(true)
+        }}
+        user={user}
+        data={data}
+        onLeave={onLeave}
+      />
+      <Party data={data} today={today} paused={menu || widget !== null || food !== null || workout !== null || profile !== null || ranks || rankUp !== null || weigh !== null || feel !== null || editing} />
+    </main>
+  )
+}

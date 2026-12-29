@@ -1,0 +1,81 @@
+.grid {
+  position: relative;
+  margin: 0 var(--gutter);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-card);
+}
+.frame > .card {
+  height: 100%;
+}
+.grid.editing .frame {
+  cursor: grab;
+}
+.frame.held {
+  z-index: 5;
+  cursor: grabbing;
+}
+.frame-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.85),
+    0 24px 60px rgb(0 0 0 / 0.9);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.held .frame-shadow {
+  opacity: 1;
+}
+.frame-tool {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.frame-tool span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f7f3f0;
+  color: #14100e;
+  box-shadow:
+    0 2px 0 #a2978f,
+    0 4px 14px rgb(0 0 0 / 0.6);
+  transition: transform 0.32s var(--spring);
+}
+.frame-tool:active span {
+  transform: scale(0.84);
+  transition-duration: 0.04s;
+}
+.frame-tool.remove {
+  top: 10px;
+  right: 8px;
+}
+.frame-tool.resize {
+  right: -9px;
+  bottom: -9px;
+}
+.grid-empty {
+  margin: 0 var(--gutter);
+  padding: 34px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: center;
+}
+.grid-empty p {
+  margin-bottom: 16px;
+  color: var(--ink-soft);
+}

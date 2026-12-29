@@ -1,0 +1,13 @@
+.shell {
+  max-width: 760px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) 0 calc(130px + env(safe-area-inset-bottom));
+}
+
+.fetching {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  color: var(--ink-soft);
+}

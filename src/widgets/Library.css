@@ -1,0 +1,20 @@
+.library {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.library:empty {
+  display: none;
+}
+.library li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+.library b {
+  font-weight: 600;
+}

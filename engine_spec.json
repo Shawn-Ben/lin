@@ -1,0 +1,5559 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fitness-app:engine-spec:0.3.0",
+  "title": "Fitness app calculation engine",
+  "description": "Inputs and outputs for each engine module. Formulas and rules are in formulas.md. Module schemas are at #/modules/<name>/input and /output.",
+  "version": "0.3.0",
+  "status": "approved",
+  "units": "metric",
+  "sources": {
+    "S1": {
+      "title": "Mifflin-St Jeor 1990",
+      "ref": "PMID 2305711",
+      "access": "abstract"
+    },
+    "S2": {
+      "title": "2024 Adult Compendium of Physical Activities",
+      "ref": "PMC10818145",
+      "access": "full"
+    },
+    "S3": {
+      "title": "Hall 2011",
+      "ref": "PMC3880593 and appendix",
+      "access": "full"
+    },
+    "S4": {
+      "title": "Schoenfeld 2017",
+      "ref": "PMID 27433992",
+      "access": "abstract"
+    },
+    "S5": {
+      "title": "Zourdos 2016",
+      "ref": "PMID 26049792",
+      "access": "abstract"
+    },
+    "S6": {
+      "title": "Reynolds 2006",
+      "ref": "PMID 16937972",
+      "access": "abstract"
+    },
+    "S7": {
+      "title": "Haugen 2023",
+      "ref": "PMC10426227",
+      "access": "full"
+    },
+    "S8": {
+      "title": "Lopez 2021",
+      "ref": "PMC8126497",
+      "access": "full"
+    },
+    "S9": {
+      "title": "Tsartsapakis 2026",
+      "ref": "PMC12922048",
+      "access": "full"
+    },
+    "S10": {
+      "title": "Jager 2017, ISSN protein",
+      "ref": "PMC5477153",
+      "access": "full"
+    },
+    "S11": {
+      "title": "Aragon 2017, ISSN diets",
+      "ref": "PMC5470183",
+      "access": "full"
+    },
+    "S12": {
+      "title": "Barakat 2020",
+      "ref": "10.1519/SSC.0000000000000584",
+      "access": "full"
+    },
+    "S13": {
+      "title": "Body recomposition in adults",
+      "ref": "PMC13757920",
+      "access": "full"
+    },
+    "S14": {
+      "title": "Sayer et al.",
+      "ref": "PMC12676439",
+      "access": "full"
+    },
+    "S15": {
+      "title": "Meals and postprandial glycaemia",
+      "ref": "PMC11538917",
+      "access": "full"
+    },
+    "S16": {
+      "title": "Postprandial sleepiness scoping review",
+      "ref": "PMC12566848",
+      "access": "full"
+    },
+    "S17": {
+      "title": "Nutrition and mental fatigue meta-analysis",
+      "ref": "PMC8744602",
+      "access": "full"
+    },
+    "S18": {
+      "title": "Dietary ingredients and mental energy",
+      "ref": "10.1080/27697061.2023.2244031",
+      "access": "abstract"
+    },
+    "S19": {
+      "title": "Cheat meals scoping review 2025",
+      "ref": "PMC12512235",
+      "access": "full"
+    },
+    "S20": {
+      "title": "ISSN nutrient timing 2017",
+      "ref": "PMC5596471",
+      "access": "full"
+    },
+    "S21": {
+      "title": "ISSN meal frequency",
+      "ref": "PMC3070624",
+      "access": "full"
+    },
+    "S22": {
+      "title": "ISSN exercise and sports nutrition review 2018",
+      "ref": "PMC6090881",
+      "access": "full"
+    },
+    "S23": {
+      "title": "Kassiano 2022",
+      "ref": "PMID 35438660",
+      "access": "abstract"
+    },
+    "S24": {
+      "title": "Schoenfeld and Grgic 2020",
+      "ref": "PMC6977096",
+      "access": "full"
+    },
+    "S25": {
+      "title": "Longer-muscle-length training review 2025",
+      "ref": "PMC12869050",
+      "access": "full"
+    },
+    "S26": {
+      "title": "Muscle length and regional hypertrophy 2025",
+      "ref": "PMID 40570881",
+      "access": "abstract"
+    },
+    "S27": {
+      "title": "Gentil 2015",
+      "ref": "PMC4592763",
+      "access": "full"
+    },
+    "S28": {
+      "title": "Brigatto 2020",
+      "ref": "PMC7745915",
+      "access": "abstract"
+    },
+    "S29": {
+      "title": "Lifting technique review 2024",
+      "ref": "PMC10801605",
+      "access": "full"
+    }
+  },
+  "constants": {
+    "kgPerLb": {
+      "value": 0.45359237,
+      "unit": "kg/lb",
+      "source": "standard",
+      "basis": "definition"
+    },
+    "cmPerIn": {
+      "value": 2.54,
+      "unit": "cm/in",
+      "source": "standard",
+      "basis": "definition"
+    },
+    "kJPerKcal": {
+      "value": 4.184,
+      "unit": "kJ/kcal",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "kcalPerGramProtein": {
+      "value": 4,
+      "unit": "kcal/g",
+      "source": "standard",
+      "basis": "assumption"
+    },
+    "kcalPerGramCarbohydrate": {
+      "value": 4,
+      "unit": "kcal/g",
+      "source": "standard",
+      "basis": "assumption"
+    },
+    "kcalPerGramFat": {
+      "value": 9,
+      "unit": "kcal/g",
+      "source": "standard",
+      "basis": "assumption"
+    },
+    "mifflin": {
+      "value": {
+        "weight": 10,
+        "height": 6.25,
+        "age": -5,
+        "male": 5,
+        "female": -161
+      },
+      "unit": "kcal/day",
+      "source": "S1",
+      "basis": "paper"
+    },
+    "jacksonMale": {
+      "value": {
+        "age": 0.14,
+        "lnBmi": 37.31,
+        "intercept": -103.94
+      },
+      "unit": "% body fat",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "jacksonFemale": {
+      "value": {
+        "age": 0.14,
+        "lnBmi": 39.96,
+        "intercept": -102.01
+      },
+      "unit": "% body fat",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "rhoFat": {
+      "value": 39.5,
+      "unit": "MJ/kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "rhoLean": {
+      "value": 7.6,
+      "unit": "MJ/kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "rhoGlycogen": {
+      "value": 17.6,
+      "unit": "MJ/kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "gammaFat": {
+      "value": 13,
+      "unit": "kJ/kg/day",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "gammaLean": {
+      "value": 92,
+      "unit": "kJ/kg/day",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "etaFat": {
+      "value": 750,
+      "unit": "kJ/kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "etaLean": {
+      "value": 960,
+      "unit": "kJ/kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "forbesCKg": {
+      "value": 10.4,
+      "unit": "kg",
+      "source": "S3",
+      "basis": "paper",
+      "note": "C = 10.4 * rhoLean / rhoFat"
+    },
+    "betaTef": {
+      "value": 0.1,
+      "unit": "fraction",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "betaAt": {
+      "value": 0.14,
+      "unit": "fraction",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "tauAtDays": {
+      "value": 14,
+      "unit": "days",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "initialGlycogenKg": {
+      "value": 0.5,
+      "unit": "kg",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "waterPerGlycogen": {
+      "value": 2.7,
+      "unit": "g/g",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "sodiumConcentration": {
+      "value": 3220,
+      "unit": "mg/L",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "xiSodium": {
+      "value": 3000,
+      "unit": "mg/L/day",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "xiCarbohydrate": {
+      "value": 4000,
+      "unit": "mg/day",
+      "source": "S3",
+      "basis": "paper"
+    },
+    "baselineCarbFraction": {
+      "value": 0.5,
+      "unit": "fraction",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "odeStepDays": {
+      "value": 1,
+      "unit": "day",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "pctDropPerRep": {
+      "value": 0.0289,
+      "unit": "fraction of 1RM per rep",
+      "source": "S6",
+      "basis": "derived",
+      "note": "Agrees with S8: 8RM about 80%, 15RM about 60%"
+    },
+    "maxRepsFor1Rm": {
+      "value": 10,
+      "unit": "reps",
+      "source": "S6",
+      "basis": "paper"
+    },
+    "chestPress5Rm": {
+      "value": {
+        "slope": 1.1307,
+        "interceptKg": 0.6999,
+        "seeKg": 2.98
+      },
+      "unit": "kg",
+      "source": "S6",
+      "basis": "paper"
+    },
+    "legPress5Rm": {
+      "value": {
+        "slope": 1.097,
+        "interceptKg": 14.2546,
+        "seeKg": 16.16
+      },
+      "unit": "kg",
+      "source": "S6",
+      "basis": "paper"
+    },
+    "loadChangeMin": {
+      "value": -0.1,
+      "unit": "fraction",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "loadChangeMax": {
+      "value": 0.05,
+      "unit": "fraction",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "intakeFloorKcal": {
+      "value": 1200,
+      "unit": "kcal/day",
+      "source": "S11",
+      "basis": "paper",
+      "note": "Top of the low-energy diet range"
+    },
+    "maxProteinPerKgFfm": {
+      "value": 3.1,
+      "unit": "g/kg FFM/day",
+      "source": "S11",
+      "basis": "derived"
+    },
+    "highProteinDeficitPct": {
+      "value": 15,
+      "unit": "%",
+      "source": "S13",
+      "basis": "paper"
+    },
+    "recompMaxDeficitTrainedKcal": {
+      "value": 500,
+      "unit": "kcal/day",
+      "source": "S13",
+      "basis": "paper"
+    },
+    "rateCheckStartDay": {
+      "value": 14,
+      "unit": "day",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "minTargetBmi": {
+      "value": 18.5,
+      "unit": "kg/m2",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "maxPlanWeeks": {
+      "value": 104,
+      "unit": "weeks",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "maxSurplusFraction": {
+      "value": 0.1,
+      "unit": "fraction",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "maxGainPctPerWeek": {
+      "value": 0.5,
+      "unit": "%/week",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "preSleepCaseinG": {
+      "value": [
+        30,
+        40
+      ],
+      "unit": "g",
+      "source": "S10",
+      "basis": "paper"
+    },
+    "caffeineCutoffHours": {
+      "value": 8,
+      "unit": "hours before bed",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "postMealWalkMinutes": {
+      "value": 10,
+      "unit": "min",
+      "source": "brief",
+      "basis": "assumption",
+      "note": "Studies in S16 used 2-3 minute walks"
+    },
+    "treatMealsPerWeekMax": {
+      "value": 1,
+      "unit": "meals",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "treatMealKcalLimit": {
+      "value": 1000,
+      "unit": "kcal",
+      "source": "S19",
+      "basis": "paper"
+    },
+    "treatReserveMaxFraction": {
+      "value": 0.1,
+      "unit": "fraction of daily kcal",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "unplannedMealsForCheck": {
+      "value": 2,
+      "unit": "meals in 14 days",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "proteinPerMealGPerKg": {
+      "value": [
+        0.25,
+        0.4
+      ],
+      "unit": "g/kg",
+      "source": "S20",
+      "basis": "paper"
+    },
+    "proteinPerMealG": {
+      "value": [
+        20,
+        40
+      ],
+      "unit": "g",
+      "source": "S20",
+      "basis": "paper"
+    },
+    "proteinSpacingHours": {
+      "value": [
+        3,
+        4
+      ],
+      "unit": "hours",
+      "source": "S20",
+      "basis": "paper"
+    },
+    "caffeineMgPerKg": {
+      "value": [
+        3,
+        6
+      ],
+      "unit": "mg/kg",
+      "source": "S13",
+      "basis": "paper"
+    },
+    "caffeineMaxMgPerDay": {
+      "value": 400,
+      "unit": "mg/day",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "creatineMaintenanceG": {
+      "value": [
+        3,
+        5
+      ],
+      "unit": "g/day",
+      "source": "S22",
+      "basis": "paper"
+    },
+    "creatineLoadingGPerKg": {
+      "value": 0.3,
+      "unit": "g/kg/day",
+      "source": "S22",
+      "basis": "paper"
+    },
+    "repDurationSeconds": {
+      "value": [
+        2,
+        8
+      ],
+      "unit": "seconds",
+      "source": "S29",
+      "basis": "paper"
+    },
+    "minWeeksPerExercise": {
+      "value": 6,
+      "unit": "weeks",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "shortSessionMinutes": {
+      "value": 45,
+      "unit": "minutes",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "foodEnergyMismatch": {
+      "value": 0.2,
+      "unit": "fraction",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "openFoodFactsCacheDays": {
+      "value": 30,
+      "unit": "days",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "hardSetMinRpe": {
+      "value": 7,
+      "unit": "RPE",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "mainMuscleSetCredit": {
+      "value": 1,
+      "unit": "sets",
+      "source": "design",
+      "basis": "assumption"
+    },
+    "helperMuscleSetCredit": {
+      "value": 0.5,
+      "unit": "sets",
+      "source": "design",
+      "basis": "assumption"
+    }
+  },
+  "lookups": {
+    "activityLevels": [
+      {
+        "id": "sedentary",
+        "pal": 1.5,
+        "basis": "paper",
+        "excludesWorkouts": true
+      },
+      {
+        "id": "light",
+        "pal": 1.61,
+        "basis": "derived",
+        "excludesWorkouts": true
+      },
+      {
+        "id": "active",
+        "pal": 1.75,
+        "basis": "derived",
+        "excludesWorkouts": true
+      },
+      {
+        "id": "very_active",
+        "pal": 2.0,
+        "basis": "derived",
+        "excludesWorkouts": true
+      }
+    ],
+    "profiles": [
+      {
+        "order": 1,
+        "id": "lean",
+        "maxDeficitPct": 10,
+        "maxLossPctPerWeek": 0.5,
+        "proteinLow": 2.3,
+        "proteinDefault": 2.7,
+        "proteinHigh": 3.1,
+        "proteinPerKgOf": "fat_free_mass",
+        "source": "S11, S13"
+      },
+      {
+        "order": 2,
+        "id": "older",
+        "maxDeficitPct": 15,
+        "maxLossPctPerWeek": 0.5,
+        "proteinLow": 1.2,
+        "proteinDefault": 1.6,
+        "proteinHigh": 1.8,
+        "proteinPerKgOf": "body_weight",
+        "source": "S13"
+      },
+      {
+        "order": 3,
+        "id": "trained",
+        "maxDeficitPct": 15,
+        "maxLossPctPerWeek": 0.5,
+        "proteinLow": 2.0,
+        "proteinDefault": 2.2,
+        "proteinHigh": 2.7,
+        "proteinPerKgOf": "body_weight",
+        "source": "S13"
+      },
+      {
+        "order": 4,
+        "id": "novice_high_bf",
+        "maxDeficitPct": 25,
+        "maxLossPctPerWeek": 1.0,
+        "proteinLow": 1.8,
+        "proteinDefault": 1.8,
+        "proteinHigh": 2.4,
+        "proteinPerKgOf": "body_weight",
+        "source": "S13"
+      },
+      {
+        "order": 5,
+        "id": "novice",
+        "maxDeficitPct": 20,
+        "maxLossPctPerWeek": 0.7,
+        "proteinLow": 1.8,
+        "proteinDefault": 2.0,
+        "proteinHigh": 2.4,
+        "proteinPerKgOf": "body_weight",
+        "source": "S13"
+      }
+    ],
+    "proteinNoDeficit": {
+      "low": 1.4,
+      "default": 1.6,
+      "high": 2.0,
+      "source": "S10"
+    },
+    "bodyFatCutoffsPct": {
+      "male": {
+        "lean": 12,
+        "high": 20
+      },
+      "female": {
+        "lean": 22,
+        "high": 30
+      },
+      "source": "S13"
+    },
+    "volumeTiers": [
+      {
+        "id": "low",
+        "minSets": 0,
+        "maxSets": 4.5
+      },
+      {
+        "id": "moderate",
+        "minSets": 5,
+        "maxSets": 9.5
+      },
+      {
+        "id": "high",
+        "minSets": 10,
+        "maxSets": null
+      }
+    ],
+    "macroPresets": [
+      {
+        "id": "balanced",
+        "fatPctKcal": 30,
+        "carbohydrate": "remainder",
+        "basis": "assumption"
+      },
+      {
+        "id": "low_fat",
+        "fatPctKcal": 25,
+        "carbohydrate": "remainder",
+        "basis": "paper"
+      },
+      {
+        "id": "low_carb",
+        "carbPctKcal": 20,
+        "carbMinG": 50,
+        "carbMaxG": 150,
+        "fat": "remainder",
+        "basis": "paper"
+      }
+    ],
+    "fatMinimumGPerKg": {
+      "default": 0.6,
+      "leanOrOlder": 0.8,
+      "source": "S13"
+    },
+    "flagLevels": {
+      "block": [
+        "AGE_UNDER_18",
+        "PREGNANT_OR_BREASTFEEDING",
+        "ED_HISTORY",
+        "MEDICAL_REVIEW",
+        "TARGET_BMI_LOW",
+        "ALREADY_UNDERWEIGHT",
+        "PAIN_REPORTED",
+        "SUPPLEMENT_ASK_DOCTOR"
+      ],
+      "extend": [
+        "INTAKE_BELOW_FLOOR",
+        "DEFICIT_OVER_CAP",
+        "RATE_OVER_CAP",
+        "SURPLUS_OVER_CAP",
+        "TARGET_BEYOND_104_WEEKS"
+      ],
+      "warn": [
+        "PROJECTED_VERY_LEAN",
+        "CHECK_UNITS",
+        "CARBS_VERY_LOW",
+        "PROTEIN_PER_MEAL_LOW",
+        "VOLUME_OVER_20",
+        "SEE_DOCTOR",
+        "TREAT_OVER_BUDGET",
+        "EATING_PATTERN_CHECK",
+        "CAFFEINE_OVER_LIMIT",
+        "FOOD_NOT_FOUND",
+        "FOOD_INCOMPLETE",
+        "NUTRITION_MISMATCH"
+      ],
+      "info": [
+        "BODY_FAT_ESTIMATED",
+        "OUTSIDE_STUDIED_AGE",
+        "E1RM_REPS_OVER_10",
+        "E1RM_UNTESTED_LIFT",
+        "SWAP_LESS_SPECIFIC",
+        "ADVANCED_LOCKED",
+        "SUPPLEMENT_LOW_EVIDENCE",
+        "CREATINE_WATER_WEIGHT",
+        "FOOD_SOURCE_DOWN",
+        "EXERCISE_REDUNDANT",
+        "EXERCISE_CHANGED_EARLY"
+      ],
+      "pause": [
+        "EATING_SUPPORT"
+      ]
+    },
+    "foodTags": [
+      {
+        "food": "dark chocolate",
+        "tag": "focus",
+        "suggestInDaytimeDip": true,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "coffee",
+        "tag": "alertness",
+        "suggestInDaytimeDip": true,
+        "suggestInEvening": false,
+        "evidence": "mixed"
+      },
+      {
+        "food": "black tea",
+        "tag": "alertness",
+        "suggestInDaytimeDip": true,
+        "suggestInEvening": false,
+        "evidence": "mixed"
+      },
+      {
+        "food": "chamomile",
+        "tag": "evening_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": true,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "tart cherry",
+        "tag": "evening_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": true,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "walnuts",
+        "tag": "evening_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": true,
+        "evidence": "unverified"
+      },
+      {
+        "food": "green tea",
+        "tag": "conflict",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "conflicting"
+      },
+      {
+        "food": "ginseng",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "lion's mane",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "ashwagandha",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "valerian root",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "turmeric",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "maca",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "lavender",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      },
+      {
+        "food": "energy drinks",
+        "tag": "info_only",
+        "suggestInDaytimeDip": false,
+        "suggestInEvening": false,
+        "evidence": "preliminary"
+      }
+    ],
+    "metActivities": [
+      {
+        "code": "02050",
+        "category": "strength",
+        "label": "Lifting, vigorous effort",
+        "met": 6.0
+      },
+      {
+        "code": "02052",
+        "category": "strength",
+        "label": "Lifting, squats or deadlifts",
+        "met": 5.0
+      },
+      {
+        "code": "02054",
+        "category": "strength",
+        "label": "Lifting, multiple exercises 8-15 reps",
+        "met": 3.5
+      },
+      {
+        "code": "02055",
+        "category": "strength",
+        "label": "Circuit supersets",
+        "met": 5.8
+      },
+      {
+        "code": "02056",
+        "category": "strength",
+        "label": "Bodyweight resistance",
+        "met": 3.0
+      },
+      {
+        "code": "02057",
+        "category": "strength",
+        "label": "Bodyweight, high intensity",
+        "met": 6.5
+      },
+      {
+        "code": "02058",
+        "category": "strength",
+        "label": "Kettlebell swings",
+        "met": 9.8
+      },
+      {
+        "code": "02020",
+        "category": "conditioning",
+        "label": "Calisthenics, vigorous",
+        "met": 7.5
+      },
+      {
+        "code": "02022",
+        "category": "conditioning",
+        "label": "Calisthenics, moderate",
+        "met": 3.8
+      },
+      {
+        "code": "02024",
+        "category": "conditioning",
+        "label": "Calisthenics, light",
+        "met": 2.8
+      },
+      {
+        "code": "02035",
+        "category": "conditioning",
+        "label": "Circuit training, moderate",
+        "met": 5.0
+      },
+      {
+        "code": "02040",
+        "category": "conditioning",
+        "label": "Circuit training, vigorous",
+        "met": 7.5
+      },
+      {
+        "code": "02048",
+        "category": "conditioning",
+        "label": "Elliptical, moderate",
+        "met": 5.0
+      },
+      {
+        "code": "02049",
+        "category": "conditioning",
+        "label": "Elliptical, vigorous",
+        "met": 9.0
+      },
+      {
+        "code": "02065",
+        "category": "conditioning",
+        "label": "Stair machine",
+        "met": 9.3
+      },
+      {
+        "code": "02070",
+        "category": "conditioning",
+        "label": "Rowing machine, vigorous",
+        "met": 7.3
+      },
+      {
+        "code": "02210",
+        "category": "conditioning",
+        "label": "HIIT, moderate",
+        "met": 7.0
+      },
+      {
+        "code": "02214",
+        "category": "conditioning",
+        "label": "HIIT, vigorous",
+        "met": 11.0
+      },
+      {
+        "code": "02101",
+        "category": "flexibility",
+        "label": "Stretching",
+        "met": 2.3
+      },
+      {
+        "code": "02105",
+        "category": "flexibility",
+        "label": "Pilates",
+        "met": 2.8
+      },
+      {
+        "code": "02150",
+        "category": "flexibility",
+        "label": "Yoga, hatha",
+        "met": 2.3
+      },
+      {
+        "code": "02160",
+        "category": "flexibility",
+        "label": "Yoga, power",
+        "met": 4.0
+      },
+      {
+        "code": "17151",
+        "category": "walking",
+        "label": "Walking under 2.0 mph",
+        "met": 2.3
+      },
+      {
+        "code": "17170",
+        "category": "walking",
+        "label": "Walking 2.5 mph",
+        "met": 3.0
+      },
+      {
+        "code": "17190",
+        "category": "walking",
+        "label": "Walking 2.8-3.4 mph",
+        "met": 3.8
+      },
+      {
+        "code": "17200",
+        "category": "walking",
+        "label": "Walking 3.5-3.9 mph",
+        "met": 4.8
+      },
+      {
+        "code": "17220",
+        "category": "walking",
+        "label": "Walking 4.0-4.4 mph",
+        "met": 5.5
+      },
+      {
+        "code": "17080",
+        "category": "walking",
+        "label": "Hiking",
+        "met": 6.0
+      },
+      {
+        "code": "17133",
+        "category": "walking",
+        "label": "Stairs, slow",
+        "met": 4.5
+      },
+      {
+        "code": "17134",
+        "category": "walking",
+        "label": "Stairs, fast",
+        "met": 9.3
+      },
+      {
+        "code": "12020",
+        "category": "running",
+        "label": "Jogging, general",
+        "met": 7.5
+      },
+      {
+        "code": "12029",
+        "category": "running",
+        "label": "Running 4.3-4.8 mph",
+        "met": 7.8
+      },
+      {
+        "code": "12030",
+        "category": "running",
+        "label": "Running 5.0 mph",
+        "met": 8.5
+      },
+      {
+        "code": "12050",
+        "category": "running",
+        "label": "Running 6.0 mph",
+        "met": 9.3
+      },
+      {
+        "code": "12070",
+        "category": "running",
+        "label": "Running 7 mph",
+        "met": 11.0
+      },
+      {
+        "code": "12090",
+        "category": "running",
+        "label": "Running 8 mph",
+        "met": 12.0
+      },
+      {
+        "code": "12120",
+        "category": "running",
+        "label": "Running 10 mph",
+        "met": 14.8
+      },
+      {
+        "code": "01014",
+        "category": "cycling",
+        "label": "Cycling, general",
+        "met": 7.0
+      },
+      {
+        "code": "01020",
+        "category": "cycling",
+        "label": "Cycling, light effort",
+        "met": 6.8
+      },
+      {
+        "code": "01030",
+        "category": "cycling",
+        "label": "Cycling, moderate effort",
+        "met": 8.0
+      },
+      {
+        "code": "01040",
+        "category": "cycling",
+        "label": "Cycling, vigorous effort",
+        "met": 10.0
+      },
+      {
+        "code": "01200",
+        "category": "cycling",
+        "label": "Stationary bike, general",
+        "met": 6.8
+      },
+      {
+        "code": "01270",
+        "category": "cycling",
+        "label": "Spin class",
+        "met": 9.0
+      },
+      {
+        "code": "15055",
+        "category": "sports",
+        "label": "Basketball, general",
+        "met": 7.5
+      },
+      {
+        "code": "15040",
+        "category": "sports",
+        "label": "Basketball, game",
+        "met": 8.0
+      },
+      {
+        "code": "15030",
+        "category": "sports",
+        "label": "Badminton, social",
+        "met": 5.5
+      },
+      {
+        "code": "15605",
+        "category": "sports",
+        "label": "Football (soccer), competitive",
+        "met": 9.5
+      },
+      {
+        "code": "15610",
+        "category": "sports",
+        "label": "Football (soccer), casual",
+        "met": 7.0
+      },
+      {
+        "code": "15675",
+        "category": "sports",
+        "label": "Tennis, general",
+        "met": 6.8
+      },
+      {
+        "code": "15660",
+        "category": "sports",
+        "label": "Table tennis",
+        "met": 4.0
+      },
+      {
+        "code": "15710",
+        "category": "sports",
+        "label": "Volleyball, casual",
+        "met": 4.0
+      },
+      {
+        "code": "15110",
+        "category": "sports",
+        "label": "Punching bag",
+        "met": 5.8
+      },
+      {
+        "code": "15120",
+        "category": "sports",
+        "label": "Boxing, sparring",
+        "met": 7.8
+      },
+      {
+        "code": "15430",
+        "category": "sports",
+        "label": "Martial arts, moderate pace",
+        "met": 10.3
+      },
+      {
+        "code": "15551",
+        "category": "sports",
+        "label": "Rope jumping, moderate",
+        "met": 11.8
+      },
+      {
+        "code": "15552",
+        "category": "sports",
+        "label": "Rope jumping, slow",
+        "met": 8.3
+      },
+      {
+        "code": "18230",
+        "category": "swimming",
+        "label": "Freestyle, vigorous",
+        "met": 9.8
+      },
+      {
+        "code": "18240",
+        "category": "swimming",
+        "label": "Freestyle, light or moderate",
+        "met": 5.8
+      },
+      {
+        "code": "18260",
+        "category": "swimming",
+        "label": "Breaststroke, training",
+        "met": 10.3
+      },
+      {
+        "code": "18265",
+        "category": "swimming",
+        "label": "Breaststroke, recreational",
+        "met": 5.3
+      },
+      {
+        "code": "07030",
+        "category": "daily",
+        "label": "Sleeping",
+        "met": 1.0
+      },
+      {
+        "code": "07021",
+        "category": "daily",
+        "label": "Sitting quietly",
+        "met": 1.0
+      },
+      {
+        "code": "11582",
+        "category": "daily",
+        "label": "Computer work",
+        "met": 1.3
+      },
+      {
+        "code": "11600",
+        "category": "daily",
+        "label": "Standing, light work",
+        "met": 1.8
+      },
+      {
+        "code": "11475",
+        "category": "daily",
+        "label": "Manual work, light",
+        "met": 2.8
+      },
+      {
+        "code": "16060",
+        "category": "daily",
+        "label": "Walking for transport",
+        "met": 3.5
+      }
+    ],
+    "supplements": [
+      {
+        "id": "creatine_monohydrate",
+        "tier": "I",
+        "goals": [
+          "muscle_gain",
+          "weight_gain"
+        ],
+        "dose": "3-5 g/day; optional loading 0.3 g/kg/day for 5-7 days",
+        "canSuggest": true,
+        "note": "Water weight can hide fat loss at first",
+        "source": "S22"
+      },
+      {
+        "id": "protein_powder",
+        "tier": "I",
+        "goals": [
+          "muscle_gain",
+          "weight_gain",
+          "weight_loss"
+        ],
+        "dose": "Only the gap to the daily protein target",
+        "canSuggest": true,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "caffeine",
+        "tier": "I",
+        "goals": [
+          "weight_loss"
+        ],
+        "dose": "3-6 mg/kg, 30-60 min before training; 400 mg/day maximum",
+        "canSuggest": true,
+        "note": "Rated for performance, not as a fat burner. Dose from S13; maximum is an assumption",
+        "source": "S22"
+      },
+      {
+        "id": "hmb",
+        "tier": "I",
+        "goals": [
+          "muscle_gain"
+        ],
+        "dose": "1.5-3 g/day",
+        "canSuggest": true,
+        "note": "Mostly helps beginners",
+        "source": "S22"
+      },
+      {
+        "id": "essential_amino_acids",
+        "tier": "I",
+        "goals": [
+          "muscle_gain"
+        ],
+        "dose": null,
+        "canSuggest": true,
+        "note": "Adds little if protein target is met (assumption)",
+        "source": "S22"
+      },
+      {
+        "id": "bcaa",
+        "tier": "II",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "citrulline",
+        "tier": "II",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "phosphatidic_acid",
+        "tier": "II",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "atp",
+        "tier": "II",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "carnitine",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "cla",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "glutamine",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "tribulus",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "zma",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "d_aspartic_acid",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      },
+      {
+        "id": "testosterone_boosters",
+        "tier": "III",
+        "goals": [],
+        "dose": null,
+        "canSuggest": false,
+        "note": "",
+        "source": "S22"
+      }
+    ],
+    "supplementsUnrated": [
+      {
+        "id": "mass_gainer",
+        "label": "Convenient calories",
+        "canSuggest": true,
+        "note": "Counts inside the surplus limit"
+      },
+      {
+        "id": "fat_burner_blend",
+        "label": "No rating in S22",
+        "canSuggest": false,
+        "note": "Covered ingredients carnitine and CLA are tier III"
+      }
+    ],
+    "foodSources": [
+      {
+        "id": "open_food_facts",
+        "baseUrl": "https://world.openfoodfacts.org/api/v3/product/{barcode}.json",
+        "searchUrl": "https://search.openfoodfacts.org/search?q={text}",
+        "limits": "15 product reads and 10 searches per minute per IP",
+        "licence": "ODbL; credit and share-alike; keep in its own table",
+        "needsKey": false,
+        "testedOn": "2026-12-29",
+        "status": "working"
+      },
+      {
+        "id": "usda",
+        "baseUrl": "https://api.nal.usda.gov/fdc/v1/foods/search",
+        "limits": "1000 requests per hour",
+        "licence": "CC0; credit requested",
+        "needsKey": true,
+        "dataTypes": [
+          "Foundation",
+          "SR Legacy"
+        ],
+        "energyNutrientIds": [
+          1008,
+          2048,
+          2047
+        ],
+        "testedOn": "2026-12-29",
+        "status": "working"
+      },
+      {
+        "id": "philfct",
+        "baseUrl": "https://i.fnri.dost.gov.ph/fct/library",
+        "licence": "unknown; ask DOST-FNRI for permission",
+        "needsKey": false,
+        "testedOn": "2026-12-29",
+        "status": "unreachable"
+      }
+    ],
+    "searchOrder": {
+      "barcode": [
+        "saved",
+        "open_food_facts",
+        "user_label"
+      ],
+      "text": [
+        "saved",
+        "philfct",
+        "usda",
+        "open_food_facts",
+        "user_recipe"
+      ],
+      "brandText": [
+        "saved",
+        "open_food_facts",
+        "philfct",
+        "usda",
+        "user_label"
+      ]
+    },
+    "philfctSeed": {
+      "note": "Empty until permission and data are obtained. Each item follows #/$defs/foodItem with basis per_100g_edible.",
+      "items": []
+    },
+    "exercises": {
+      "note": "Region and position tags are general anatomy (assumption), not from the papers",
+      "items": [
+        {
+          "id": "barbell_bench_press",
+          "name": "Barbell bench press",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "middle",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "machine_chest_press",
+          "name": "Machine chest press",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "middle",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "machine",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "incline_dumbbell_press",
+          "name": "Incline dumbbell press",
+          "jointType": "compound",
+          "pattern": "incline_press",
+          "primaryMuscle": "chest",
+          "region": "upper",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_fly",
+          "name": "Dumbbell fly",
+          "jointType": "isolation",
+          "pattern": "fly",
+          "primaryMuscle": "chest",
+          "region": "middle",
+          "secondaryMuscles": [
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "push_up",
+          "name": "Push-up",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "middle",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders",
+            "core"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "lat_pulldown",
+          "name": "Lat pulldown",
+          "jointType": "compound",
+          "pattern": "vertical_pull",
+          "primaryMuscle": "back",
+          "region": "lats",
+          "secondaryMuscles": [
+            "biceps"
+          ],
+          "equipment": "cable",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "pull_up",
+          "name": "Pull-up",
+          "jointType": "compound",
+          "pattern": "vertical_pull",
+          "primaryMuscle": "back",
+          "region": "lats",
+          "secondaryMuscles": [
+            "biceps"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "intermediate",
+          "metCode": "02056"
+        },
+        {
+          "id": "seated_cable_row",
+          "name": "Seated cable row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "middle back",
+          "secondaryMuscles": [
+            "biceps",
+            "rear shoulders"
+          ],
+          "equipment": "cable",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "barbell_row",
+          "name": "Barbell row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "middle back",
+          "secondaryMuscles": [
+            "biceps",
+            "lower back"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "intermediate",
+          "metCode": "02054"
+        },
+        {
+          "id": "overhead_press",
+          "name": "Overhead press",
+          "jointType": "compound",
+          "pattern": "vertical_press",
+          "primaryMuscle": "shoulders",
+          "region": "front",
+          "secondaryMuscles": [
+            "triceps"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_lateral_raise",
+          "name": "Dumbbell lateral raise",
+          "jointType": "isolation",
+          "pattern": "lateral_raise",
+          "primaryMuscle": "shoulders",
+          "region": "side",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "rear_delt_fly",
+          "name": "Rear delt fly",
+          "jointType": "isolation",
+          "pattern": "rear_fly",
+          "primaryMuscle": "shoulders",
+          "region": "rear",
+          "secondaryMuscles": [
+            "middle back"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "incline_dumbbell_curl",
+          "name": "Incline dumbbell curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "preacher_curl",
+          "name": "Preacher curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "short head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "overhead_cable_extension",
+          "name": "Overhead cable extension",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "cable_pushdown",
+          "name": "Cable pushdown",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "side head",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "barbell_back_squat",
+          "name": "Barbell back squat",
+          "jointType": "compound",
+          "pattern": "squat",
+          "primaryMuscle": "quads",
+          "region": "vasti",
+          "secondaryMuscles": [
+            "glutes",
+            "inner thighs"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "intermediate",
+          "metCode": "02052"
+        },
+        {
+          "id": "leg_press",
+          "name": "Leg press",
+          "jointType": "compound",
+          "pattern": "squat",
+          "primaryMuscle": "quads",
+          "region": "vasti",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "machine",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "leg_extension",
+          "name": "Leg extension",
+          "jointType": "isolation",
+          "pattern": "knee_extension",
+          "primaryMuscle": "quads",
+          "region": "rectus femoris",
+          "secondaryMuscles": [],
+          "equipment": "machine",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "bulgarian_split_squat",
+          "name": "Bulgarian split squat",
+          "jointType": "compound",
+          "pattern": "lunge",
+          "primaryMuscle": "glutes",
+          "region": "gluteus maximus",
+          "secondaryMuscles": [
+            "quads"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "intermediate",
+          "metCode": "02054"
+        },
+        {
+          "id": "romanian_deadlift",
+          "name": "Romanian deadlift",
+          "jointType": "compound",
+          "pattern": "hinge",
+          "primaryMuscle": "hamstrings",
+          "region": "hip side",
+          "secondaryMuscles": [
+            "glutes",
+            "lower back"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02052"
+        },
+        {
+          "id": "seated_leg_curl",
+          "name": "Seated leg curl",
+          "jointType": "isolation",
+          "pattern": "knee_curl",
+          "primaryMuscle": "hamstrings",
+          "region": "knee side",
+          "secondaryMuscles": [
+            "calves"
+          ],
+          "equipment": "machine",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "lying_leg_curl",
+          "name": "Lying leg curl",
+          "jointType": "isolation",
+          "pattern": "knee_curl",
+          "primaryMuscle": "hamstrings",
+          "region": "knee side",
+          "secondaryMuscles": [
+            "calves"
+          ],
+          "equipment": "machine",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "hip_thrust",
+          "name": "Hip thrust",
+          "jointType": "compound",
+          "pattern": "hip_extension",
+          "primaryMuscle": "glutes",
+          "region": "gluteus maximus",
+          "secondaryMuscles": [
+            "hamstrings"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "standing_calf_raise",
+          "name": "Standing calf raise",
+          "jointType": "isolation",
+          "pattern": "calf_raise",
+          "primaryMuscle": "calves",
+          "region": "gastrocnemius",
+          "secondaryMuscles": [],
+          "equipment": "machine",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "seated_calf_raise",
+          "name": "Seated calf raise",
+          "jointType": "isolation",
+          "pattern": "calf_raise",
+          "primaryMuscle": "calves",
+          "region": "soleus",
+          "secondaryMuscles": [],
+          "equipment": "machine",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "cable_crunch",
+          "name": "Cable crunch",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "front abs",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "plank",
+          "name": "Plank",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "whole core",
+          "secondaryMuscles": [
+            "shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02024"
+        }
+      ]
+    },
+    "formCardParts": [
+      "setUp",
+      "brace",
+      "lower",
+      "range",
+      "lift",
+      "stopIf"
+    ],
+    "helperMuscleMap": {
+      "chest": "chest",
+      "back": "back",
+      "shoulders": "shoulders",
+      "biceps": "biceps",
+      "triceps": "triceps",
+      "quads": "quads",
+      "hamstrings": "hamstrings",
+      "glutes": "glutes",
+      "calves": "calves",
+      "core": "core",
+      "front shoulders": "shoulders",
+      "rear shoulders": "shoulders",
+      "middle back": "back",
+      "lower back": null,
+      "inner thighs": null
+    }
+  },
+  "pipelineOrder": [
+    "safetyScreen",
+    "energyNeeds",
+    "weightForecast",
+    "goalPipeline",
+    "nutritionTargets"
+  ],
+  "$defs": {
+    "sex": {
+      "enum": [
+        "male",
+        "female"
+      ]
+    },
+    "activityLevel": {
+      "enum": [
+        "sedentary",
+        "light",
+        "active",
+        "very_active"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "lean",
+        "older",
+        "trained",
+        "novice_high_bf",
+        "novice"
+      ]
+    },
+    "trainingStatus": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "goal": {
+      "enum": [
+        "fat_loss",
+        "recomposition",
+        "muscle_gain",
+        "maintain"
+      ]
+    },
+    "liftGoal": {
+      "enum": [
+        "hypertrophy",
+        "strength"
+      ]
+    },
+    "macroPreset": {
+      "enum": [
+        "balanced",
+        "low_fat",
+        "low_carb"
+      ]
+    },
+    "equipment": {
+      "enum": [
+        "free_weight",
+        "machine",
+        "cable",
+        "bodyweight"
+      ]
+    },
+    "flag": {
+      "enum": [
+        "AGE_UNDER_18",
+        "PREGNANT_OR_BREASTFEEDING",
+        "ED_HISTORY",
+        "MEDICAL_REVIEW",
+        "TARGET_BMI_LOW",
+        "ALREADY_UNDERWEIGHT",
+        "PAIN_REPORTED",
+        "INTAKE_BELOW_FLOOR",
+        "DEFICIT_OVER_CAP",
+        "RATE_OVER_CAP",
+        "SURPLUS_OVER_CAP",
+        "TARGET_BEYOND_104_WEEKS",
+        "PROJECTED_VERY_LEAN",
+        "CHECK_UNITS",
+        "CARBS_VERY_LOW",
+        "PROTEIN_PER_MEAL_LOW",
+        "VOLUME_OVER_20",
+        "SEE_DOCTOR",
+        "BODY_FAT_ESTIMATED",
+        "OUTSIDE_STUDIED_AGE",
+        "E1RM_REPS_OVER_10",
+        "E1RM_UNTESTED_LIFT",
+        "SWAP_LESS_SPECIFIC",
+        "ADVANCED_LOCKED",
+        "TREAT_OVER_BUDGET",
+        "EATING_PATTERN_CHECK",
+        "CAFFEINE_OVER_LIMIT",
+        "FOOD_NOT_FOUND",
+        "FOOD_INCOMPLETE",
+        "NUTRITION_MISMATCH",
+        "EATING_SUPPORT",
+        "SUPPLEMENT_LOW_EVIDENCE",
+        "CREATINE_WATER_WEIGHT",
+        "FOOD_SOURCE_DOWN",
+        "EXERCISE_REDUNDANT",
+        "EXERCISE_CHANGED_EARLY",
+        "SUPPLEMENT_ASK_DOCTOR"
+      ]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/flag"
+      }
+    },
+    "metCode": {
+      "type": "string",
+      "pattern": "^[0-9]{5}$"
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sex",
+        "ageYears",
+        "heightCm",
+        "weightKg",
+        "activityLevel"
+      ],
+      "properties": {
+        "sex": {
+          "$ref": "#/$defs/sex"
+        },
+        "ageYears": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "heightCm": {
+          "type": "number",
+          "minimum": 120,
+          "maximum": 230
+        },
+        "weightKg": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 300
+        },
+        "activityLevel": {
+          "$ref": "#/$defs/activityLevel"
+        },
+        "bodyFatPct": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 65
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trainingStatus": {
+          "$ref": "#/$defs/trainingStatus"
+        }
+      }
+    },
+    "workout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metCode",
+        "minutes",
+        "sessionsPerWeek",
+        "isNew"
+      ],
+      "properties": {
+        "metCode": {
+          "$ref": "#/$defs/metCode"
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "sessionsPerWeek": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 14
+        },
+        "isNew": {
+          "type": "boolean",
+          "description": "true if not already part of the usual week"
+        }
+      }
+    },
+    "macros": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kcal",
+        "proteinG",
+        "fatG",
+        "carbohydrateG"
+      ],
+      "properties": {
+        "kcal": {
+          "type": "number",
+          "minimum": 0
+        },
+        "proteinG": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fatG": {
+          "type": "number",
+          "minimum": 0
+        },
+        "carbohydrateG": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intakeKcal",
+        "deficitPct",
+        "weeks",
+        "peakWeeklyChangePct"
+      ],
+      "properties": {
+        "intakeKcal": {
+          "type": "number",
+          "minimum": 0
+        },
+        "deficitPct": {
+          "type": "number",
+          "description": "Negative means a surplus"
+        },
+        "weeks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peakWeeklyChangePct": {
+          "type": "number"
+        }
+      }
+    },
+    "foodSource": {
+      "enum": [
+        "saved",
+        "philfct",
+        "usda",
+        "open_food_facts",
+        "user_label",
+        "user_recipe"
+      ]
+    },
+    "nutrientsPer100": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kcal",
+        "proteinG",
+        "fatG",
+        "carbohydrateG",
+        "fibreG",
+        "sugarG",
+        "sodiumMg"
+      ],
+      "properties": {
+        "kcal": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 900
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proteinG": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fatG": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "carbohydrateG": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fibreG": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sugarG": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sodiumMg": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "null means not listed; never store 0 for a missing value"
+    },
+    "foodItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "sourceId",
+        "name",
+        "altNames",
+        "brand",
+        "barcode",
+        "basis",
+        "preparation",
+        "nutrients",
+        "ediblePortionPct",
+        "servings",
+        "energyEstimated",
+        "licence",
+        "fetchedAt",
+        "flags"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/foodSource"
+        },
+        "sourceId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "altNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "barcode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{8,14}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "basis": {
+          "enum": [
+            "per_100g_edible",
+            "per_100ml"
+          ]
+        },
+        "preparation": {
+          "enum": [
+            "raw",
+            "cooked",
+            "as_sold",
+            "unknown"
+          ]
+        },
+        "nutrients": {
+          "$ref": "#/$defs/nutrientsPer100"
+        },
+        "ediblePortionPct": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "servings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "grams"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "grams": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "energyEstimated": {
+          "type": "boolean"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "fetchedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flags": {
+          "$ref": "#/$defs/flags"
+        }
+      }
+    },
+    "muscle": {
+      "enum": [
+        "chest",
+        "back",
+        "shoulders",
+        "biceps",
+        "triceps",
+        "quads",
+        "hamstrings",
+        "glutes",
+        "calves",
+        "core"
+      ]
+    },
+    "position": {
+      "enum": [
+        "lengthened",
+        "mid",
+        "shortened"
+      ]
+    },
+    "jointType": {
+      "enum": [
+        "compound",
+        "isolation"
+      ]
+    },
+    "pattern": {
+      "enum": [
+        "horizontal_press",
+        "incline_press",
+        "fly",
+        "vertical_pull",
+        "row",
+        "vertical_press",
+        "lateral_raise",
+        "rear_fly",
+        "curl",
+        "triceps_extension",
+        "squat",
+        "lunge",
+        "knee_extension",
+        "hinge",
+        "knee_curl",
+        "hip_extension",
+        "calf_raise",
+        "core"
+      ]
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "jointType",
+        "pattern",
+        "primaryMuscle",
+        "region",
+        "secondaryMuscles",
+        "equipment",
+        "hardestPosition",
+        "level",
+        "metCode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "jointType": {
+          "$ref": "#/$defs/jointType"
+        },
+        "pattern": {
+          "$ref": "#/$defs/pattern"
+        },
+        "primaryMuscle": {
+          "$ref": "#/$defs/muscle"
+        },
+        "region": {
+          "type": "string"
+        },
+        "secondaryMuscles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "equipment": {
+          "$ref": "#/$defs/equipment"
+        },
+        "hardestPosition": {
+          "$ref": "#/$defs/position"
+        },
+        "level": {
+          "enum": [
+            "beginner",
+            "intermediate"
+          ]
+        },
+        "metCode": {
+          "$ref": "#/$defs/metCode"
+        }
+      }
+    }
+  },
+  "modules": {
+    "safetyScreen": {
+      "title": "Safety screen",
+      "formulasSection": "5.2",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person",
+          "health"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/$defs/person"
+          },
+          "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pregnantOrBreastfeeding",
+              "eatingDisorderHistory",
+              "kidneyDisease",
+              "diabetesMedication"
+            ],
+            "properties": {
+              "pregnantOrBreastfeeding": {
+                "type": "boolean"
+              },
+              "eatingDisorderHistory": {
+                "type": "boolean"
+              },
+              "kidneyDisease": {
+                "type": "boolean"
+              },
+              "diabetesMedication": {
+                "type": "boolean"
+              }
+            }
+          },
+          "targetWeightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "allowed",
+          "flags",
+          "minTargetWeightKg"
+        ],
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          },
+          "minTargetWeightKg": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Weight at BMI 18.5"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "person": {
+              "sex": "female",
+              "ageYears": 21,
+              "heightCm": 160,
+              "weightKg": 60,
+              "activityLevel": "sedentary",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "health": {
+              "pregnantOrBreastfeeding": false,
+              "eatingDisorderHistory": false,
+              "kidneyDisease": false,
+              "diabetesMedication": false
+            },
+            "targetWeightKg": 50
+          },
+          "output": {
+            "allowed": true,
+            "flags": [],
+            "minTargetWeightKg": 47.4
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "energyNeeds": {
+      "title": "Module 1a: RMR, TDEE and workout calories",
+      "formulasSection": "2.1-2.3",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person",
+          "workouts"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/$defs/person"
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/workout"
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rmrKcal",
+          "pal",
+          "netExerciseKcalPerDay",
+          "tdeeKcal",
+          "uncertaintyPct",
+          "flags"
+        ],
+        "properties": {
+          "rmrKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pal": {
+            "type": "number",
+            "minimum": 1
+          },
+          "netExerciseKcalPerDay": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tdeeKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "uncertaintyPct": {
+            "type": "number",
+            "minimum": 0
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "person": {
+              "sex": "male",
+              "ageYears": 20,
+              "heightCm": 170,
+              "weightKg": 70,
+              "activityLevel": "light",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "workouts": [
+              {
+                "metCode": "02054",
+                "minutes": 45,
+                "sessionsPerWeek": 3,
+                "isNew": false
+              }
+            ]
+          },
+          "output": {
+            "rmrKcal": 1668,
+            "pal": 1.61,
+            "netExerciseKcalPerDay": 56,
+            "tdeeKcal": 2741,
+            "uncertaintyPct": 5,
+            "flags": []
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "weightForecast": {
+      "title": "Module 1b: Hall dynamic weight model",
+      "formulasSection": "2.4-2.5",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person",
+          "tdeeKcal",
+          "newExerciseKcalPerDay",
+          "days",
+          "solveFor"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/$defs/person"
+          },
+          "tdeeKcal": {
+            "type": "number",
+            "minimum": 500
+          },
+          "newExerciseKcalPerDay": {
+            "type": "number",
+            "minimum": 0
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "solveFor": {
+            "enum": [
+              "intake",
+              "weight"
+            ]
+          },
+          "targetWeightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          },
+          "intakeKcal": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "intakeKcal",
+          "finalWeightKg",
+          "finalFatKg",
+          "initialBodyFatPct",
+          "peakWeeklyChangePct"
+        ],
+        "properties": {
+          "intakeKcal": {
+            "type": "number"
+          },
+          "finalWeightKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "finalFatKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "initialBodyFatPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "peakWeeklyChangePct": {
+            "type": "number"
+          },
+          "dailyWeightKg": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "person": {
+              "sex": "male",
+              "ageYears": 20,
+              "heightCm": 170,
+              "weightKg": 70,
+              "activityLevel": "light",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "tdeeKcal": 2684.7,
+            "newExerciseKcalPerDay": 0,
+            "days": 84,
+            "solveFor": "intake",
+            "targetWeightKg": 65
+          },
+          "output": {
+            "intakeKcal": 2190,
+            "finalWeightKg": 65.0,
+            "finalFatKg": 10.1,
+            "initialBodyFatPct": 17.8,
+            "peakWeeklyChangePct": 0.6
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "weeklyVolume": {
+      "title": "Module 2a: weekly sets per muscle",
+      "formulasSection": "3.1",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "trainingStatus",
+          "sets"
+        ],
+        "properties": {
+          "trainingStatus": {
+            "$ref": "#/$defs/trainingStatus"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "primaryMuscle",
+                "helperMuscles",
+                "rpe"
+              ],
+              "properties": {
+                "primaryMuscle": {
+                  "$ref": "#/$defs/muscle"
+                },
+                "helperMuscles": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "chest",
+                      "back",
+                      "shoulders",
+                      "biceps",
+                      "triceps",
+                      "quads",
+                      "hamstrings",
+                      "glutes",
+                      "calves",
+                      "core",
+                      "front shoulders",
+                      "rear shoulders",
+                      "middle back",
+                      "lower back",
+                      "inner thighs"
+                    ]
+                  },
+                  "uniqueItems": true
+                },
+                "rpe": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "muscles",
+          "flags"
+        ],
+        "properties": {
+          "muscles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "muscle",
+                "hardSets",
+                "tier",
+                "suggestedRange"
+              ],
+              "properties": {
+                "muscle": {
+                  "$ref": "#/$defs/muscle"
+                },
+                "hardSets": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 200,
+                  "multipleOf": 0.5
+                },
+                "tier": {
+                  "enum": [
+                    "low",
+                    "moderate",
+                    "high"
+                  ]
+                },
+                "suggestedRange": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "trainingStatus": "beginner",
+            "sets": [
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "chest",
+                "helperMuscles": [],
+                "rpe": 5
+              }
+            ]
+          },
+          "output": {
+            "muscles": [
+              {
+                "muscle": "chest",
+                "hardSets": 6,
+                "tier": "moderate",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              }
+            ],
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "trainingStatus": "beginner",
+            "sets": [
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "biceps",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "biceps",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "biceps",
+                "helperMuscles": [],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "biceps",
+                "helperMuscles": [],
+                "rpe": 8
+              }
+            ]
+          },
+          "output": {
+            "muscles": [
+              {
+                "muscle": "back",
+                "hardSets": 10,
+                "tier": "high",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              },
+              {
+                "muscle": "biceps",
+                "hardSets": 9,
+                "tier": "moderate",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              }
+            ],
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "trainingStatus": "beginner",
+            "sets": [
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps",
+                  "lower back"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "shoulders",
+                "helperMuscles": [
+                  "front shoulders",
+                  "triceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "shoulders",
+                "helperMuscles": [
+                  "front shoulders",
+                  "triceps"
+                ],
+                "rpe": 8
+              },
+              {
+                "primaryMuscle": "back",
+                "helperMuscles": [
+                  "biceps"
+                ],
+                "rpe": 5
+              }
+            ]
+          },
+          "output": {
+            "muscles": [
+              {
+                "muscle": "back",
+                "hardSets": 9,
+                "tier": "moderate",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              },
+              {
+                "muscle": "biceps",
+                "hardSets": 4.5,
+                "tier": "low",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              },
+              {
+                "muscle": "shoulders",
+                "hardSets": 2,
+                "tier": "low",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              },
+              {
+                "muscle": "triceps",
+                "hardSets": 1,
+                "tier": "low",
+                "suggestedRange": [
+                  10,
+                  15
+                ]
+              }
+            ],
+            "flags": []
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "oneRepMax": {
+      "title": "Module 2b: one-rep max estimate",
+      "formulasSection": "3.3",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exerciseType",
+          "loadKg",
+          "reps",
+          "rpe"
+        ],
+        "properties": {
+          "exerciseType": {
+            "enum": [
+              "machine_chest_press",
+              "machine_leg_press",
+              "other"
+            ]
+          },
+          "loadKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "rpe": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rir",
+          "effectiveReps",
+          "e1rmKg",
+          "method",
+          "confidence",
+          "flags"
+        ],
+        "properties": {
+          "rir": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effectiveReps": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "e1rmKg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "enum": [
+              "reynolds_exact",
+              "linear",
+              "none"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "higher",
+              "lower",
+              "none"
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "exerciseType": "other",
+            "loadKg": 60,
+            "reps": 8,
+            "rpe": 8
+          },
+          "output": {
+            "rir": 2,
+            "effectiveReps": 10,
+            "e1rmKg": 81.1,
+            "method": "linear",
+            "confidence": "lower",
+            "flags": [
+              "E1RM_UNTESTED_LIFT"
+            ]
+          }
+        },
+        {
+          "input": {
+            "exerciseType": "machine_chest_press",
+            "loadKg": 80,
+            "reps": 5,
+            "rpe": 10
+          },
+          "output": {
+            "rir": 0,
+            "effectiveReps": 5,
+            "e1rmKg": 91.2,
+            "method": "reynolds_exact",
+            "confidence": "higher",
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "exerciseType": "other",
+            "loadKg": 20,
+            "reps": 15,
+            "rpe": 9
+          },
+          "output": {
+            "rir": 1,
+            "effectiveReps": 16,
+            "e1rmKg": null,
+            "method": "none",
+            "confidence": "none",
+            "flags": [
+              "E1RM_REPS_OVER_10"
+            ]
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "nextSessionLoad": {
+      "title": "Module 2c: next-session load",
+      "formulasSection": "3.2, 3.4",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "trainingStatus",
+          "loadKg",
+          "reps",
+          "rpe",
+          "targetReps",
+          "targetRpe",
+          "plateIncrementKg",
+          "previousSurplus",
+          "painReported"
+        ],
+        "properties": {
+          "trainingStatus": {
+            "$ref": "#/$defs/trainingStatus"
+          },
+          "loadKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "rpe": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "targetReps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "targetRpe": {
+            "type": "number",
+            "minimum": 6,
+            "maximum": 10
+          },
+          "plateIncrementKg": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 20
+          },
+          "previousSurplus": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "painReported": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "surplus",
+          "nextLoadKg",
+          "nextTargetReps",
+          "action",
+          "flags"
+        ],
+        "properties": {
+          "surplus": {
+            "type": "number"
+          },
+          "nextLoadKg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextTargetReps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 51
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action": {
+            "enum": [
+              "increase_load",
+              "add_rep",
+              "reduce_load",
+              "rebuild",
+              "stop"
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "trainingStatus": "intermediate",
+            "loadKg": 60,
+            "reps": 8,
+            "rpe": 7,
+            "targetReps": 8,
+            "targetRpe": 8,
+            "plateIncrementKg": 2.5,
+            "previousSurplus": 0,
+            "painReported": false
+          },
+          "output": {
+            "surplus": 1,
+            "nextLoadKg": 60,
+            "nextTargetReps": 9,
+            "action": "add_rep",
+            "flags": []
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "exercisePrescription": {
+      "title": "Module 2d: load range, swaps and advanced methods",
+      "formulasSection": "3.5-3.7",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "liftGoal",
+          "ageYears",
+          "trainingMonths",
+          "advancedToggle",
+          "current",
+          "swap"
+        ],
+        "properties": {
+          "liftGoal": {
+            "$ref": "#/$defs/liftGoal"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 120
+          },
+          "trainingMonths": {
+            "type": "number",
+            "minimum": 0
+          },
+          "advancedToggle": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "muscle",
+              "equipment"
+            ],
+            "properties": {
+              "muscle": {
+                "type": "string"
+              },
+              "equipment": {
+                "$ref": "#/$defs/equipment"
+              }
+            }
+          },
+          "swap": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "muscle",
+                  "equipment"
+                ],
+                "properties": {
+                  "muscle": {
+                    "type": "string"
+                  },
+                  "equipment": {
+                    "$ref": "#/$defs/equipment"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minPct1Rm",
+          "repRange",
+          "targetRpe",
+          "swapAllowed",
+          "resetLoad",
+          "methods",
+          "flags"
+        ],
+        "properties": {
+          "minPct1Rm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repRange": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "targetRpe": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "swapAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resetLoad": {
+            "type": "boolean"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "traditional",
+                "rest_pause",
+                "velocity_based",
+                "eccentric_overload",
+                "cluster"
+              ]
+            }
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "liftGoal": "hypertrophy",
+            "ageYears": 20,
+            "trainingMonths": 3,
+            "advancedToggle": true,
+            "current": {
+              "muscle": "chest",
+              "equipment": "free_weight"
+            },
+            "swap": {
+              "muscle": "chest",
+              "equipment": "machine"
+            }
+          },
+          "output": {
+            "minPct1Rm": null,
+            "repRange": [
+              5,
+              30
+            ],
+            "targetRpe": [
+              7,
+              9
+            ],
+            "swapAllowed": true,
+            "resetLoad": true,
+            "methods": [
+              "traditional"
+            ],
+            "flags": [
+              "ADVANCED_LOCKED"
+            ]
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "nutritionTargets": {
+      "title": "Module 3a: protein, meals and macros",
+      "formulasSection": "4.1-4.4",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person",
+          "bodyFatPct",
+          "intakeKcal",
+          "deficitPct",
+          "guardrailTriggered",
+          "preset",
+          "mealsPerDay",
+          "preSleepCasein"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/$defs/person"
+          },
+          "bodyFatPct": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 65
+          },
+          "intakeKcal": {
+            "type": "number",
+            "minimum": 1200
+          },
+          "deficitPct": {
+            "type": "number"
+          },
+          "guardrailTriggered": {
+            "type": "boolean"
+          },
+          "preset": {
+            "$ref": "#/$defs/macroPreset"
+          },
+          "mealsPerDay": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 6
+          },
+          "preSleepCasein": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "proteinRangeG",
+          "macros",
+          "fatMinimumG",
+          "proteinPerMealG",
+          "minProteinPerMealG",
+          "preSleepCaseinG",
+          "flags"
+        ],
+        "properties": {
+          "profile": {
+            "$ref": "#/$defs/profile"
+          },
+          "proteinRangeG": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "macros": {
+            "$ref": "#/$defs/macros"
+          },
+          "fatMinimumG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "proteinPerMealG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minProteinPerMealG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "preSleepCaseinG": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "person": {
+              "sex": "male",
+              "ageYears": 20,
+              "heightCm": 170,
+              "weightKg": 70,
+              "activityLevel": "light",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "bodyFatPct": 17.8,
+            "intakeKcal": 2190,
+            "deficitPct": 18.4,
+            "guardrailTriggered": false,
+            "preset": "balanced",
+            "mealsPerDay": 4,
+            "preSleepCasein": true
+          },
+          "output": {
+            "profile": "novice",
+            "proteinRangeG": [
+              126,
+              168
+            ],
+            "macros": {
+              "kcal": 2190,
+              "proteinG": 168,
+              "fatG": 73,
+              "carbohydrateG": 215
+            },
+            "fatMinimumG": 42,
+            "proteinPerMealG": 42.0,
+            "minProteinPerMealG": 17.5,
+            "preSleepCaseinG": [
+              30,
+              40
+            ],
+            "flags": []
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "recomposition": {
+      "title": "Module 3b: recomposition decision tree",
+      "formulasSection": "4.5",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "liftingSessionsPerWeek",
+          "sleepHours",
+          "tdeeKcal"
+        ],
+        "properties": {
+          "profile": {
+            "$ref": "#/$defs/profile"
+          },
+          "liftingSessionsPerWeek": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "sleepHours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "tdeeKcal": {
+            "type": "number",
+            "minimum": 500
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "likelihood",
+          "deficitPctRange",
+          "maxDeficitKcal",
+          "suggestedGoal",
+          "unmetRequirements"
+        ],
+        "properties": {
+          "likelihood": {
+            "enum": [
+              "low",
+              "moderate",
+              "modest",
+              "high"
+            ]
+          },
+          "deficitPctRange": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 25
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "maxDeficitKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "suggestedGoal": {
+            "$ref": "#/$defs/goal"
+          },
+          "unmetRequirements": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "lifting_3x_per_week",
+                "sleep_7h"
+              ]
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "profile": "trained",
+            "liftingSessionsPerWeek": 4,
+            "sleepHours": 6,
+            "tdeeKcal": 2800
+          },
+          "output": {
+            "likelihood": "modest",
+            "deficitPctRange": [
+              5,
+              15
+            ],
+            "maxDeficitKcal": 420,
+            "suggestedGoal": "recomposition",
+            "unmetRequirements": [
+              "sleep_7h"
+            ]
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "goalPipeline": {
+      "title": "Chained pipeline with muscle-preservation guardrail",
+      "formulasSection": "5",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person",
+          "health",
+          "targetWeightKg",
+          "allottedWeeks",
+          "workouts",
+          "preset"
+        ],
+        "properties": {
+          "person": {
+            "$ref": "#/$defs/person"
+          },
+          "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pregnantOrBreastfeeding",
+              "eatingDisorderHistory",
+              "kidneyDisease",
+              "diabetesMedication"
+            ],
+            "properties": {
+              "pregnantOrBreastfeeding": {
+                "type": "boolean"
+              },
+              "eatingDisorderHistory": {
+                "type": "boolean"
+              },
+              "kidneyDisease": {
+                "type": "boolean"
+              },
+              "diabetesMedication": {
+                "type": "boolean"
+              }
+            }
+          },
+          "targetWeightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          },
+          "allottedWeeks": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 520
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/workout"
+            }
+          },
+          "preset": {
+            "$ref": "#/$defs/macroPreset"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "maintenanceKcal",
+          "profile",
+          "requestedPlan",
+          "recommendedPlan",
+          "macros",
+          "flags"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "extended",
+              "blocked"
+            ]
+          },
+          "maintenanceKcal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedPlan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/plan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendedPlan": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/plan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "macros": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/macros"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "blocked"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "recommendedPlan": {
+                  "type": "null"
+                },
+                "macros": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "recommendedPlan": {
+                  "type": "object",
+                  "properties": {
+                    "intakeKcal": {
+                      "minimum": 1200
+                    }
+                  }
+                },
+                "macros": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "examples": [
+        {
+          "input": {
+            "person": {
+              "sex": "male",
+              "ageYears": 20,
+              "heightCm": 170,
+              "weightKg": 70,
+              "activityLevel": "light",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "health": {
+              "pregnantOrBreastfeeding": false,
+              "eatingDisorderHistory": false,
+              "kidneyDisease": false,
+              "diabetesMedication": false
+            },
+            "targetWeightKg": 65,
+            "allottedWeeks": 12,
+            "workouts": [],
+            "preset": "balanced"
+          },
+          "output": {
+            "status": "accepted",
+            "maintenanceKcal": 2685,
+            "profile": "novice",
+            "requestedPlan": {
+              "intakeKcal": 2190,
+              "deficitPct": 18.4,
+              "weeks": 12,
+              "peakWeeklyChangePct": 0.6
+            },
+            "recommendedPlan": {
+              "intakeKcal": 2190,
+              "deficitPct": 18.4,
+              "weeks": 12,
+              "peakWeeklyChangePct": 0.6
+            },
+            "macros": {
+              "kcal": 2190,
+              "proteinG": 168,
+              "fatG": 73,
+              "carbohydrateG": 215
+            },
+            "flags": [
+              "BODY_FAT_ESTIMATED"
+            ]
+          }
+        },
+        {
+          "input": {
+            "person": {
+              "sex": "female",
+              "ageYears": 21,
+              "heightCm": 160,
+              "weightKg": 60,
+              "activityLevel": "sedentary",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "health": {
+              "pregnantOrBreastfeeding": false,
+              "eatingDisorderHistory": false,
+              "kidneyDisease": false,
+              "diabetesMedication": false
+            },
+            "targetWeightKg": 50,
+            "allottedWeeks": 9,
+            "workouts": [],
+            "preset": "balanced"
+          },
+          "output": {
+            "status": "extended",
+            "maintenanceKcal": 2001,
+            "profile": "novice",
+            "requestedPlan": {
+              "intakeKcal": 785,
+              "deficitPct": 60.8,
+              "weeks": 9,
+              "peakWeeklyChangePct": 1.8
+            },
+            "recommendedPlan": {
+              "intakeKcal": 1610,
+              "deficitPct": 19.5,
+              "weeks": 45,
+              "peakWeeklyChangePct": 0.5
+            },
+            "macros": {
+              "kcal": 1610,
+              "proteinG": 136,
+              "fatG": 54,
+              "carbohydrateG": 146
+            },
+            "flags": [
+              "INTAKE_BELOW_FLOOR",
+              "DEFICIT_OVER_CAP",
+              "RATE_OVER_CAP",
+              "BODY_FAT_ESTIMATED"
+            ]
+          }
+        },
+        {
+          "input": {
+            "person": {
+              "sex": "female",
+              "ageYears": 16,
+              "heightCm": 160,
+              "weightKg": 60,
+              "activityLevel": "sedentary",
+              "bodyFatPct": null,
+              "trainingStatus": "beginner"
+            },
+            "health": {
+              "pregnantOrBreastfeeding": false,
+              "eatingDisorderHistory": false,
+              "kidneyDisease": false,
+              "diabetesMedication": false
+            },
+            "targetWeightKg": 50,
+            "allottedWeeks": 20,
+            "workouts": [],
+            "preset": "balanced"
+          },
+          "output": {
+            "status": "blocked",
+            "maintenanceKcal": null,
+            "profile": null,
+            "requestedPlan": null,
+            "recommendedPlan": null,
+            "macros": null,
+            "flags": [
+              "AGE_UNDER_18"
+            ]
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "feelingCheck": {
+      "title": "Module 4: how are you feeling?",
+      "formulasSection": "6",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feeling",
+          "hoursSinceMeal",
+          "hoursUntilBed",
+          "hoursSlept",
+          "diabetesMedication",
+          "redFlagSymptoms",
+          "daysInLastTwoWeeks"
+        ],
+        "properties": {
+          "feeling": {
+            "enum": [
+              "good",
+              "sleepy",
+              "low_energy"
+            ]
+          },
+          "hoursSinceMeal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 72
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hoursUntilBed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "hoursSlept": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diabetesMedication": {
+            "type": "boolean"
+          },
+          "redFlagSymptoms": {
+            "type": "boolean"
+          },
+          "daysInLastTwoWeeks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suggestions",
+          "excludedFoodTags",
+          "flags"
+        ],
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "when",
+                "action",
+                "evidence"
+              ],
+              "properties": {
+                "when": {
+                  "enum": [
+                    "now",
+                    "next_meal",
+                    "tonight"
+                  ]
+                },
+                "action": {
+                  "enum": [
+                    "seek_medical_help",
+                    "follow_care_plan",
+                    "prioritise_sleep",
+                    "walk_10_min",
+                    "protein_fat_first",
+                    "low_gi_soluble_fibre",
+                    "pair_carbs_with_protein",
+                    "balanced_snack",
+                    "bright_light"
+                  ]
+                },
+                "evidence": {
+                  "enum": [
+                    "supported_for_glucose",
+                    "limited",
+                    "brief",
+                    "safety"
+                  ]
+                }
+              }
+            }
+          },
+          "excludedFoodTags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "evening_only",
+                "conflict",
+                "info_only",
+                "alertness"
+              ]
+            }
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "feeling": "sleepy",
+            "hoursSinceMeal": 1,
+            "hoursUntilBed": 9,
+            "hoursSlept": 7.5,
+            "diabetesMedication": false,
+            "redFlagSymptoms": false,
+            "daysInLastTwoWeeks": 3
+          },
+          "output": {
+            "suggestions": [
+              {
+                "when": "now",
+                "action": "walk_10_min",
+                "evidence": "limited"
+              },
+              {
+                "when": "next_meal",
+                "action": "protein_fat_first",
+                "evidence": "supported_for_glucose"
+              },
+              {
+                "when": "next_meal",
+                "action": "low_gi_soluble_fibre",
+                "evidence": "supported_for_glucose"
+              }
+            ],
+            "excludedFoodTags": [
+              "evening_only",
+              "conflict",
+              "info_only"
+            ],
+            "flags": []
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    "treatMealPlan": {
+      "title": "Module 5a: planned treat meal budget",
+      "formulasSection": "9.1",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dailyKcal",
+          "mealsPerDay",
+          "treatMealKcal",
+          "treatMealsThisWeek"
+        ],
+        "properties": {
+          "dailyKcal": {
+            "type": "number",
+            "minimum": 1200
+          },
+          "mealsPerDay": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 6
+          },
+          "treatMealKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "treatMealsThisWeek": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 21
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fits",
+          "extraKcal",
+          "reservePerDayKcal",
+          "otherDaysKcal",
+          "treatDayKcal",
+          "maxTreatMealKcal",
+          "flags"
+        ],
+        "properties": {
+          "fits": {
+            "type": "boolean"
+          },
+          "extraKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reservePerDayKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "otherDaysKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "treatDayKcal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxTreatMealKcal": {
+            "type": "number",
+            "minimum": 1000
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "dailyKcal": 2190,
+            "mealsPerDay": 4,
+            "treatMealKcal": 950,
+            "treatMealsThisWeek": 1
+          },
+          "output": {
+            "fits": true,
+            "extraKcal": 402,
+            "reservePerDayKcal": 67,
+            "otherDaysKcal": 2123,
+            "treatDayKcal": 2592,
+            "maxTreatMealKcal": 1000,
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "dailyKcal": 1610,
+            "mealsPerDay": 4,
+            "treatMealKcal": 1400,
+            "treatMealsThisWeek": 1
+          },
+          "output": {
+            "fits": false,
+            "extraKcal": 998,
+            "reservePerDayKcal": 166,
+            "otherDaysKcal": 1444,
+            "treatDayKcal": 2608,
+            "maxTreatMealKcal": 1000,
+            "flags": [
+              "TREAT_OVER_BUDGET"
+            ]
+          }
+        }
+      ]
+    },
+    "eatingPatternCheck": {
+      "title": "Module 5b: unplanned eating check",
+      "formulasSection": "9.2",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unplannedLargeMealsIn14Days",
+          "feltOutOfControl",
+          "compensatedNextDay"
+        ],
+        "properties": {
+          "unplannedLargeMealsIn14Days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "feltOutOfControl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compensatedNextDay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message",
+          "pauseDeficit",
+          "hideStreaksAndTreatBudget",
+          "flags"
+        ],
+        "properties": {
+          "message": {
+            "enum": [
+              "carry_on",
+              "ask_privately",
+              "offer_smaller_deficit",
+              "support"
+            ]
+          },
+          "pauseDeficit": {
+            "type": "boolean"
+          },
+          "hideStreaksAndTreatBudget": {
+            "type": "boolean"
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "unplannedLargeMealsIn14Days": 1,
+            "feltOutOfControl": null,
+            "compensatedNextDay": false
+          },
+          "output": {
+            "message": "carry_on",
+            "pauseDeficit": false,
+            "hideStreaksAndTreatBudget": false,
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "unplannedLargeMealsIn14Days": 2,
+            "feltOutOfControl": true,
+            "compensatedNextDay": false
+          },
+          "output": {
+            "message": "support",
+            "pauseDeficit": true,
+            "hideStreaksAndTreatBudget": true,
+            "flags": [
+              "EATING_PATTERN_CHECK",
+              "EATING_SUPPORT"
+            ]
+          }
+        }
+      ]
+    },
+    "mealTiming": {
+      "title": "Module 5c: protein timing",
+      "formulasSection": "9.3",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "weightKg",
+          "ageYears",
+          "proteinTargetG",
+          "mealsPerDay"
+        ],
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 120
+          },
+          "proteinTargetG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "mealsPerDay": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 6
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "perMealRangeG",
+          "plannedPerMealG",
+          "spacingHours",
+          "flags"
+        ],
+        "properties": {
+          "perMealRangeG": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "plannedPerMealG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "spacingHours": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "weightKg": 70,
+            "ageYears": 20,
+            "proteinTargetG": 168,
+            "mealsPerDay": 4
+          },
+          "output": {
+            "perMealRangeG": [
+              20,
+              40
+            ],
+            "plannedPerMealG": 42,
+            "spacingHours": [
+              3,
+              4
+            ],
+            "flags": []
+          }
+        }
+      ]
+    },
+    "supplementGuide": {
+      "title": "Module 5d: supplements by goal and evidence",
+      "formulasSection": "9.4",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "goal",
+          "weightKg",
+          "proteinGapG",
+          "takesMedicine",
+          "heartOrKidneyCondition",
+          "safetyScreenPassed",
+          "caffeineTodayMg",
+          "hoursUntilBed"
+        ],
+        "properties": {
+          "goal": {
+            "enum": [
+              "muscle_gain",
+              "weight_gain",
+              "weight_loss"
+            ]
+          },
+          "weightKg": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300
+          },
+          "proteinGapG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "takesMedicine": {
+            "type": "boolean"
+          },
+          "heartOrKidneyCondition": {
+            "type": "boolean"
+          },
+          "safetyScreenPassed": {
+            "type": "boolean"
+          },
+          "caffeineTodayMg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hoursUntilBed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suggestions",
+          "flags"
+        ],
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "tier",
+                "dose"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "tier": {
+                  "enum": [
+                    "I"
+                  ]
+                },
+                "dose": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "goal": "weight_loss",
+            "weightKg": 70,
+            "proteinGapG": 30,
+            "takesMedicine": false,
+            "heartOrKidneyCondition": false,
+            "safetyScreenPassed": true,
+            "caffeineTodayMg": 0,
+            "hoursUntilBed": 10
+          },
+          "output": {
+            "suggestions": [
+              {
+                "id": "protein_powder",
+                "tier": "I",
+                "dose": "30 g protein"
+              },
+              {
+                "id": "caffeine",
+                "tier": "I",
+                "dose": "210 mg before training"
+              }
+            ],
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "goal": "muscle_gain",
+            "weightKg": 70,
+            "proteinGapG": 0,
+            "takesMedicine": true,
+            "heartOrKidneyCondition": false,
+            "safetyScreenPassed": true,
+            "caffeineTodayMg": 0,
+            "hoursUntilBed": 10
+          },
+          "output": {
+            "suggestions": [],
+            "flags": [
+              "SUPPLEMENT_ASK_DOCTOR"
+            ]
+          }
+        }
+      ]
+    },
+    "foodLookup": {
+      "title": "Module 6a: food lookup",
+      "formulasSection": "10.2-10.5",
+      "status": "approved",
+      "input": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "barcode"
+            ],
+            "properties": {
+              "barcode": {
+                "type": "string",
+                "pattern": "^[0-9]{8,14}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100
+              }
+            }
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "sourcesTried",
+          "nextStep",
+          "flags"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/foodItem"
+            }
+          },
+          "sourcesTried": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/foodSource"
+            }
+          },
+          "nextStep": {
+            "enum": [
+              "pick_item",
+              "enter_label",
+              "build_recipe"
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "barcode": "4807770600043"
+          },
+          "output": {
+            "items": [
+              {
+                "id": "open_food_facts:4807770600043",
+                "source": "open_food_facts",
+                "sourceId": "4807770600043",
+                "name": "Lucky Me Pancit Canton Bbq",
+                "altNames": [],
+                "brand": "Lucky Me",
+                "barcode": "4807770600043",
+                "basis": "per_100g_edible",
+                "preparation": "as_sold",
+                "nutrients": {
+                  "kcal": 405,
+                  "proteinG": 10,
+                  "fatG": 11.25,
+                  "carbohydrateG": 67.5,
+                  "fibreG": 2.25,
+                  "sugarG": null,
+                  "sodiumMg": 1386
+                },
+                "ediblePortionPct": null,
+                "servings": [
+                  {
+                    "label": "1 pack",
+                    "grams": 80
+                  }
+                ],
+                "energyEstimated": false,
+                "licence": "ODbL",
+                "fetchedAt": "2026-12-29",
+                "flags": []
+              }
+            ],
+            "sourcesTried": [
+              "saved",
+              "open_food_facts"
+            ],
+            "nextStep": "pick_item",
+            "flags": []
+          }
+        },
+        {
+          "input": {
+            "text": "chicken breast raw"
+          },
+          "output": {
+            "items": [
+              {
+                "id": "usda:2727569",
+                "source": "usda",
+                "sourceId": "2727569",
+                "name": "Chicken, breast, meat and skin, raw",
+                "altNames": [],
+                "brand": null,
+                "barcode": null,
+                "basis": "per_100g_edible",
+                "preparation": "raw",
+                "nutrients": {
+                  "kcal": 133,
+                  "proteinG": 21.4,
+                  "fatG": 4.78,
+                  "carbohydrateG": 0,
+                  "fibreG": null,
+                  "sugarG": null,
+                  "sodiumMg": null
+                },
+                "ediblePortionPct": null,
+                "servings": [],
+                "energyEstimated": false,
+                "licence": "CC0",
+                "fetchedAt": "2026-12-29",
+                "flags": []
+              }
+            ],
+            "sourcesTried": [
+              "saved",
+              "philfct",
+              "usda"
+            ],
+            "nextStep": "pick_item",
+            "flags": [
+              "FOOD_SOURCE_DOWN"
+            ]
+          }
+        }
+      ]
+    },
+    "foodPortion": {
+      "title": "Module 6b: portion calculator",
+      "formulasSection": "10.4",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "food",
+          "amountG",
+          "amountIs"
+        ],
+        "properties": {
+          "food": {
+            "$ref": "#/$defs/foodItem"
+          },
+          "amountG": {
+            "type": "number",
+            "minimum": 0
+          },
+          "amountIs": {
+            "enum": [
+              "edible",
+              "as_bought"
+            ]
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gramsEaten",
+          "kcal",
+          "proteinG",
+          "fatG",
+          "carbohydrateG",
+          "flags"
+        ],
+        "properties": {
+          "gramsEaten": {
+            "type": "number",
+            "minimum": 0
+          },
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proteinG": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fatG": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carbohydrateG": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "food": {
+              "id": "open_food_facts:4807770600043",
+              "source": "open_food_facts",
+              "sourceId": "4807770600043",
+              "name": "Lucky Me Pancit Canton Bbq",
+              "altNames": [],
+              "brand": "Lucky Me",
+              "barcode": "4807770600043",
+              "basis": "per_100g_edible",
+              "preparation": "as_sold",
+              "nutrients": {
+                "kcal": 405,
+                "proteinG": 10,
+                "fatG": 11.25,
+                "carbohydrateG": 67.5,
+                "fibreG": 2.25,
+                "sugarG": null,
+                "sodiumMg": 1386
+              },
+              "ediblePortionPct": null,
+              "servings": [
+                {
+                  "label": "1 pack",
+                  "grams": 80
+                }
+              ],
+              "energyEstimated": false,
+              "licence": "ODbL",
+              "fetchedAt": "2026-12-29",
+              "flags": []
+            },
+            "amountG": 80,
+            "amountIs": "edible"
+          },
+          "output": {
+            "gramsEaten": 80,
+            "kcal": 324,
+            "proteinG": 8.0,
+            "fatG": 9.0,
+            "carbohydrateG": 54.0,
+            "flags": []
+          }
+        }
+      ]
+    },
+    "exerciseSelection": {
+      "title": "Module 7a: exercise choice and variation",
+      "formulasSection": "11.2-11.4",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "muscle",
+          "liftGoal",
+          "trainingStatus",
+          "equipment",
+          "sessionMinutes",
+          "painfulExerciseIds",
+          "preferredExerciseIds",
+          "current"
+        ],
+        "properties": {
+          "muscle": {
+            "$ref": "#/$defs/muscle"
+          },
+          "liftGoal": {
+            "$ref": "#/$defs/liftGoal"
+          },
+          "trainingStatus": {
+            "$ref": "#/$defs/trainingStatus"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/equipment"
+            }
+          },
+          "sessionMinutes": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 300
+          },
+          "painfulExerciseIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preferredExerciseIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "exerciseId",
+                "weeksUsed"
+              ],
+              "properties": {
+                "exerciseId": {
+                  "type": "string"
+                },
+                "weeksUsed": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "picks",
+          "keep",
+          "missingRegions",
+          "flags"
+        ],
+        "properties": {
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "exerciseId",
+                "reason"
+              ],
+              "properties": {
+                "exerciseId": {
+                  "type": "string"
+                },
+                "reason": {
+                  "enum": [
+                    "strength_specific",
+                    "covers_missing_region",
+                    "time_efficient",
+                    "user_preference",
+                    "stretch_tiebreak"
+                  ]
+                }
+              }
+            }
+          },
+          "keep": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missingRegions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "$ref": "#/$defs/flags"
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "muscle": "biceps",
+            "liftGoal": "hypertrophy",
+            "trainingStatus": "beginner",
+            "equipment": [
+              "free_weight"
+            ],
+            "sessionMinutes": 60,
+            "painfulExerciseIds": [],
+            "preferredExerciseIds": [],
+            "current": [
+              {
+                "exerciseId": "preacher_curl",
+                "weeksUsed": 3
+              }
+            ]
+          },
+          "output": {
+            "picks": [
+              {
+                "exerciseId": "incline_dumbbell_curl",
+                "reason": "covers_missing_region"
+              }
+            ],
+            "keep": [
+              "preacher_curl"
+            ],
+            "missingRegions": [],
+            "flags": []
+          }
+        }
+      ]
+    },
+    "exerciseCard": {
+      "title": "Module 7b: form card",
+      "formulasSection": "11.5",
+      "status": "approved",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exerciseId",
+          "liftGoal"
+        ],
+        "properties": {
+          "exerciseId": {
+            "type": "string"
+          },
+          "liftGoal": {
+            "$ref": "#/$defs/liftGoal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exercise",
+          "repSeconds",
+          "cues"
+        ],
+        "properties": {
+          "exercise": {
+            "$ref": "#/$defs/exercise"
+          },
+          "repSeconds": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "cues": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "setUp",
+              "brace",
+              "lower",
+              "range",
+              "lift",
+              "stopIf"
+            ],
+            "properties": {
+              "setUp": {
+                "type": "string"
+              },
+              "brace": {
+                "type": "string"
+              },
+              "lower": {
+                "type": "string"
+              },
+              "range": {
+                "type": "string"
+              },
+              "lift": {
+                "type": "string"
+              },
+              "stopIf": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "input": {
+            "exerciseId": "romanian_deadlift",
+            "liftGoal": "hypertrophy"
+          },
+          "output": {
+            "exercise": {
+              "id": "romanian_deadlift",
+              "name": "Romanian deadlift",
+              "jointType": "compound",
+              "pattern": "hinge",
+              "primaryMuscle": "hamstrings",
+              "region": "hip side",
+              "secondaryMuscles": [
+                "glutes",
+                "lower back"
+              ],
+              "equipment": "free_weight",
+              "hardestPosition": "lengthened",
+              "level": "beginner",
+              "metCode": "02052"
+            },
+            "repSeconds": [
+              2,
+              8
+            ],
+            "cues": {
+              "setUp": "Stand tall, feet hip-width, weight close to your thighs.",
+              "brace": "Tighten your middle and keep your back in a steady, neutral position.",
+              "lower": "Push your hips back and lower the weight under control for 2-3 seconds.",
+              "range": "Go down until you feel a comfortable hamstring stretch.",
+              "lift": "Drive your hips forward to stand, without jerking the weight.",
+              "stopIf": "Stop if you feel sharp pain or your back position changes."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

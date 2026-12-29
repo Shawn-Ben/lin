@@ -1,0 +1,169 @@
+/* Dot-matrix type */
+.dots {
+  display: block;
+  fill: currentColor;
+  overflow: visible;
+}
+.dots circle {
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.38s var(--ease);
+}
+.dots .lit {
+  transform: none;
+}
+
+/* Tick bar */
+.ticks {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 22px;
+}
+.ticks i {
+  flex: 1 1 0;
+  max-width: 7px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.24);
+  transition:
+    background-color 0.25s linear,
+    flex-grow 0.35s var(--ease);
+  transition-delay: calc(var(--i) * 9ms);
+}
+.ticks i.on {
+  background: #fff;
+}
+.ticks i.now {
+  flex-grow: 2.6;
+  max-width: 14px;
+}
+.ticks i.half {
+  background: linear-gradient(90deg, #fff 50%, rgb(255 255 255 / 0.24) 50%);
+}
+
+/* Sheet */
+.sheet-host {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: clip; /* not hidden: focus could still scroll it and leave a gap under the sheet */
+}
+.sheet-host::backdrop {
+  background: none;
+}
+.sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.66);
+}
+.sheet {
+  position: absolute;
+  inset: auto 0 var(--keyboard, 0px);
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  max-height: calc(100% - env(safe-area-inset-top) - 24px - var(--keyboard, 0px));
+  margin: 0 auto;
+  border-radius: 32px 32px 0 0;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+/* Fills the gap if the sheet bounces up */
+.sheet::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 200px;
+  background: inherit;
+}
+.sheet-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 26px 20px 10px 24px;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet-top:has([aria-label='Back']) {
+  padding-left: 16px;
+}
+.sheet-top h2 {
+  flex: 1;
+}
+.sheet-top::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: #6d635d;
+}
+.sheet-top h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.sheet-body {
+  display: grid;
+  gap: 18px;
+  padding: 8px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet-body .note {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  z-index: 40;
+  inset: auto 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 420px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 6px 8px 6px 20px;
+  border-radius: 20px;
+  background: var(--raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 12px 40px rgb(0 0 0 / 0.7);
+  font-weight: 500;
+}
+.toast button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  color: #ffab7d;
+  font-weight: 600;
+}
+.toast button:active {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(120% 60% at 30% 40%, #2b3df0 0%, transparent 70%), radial-gradient(110% 55% at 80% 36%, #7a35e8 0%, transparent 70%), #000;
+}

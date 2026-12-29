@@ -1,0 +1,47 @@
+import { motion } from 'motion/react'
+import { Avatar } from '../components/Avatar.tsx'
+import { Arrange, Check, ChevronLeft } from '../components/Icons.tsx'
+import { goTo, type Page } from '../lib/page.ts'
+import { useProfile } from '../lib/profile.ts'
+import './Top.css'
+
+const TITLE: Record<Exclude<Page, 'home'>, string> = { workout: 'Workout', diet: 'Diet', 'food-bank': 'Food Bank', friends: 'Friends' }
+
+function greeting() {
+  const hour = new Date().getHours()
+  return hour < 5 ? 'Up late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
+type Props = { page: Page; editing: boolean; onEdit: (on: boolean) => void; onProfile: () => void }
+
+// The first row of every page. Your photo keeps the same place in the corner while the page under it changes.
+export function Top({ page, editing, onEdit, onProfile }: Props) {
+  const { profile } = useProfile()
+  return (
+    <header className="top">
+      {page === 'food-bank' && (
+        <button type="button" className="round" aria-label="Back to Diet" onClick={() => goTo('diet')}>
+          <ChevronLeft />
+        </button>
+      )}
+      <motion.div key={page} className="top-title" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
+        {page === 'home' ? (
+          <>
+            <p>{greeting()}</p>
+            <h1 className="small">{profile.name || 'there'}</h1>
+          </>
+        ) : (
+          <h1>{TITLE[page]}</h1>
+        )}
+      </motion.div>
+      {page === 'home' && (
+        <button type="button" className="round" aria-label={editing ? 'Finish arranging widgets' : 'Arrange widgets'} aria-pressed={editing} onClick={() => onEdit(!editing)}>
+          {editing ? <Check /> : <Arrange />}
+        </button>
+      )}
+      <button type="button" className="top-me" aria-label="Your profile and settings" aria-haspopup="dialog" onClick={onProfile}>
+        <Avatar name={profile.name} photo={profile.photo} size={46} />
+      </button>
+    </header>
+  )
+}

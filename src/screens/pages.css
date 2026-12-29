@@ -1,0 +1,73 @@
+.page-cards {
+  display: grid;
+  grid-auto-rows: 164px;
+  gap: 12px;
+  padding: 0 var(--gutter);
+}
+.page-cards .large {
+  grid-row: span 2;
+}
+.section {
+  padding: 26px var(--gutter);
+}
+.page > .section:first-child {
+  padding-top: 0;
+}
+.section + .section {
+  padding-top: 6px;
+}
+.section.bank-door {
+  padding: 0 var(--gutter) 28px;
+}
+.section h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.section-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.section .empty {
+  padding: 12px 0 18px;
+  color: var(--ink-soft);
+}
+.section .note {
+  padding-top: 12px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.section .rows + .key {
+  margin-top: 16px;
+}
+.section .empty + .rows + .key {
+  margin-top: 0;
+}
+.rows summary {
+  cursor: pointer;
+  list-style: none;
+}
+.rows summary::-webkit-details-marker {
+  display: none;
+}
+.rows details ul {
+  margin: 0;
+  padding: 0 0 14px;
+  list-style: none;
+}
+.rows details li {
+  padding: 5px 0;
+  border: 0;
+}
+.rows details small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+@media (min-width: 640px) {
+  .page-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,0 +1,53 @@
+.feel-card {
+  display: grid;
+  gap: 14px;
+  padding: 26px var(--gutter) 6px;
+}
+.feel-card h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.feel-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 8px;
+}
+.feel-keys .key {
+  padding: 0 6px;
+}
+.feel-form,
+.feel-tips {
+  display: grid;
+  gap: 20px;
+}
+.feel-ask {
+  display: grid;
+  gap: 8px;
+}
+.feel-ask p {
+  font-weight: 500;
+}
+.feel-tips ul {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feel-tips h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.feel-tips li p {
+  color: #e6ddd7;
+}
+.feel-tips li:first-child {
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(to top, #9c3a10, #6b220c 65%, #4a170a);
+}
+.feel-tips li:first-child p {
+  color: #f8e9e0;
+}

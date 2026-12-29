@@ -1,0 +1,153 @@
+.friends {
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+.friends li {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+.friends li + li {
+  border-top: 1px solid var(--line);
+}
+.friend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 80px;
+  padding: 13px 4px;
+  text-align: left;
+}
+button.friend {
+  transition: transform 0.32s var(--spring);
+}
+button.friend:active {
+  transform: scale(0.98);
+  transition-duration: 0.04s;
+}
+button.friend:focus-visible {
+  border-radius: 18px;
+  outline-offset: -3px;
+}
+.friend > span:not(.avatar, .friend-keys) {
+  flex: 1;
+  min-width: 0;
+}
+.friend b {
+  display: block;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.friend strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.friend strong.lit {
+  color: #fff;
+}
+.friend strong.lit svg,
+.friend-streak.lit svg {
+  color: var(--ember);
+}
+.friend-keys {
+  display: flex;
+  gap: 8px;
+}
+.friend .key {
+  flex: none;
+}
+.add-friend {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 10px;
+}
+.add-friend .key {
+  min-height: 48px;
+}
+.add-friend > p {
+  grid-column: 1 / -1;
+}
+.section .add-friend .note {
+  padding: 0;
+}
+.add-friend .note strong {
+  color: #fff;
+  font-weight: 600;
+}
+.add-friend .problem:empty {
+  display: none;
+}
+.friends-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--ink-soft);
+}
+.friends-problem .key {
+  flex: none;
+}
+.friend-sheet {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  text-align: center;
+}
+.friend-streak {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.friend-sure {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+  width: 100%;
+  margin-top: 10px;
+}
+.friend-sure p {
+  grid-column: 1 / -1;
+}
+.friend-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+}
+.friend-who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 52px;
+  border-radius: 26px;
+  text-align: left;
+}
+.friend-who:active b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

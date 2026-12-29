@@ -1,0 +1,118 @@
+.sets-form {
+  display: grid;
+  gap: 18px;
+}
+.sets-form .note strong {
+  color: #fff;
+  font-weight: 600;
+}
+.sets-form select:disabled {
+  opacity: 1;
+  border-color: var(--line);
+  background-image: none;
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.set-row b {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.set-row .field {
+  gap: 0;
+}
+.set-row .round:disabled {
+  visibility: hidden;
+}
+.set-head {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding-bottom: 6px;
+}
+.set-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-rows li {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.sets-form .problem:not(:empty) {
+  padding: 2px 0 12px;
+}
+.train-why {
+  padding: 4px 0 14px;
+  color: var(--ink-soft);
+}
+.next-load {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: -6px 0;
+}
+.next-load strong {
+  font-weight: 600;
+}
+.next-load .key {
+  flex: none;
+}
+
+/* Form tips, folded until you ask */
+.tips {
+  overflow: clip;
+  border-radius: 20px;
+  background: var(--raised);
+}
+.tips summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding: 0 16px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.tips summary::-webkit-details-marker {
+  display: none;
+}
+.tips summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 4px 0;
+  border: solid var(--ink-soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.28s var(--ease);
+}
+.tips[open] summary::after {
+  margin-bottom: -5px;
+  transform: rotate(-135deg);
+}
+.tips dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 2px 16px 6px;
+}
+.tips dt {
+  color: #ffab7d;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.tips dd {
+  margin: 0;
+}
+.tips .note {
+  padding: 6px 16px 16px;
+}

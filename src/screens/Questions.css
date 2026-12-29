@@ -1,0 +1,193 @@
+.ask {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 0;
+  overflow-x: clip; /* steps slide in from the side */
+}
+.ask-top {
+  display: grid;
+  grid-template-columns: 92px 1fr 92px;
+  align-items: center;
+  min-height: 64px;
+}
+.ask-top .link {
+  justify-self: end;
+  padding: 0;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.ask-progress .ticks {
+  justify-content: center;
+}
+.ask-progress .ticks i {
+  max-width: 14px;
+}
+.ask form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.ask-step {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 18px;
+  padding: 18px 0 24px;
+}
+.ask h1 {
+  outline: none;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ask-note {
+  color: var(--ink-soft);
+}
+.ask h1 + .ask-note {
+  padding-top: 10px;
+}
+.ask-note:empty,
+.ask .problem:empty {
+  display: none;
+}
+
+/* Stays in reach at the bottom, while long steps scroll behind it */
+.ask-bottom {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 22px var(--gutter) calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #000 22px);
+}
+.ask .problem {
+  justify-self: start;
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.ask-two,
+.ask-three {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ask-three {
+  grid-template-columns: 1fr 1fr 1.4fr;
+}
+.ask-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.ask-tick input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border: 1.5px solid var(--field-line);
+  border-radius: 9px;
+  background: #0d0b0a center / 18px no-repeat;
+  appearance: none;
+  transition: transform 0.32s var(--spring);
+}
+.ask-tick:active input {
+  transform: scale(0.86);
+  transition-duration: 0.04s;
+}
+.ask-tick input:checked {
+  border-color: #f7f3f0;
+  background-color: #f7f3f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2314100e' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 9.500 3.700 3.700 7.300-8'/%3E%3C/svg%3E");
+}
+.ask-tick small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+/* The ember card: BMI and the daily goals */
+.ask-card {
+  display: grid;
+  gap: 14px;
+  padding: 26px 22px 22px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(to top, #d9713a 0, #b84a16 26px, #9c3a10 34%, #6b220c 60%, #40160a 82%, #2f130b);
+  box-shadow: inset 0 0 0 1px rgb(255 226 210 / 0.12);
+}
+.ask-card .dots {
+  max-width: 100%;
+  height: 86px;
+  justify-self: start;
+}
+.ask-card h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.bmi-marks {
+  position: relative;
+  height: 22px;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.bmi-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.ask-protein {
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.22);
+}
+.ask-protein strong {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.ask-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ask-list.one {
+  grid-template-columns: 1fr;
+}
+.ask-list .wide {
+  grid-column: 1 / -1;
+}
+.ask-list .key {
+  min-height: 56px;
+}
+.ask-list .key:disabled {
+  opacity: 0.4;
+}
+.ask-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-chips .key {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ask-add {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+.ask-add .key {
+  min-width: 104px;
+}

@@ -1,0 +1,2 @@
+// crypto.randomUUID is missing when a phone opens the app over plain Wi-Fi (http), so this makes its own
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)

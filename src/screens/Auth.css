@@ -1,0 +1,90 @@
+.auth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.auth .wave {
+  z-index: -1;
+  height: 100%;
+  max-height: 960px;
+}
+.auth-mark {
+  flex: 1 0 clamp(190px, 38dvh, 380px);
+  display: grid;
+  place-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 32px 0;
+}
+.auth-mark .dots {
+  width: 150px;
+}
+.auth-form {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 24px calc(28px + env(safe-area-inset-bottom));
+}
+.auth-form form {
+  display: grid;
+}
+.auth-form h1 {
+  margin-bottom: 18px;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.auth-form .lead {
+  margin: -8px 0 20px;
+  color: var(--ink-soft);
+}
+.auth-form .segmented {
+  margin-bottom: 20px;
+}
+.auth-form .field {
+  padding-bottom: 14px;
+}
+.auth-form .grow {
+  overflow: hidden;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.auth-form .hint {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.auth-form .problem {
+  color: var(--bad);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.auth-form .problem:not(:empty) {
+  padding: 2px 0 14px;
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 56px;
+}
+.password button {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: 11px;
+  color: var(--ink-soft);
+}
+.password button:active {
+  background: rgb(255 255 255 / 0.12);
+}
+.auth-more {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-top: 8px;
+}

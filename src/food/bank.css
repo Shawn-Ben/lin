@@ -1,0 +1,260 @@
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.food-form h3 {
+  margin-top: 4px;
+}
+
+/* Search */
+.search {
+  position: relative;
+}
+.search input {
+  padding: 0 52px 0 48px;
+  appearance: none;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search svg {
+  pointer-events: none;
+}
+.search label > svg {
+  position: absolute;
+  bottom: 15px;
+  left: 16px;
+  color: var(--ink-soft);
+}
+.search > button {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+.search > button svg {
+  width: 18px;
+  height: 18px;
+}
+.bank-search {
+  display: grid;
+  gap: 12px;
+}
+.bank-search .rows li:last-child {
+  border: 0;
+}
+.bank-search strong svg {
+  display: block;
+  color: var(--ink-soft);
+}
+
+/* The list */
+.bank-tools {
+  display: grid;
+  gap: 14px;
+}
+.section.bank-tools {
+  padding-bottom: 20px;
+}
+.bank {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bank li {
+  content-visibility: auto; /* rows that are off screen cost nothing, so a long list still scrolls smoothly */
+  contain-intrinsic-height: auto 72px;
+}
+.bank h3 {
+  padding: 20px 0 4px;
+  color: #ffab7d;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.bank-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #2c2521;
+}
+.bank .row {
+  flex: 1;
+  min-width: 0;
+  min-height: 70px;
+}
+.bank-dots {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 56px;
+  margin-right: -12px;
+  border-radius: 14px;
+  color: var(--ink-soft);
+}
+.bank-dots:active {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.bank-dots:focus-visible {
+  outline-offset: -3px;
+}
+.bank-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--ink-soft);
+}
+.bank-problem .key {
+  flex: none;
+}
+.bank-none {
+  display: grid;
+  gap: 14px;
+  padding: 14px 0 20px;
+  color: var(--ink-soft);
+}
+.bank-none .key {
+  overflow: hidden;
+}
+
+.bank-menu {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 20px 60px #000;
+}
+.bank-menu button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  font-weight: 600;
+  text-align: left;
+}
+.bank-menu button + button,
+.bank-menu p {
+  border-top: 1px solid var(--line);
+}
+.bank-menu button:active {
+  background: rgb(255 255 255 / 0.1);
+}
+.bank-menu button:focus-visible {
+  border-radius: 22px;
+  outline-offset: -4px;
+}
+.bank-menu svg {
+  color: #ffab7d;
+}
+.bank-menu .bad,
+.bank-menu .bad svg {
+  color: var(--bad);
+}
+.bank-menu p {
+  padding: 12px 18px 14px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+/* The button on the Diet page */
+.bank-open {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 72px;
+  padding: 0 18px;
+  border-radius: 22px;
+  text-align: left;
+}
+.bank-open svg:first-child {
+  width: 30px;
+  height: 30px;
+  color: #ffab7d;
+}
+.bank-open span {
+  flex: 1;
+  font-size: 1.0625rem;
+  letter-spacing: -0.015em;
+}
+.bank-open small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* How much you ate */
+.servings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--raised);
+}
+.servings strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.servings .round:disabled {
+  opacity: 0.4;
+}
+.facts {
+  margin: 0;
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid #2c2521;
+}
+.facts div:last-child {
+  border: 0;
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.vitamins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vitamins legend {
+  padding: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.vitamins .key {
+  padding: 0;
+}
+.two-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}

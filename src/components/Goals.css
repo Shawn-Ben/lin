@@ -1,0 +1,160 @@
+.goals {
+  padding: 34px var(--gutter) 0;
+}
+.goals-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.goals h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.goals h3 {
+  margin: 18px 0 2px;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.goals ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goal {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid #2c2521;
+}
+.goal-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  min-height: 64px;
+  margin-left: -10px;
+}
+.goal-tick span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--field-line);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    transform 0.32s var(--spring),
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.1s;
+}
+.goal-tick:active span {
+  transform: scale(0.8);
+  transition-duration: 0.04s;
+}
+.goal-tick[aria-checked='true'] span {
+  border-color: var(--ember);
+  background: var(--ember);
+  color: #1a0a03;
+}
+.goal-text {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 10px 0;
+  text-align: left;
+  border-radius: 10px;
+}
+.goal-text:active {
+  background: rgb(255 255 255 / 0.06);
+}
+.goal-text b {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  transition: color 0.2s;
+}
+.goal-text small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.goal.done .goal-text b {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--field-line);
+}
+.goals .empty {
+  padding: 18px 0;
+  color: var(--ink-soft);
+}
+
+.goal-form {
+  display: grid;
+  gap: 18px;
+}
+.goal-form .problem {
+  color: var(--bad);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.goal-form .problem:empty {
+  display: none;
+}
+.goal-form .field > .segmented button {
+  font-size: 0.9375rem;
+}
+.day-keys {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day-keys .key {
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.date-add {
+  display: grid;
+  grid-template-columns: 1fr 88px auto;
+  gap: 8px;
+  align-items: start;
+}
+.date-add .key {
+  min-height: 48px;
+}
+.date-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.date-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.13);
+  font-weight: 500;
+}
+.goal-form .repeat-says {
+  color: #fff;
+  font-weight: 500;
+}
+.goal-actions {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.goal-actions .link {
+  color: var(--bad);
+}

@@ -1,0 +1,37 @@
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 74px;
+  padding: 10px var(--gutter) 12px;
+}
+.top-title {
+  flex: 1;
+  min-width: 0;
+}
+.top-title p {
+  color: var(--ink-soft);
+  line-height: 1.25;
+}
+.top-title h1 {
+  overflow: hidden;
+  font-size: 2.125rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-title h1.small {
+  font-size: 1.375rem;
+  letter-spacing: -0.03em;
+}
+.top-me {
+  flex: none;
+  border-radius: 50%;
+  transition: transform 0.32s var(--spring);
+}
+.top-me:active {
+  transform: scale(0.88);
+  transition-duration: 0.04s;
+}
