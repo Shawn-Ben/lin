@@ -10,7 +10,7 @@ import { Avatar } from './Avatar.tsx'
 import { Cropper } from './Cropper.tsx'
 import { CameraIcon, ChevronRight, Gear, Pencil, Refresh, Target, Trash } from './Icons.tsx'
 import { Settings } from './Settings.tsx'
-import { SETTINGS_TITLE, type SettingsView } from './settingsViews.ts'
+import { SETTINGS_BACK, SETTINGS_TITLE, type SettingsView } from './settingsViews.ts'
 import { Sheet } from './Sheet.tsx'
 import './ProfileSheet.css'
 
@@ -28,7 +28,7 @@ export function ProfileSheet({ task, onTask, ...props }: Props) {
   if (task && task !== shown) setShown(task)
   const mustName = status === 'needs_name'
   const title = photo ? 'Fit your photo' : shown === 'menu' ? 'Profile' : shown === 'name' ? (mustName ? 'Choose your name' : 'Change name') : SETTINGS_TITLE[shown]
-  const back = photo ? () => setPhoto(null) : shown === 'menu' || (shown === 'name' && mustName) ? undefined : () => onTask(shown === 'name' || shown === 'settings' ? 'menu' : shown === 'reminder' ? 'reminders' : 'settings')
+  const back = photo ? () => setPhoto(null) : shown === 'menu' || (shown === 'name' && mustName) ? undefined : () => onTask(shown === 'name' || shown === 'settings' ? 'menu' : (SETTINGS_BACK[shown] ?? 'settings'))
   return (
     <Sheet open={task !== null} title={title} onClose={close} onBack={back}>
       {photo ? (
@@ -130,7 +130,7 @@ function Menu({ user, data, onLeave, onAnswers, onClose, onName, onSettings, onP
           <Gear />
           <b>
             Settings
-            <small>Reminders, weigh-ins, syncing, Bukas</small>
+            <small>Reminders, rest timer, Bukas, your data</small>
           </b>
           <ChevronRight />
         </button>

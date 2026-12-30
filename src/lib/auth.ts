@@ -46,6 +46,13 @@ export async function logIn(email: string, password: string) {
   check(error)
 }
 
+// Before something that can't be undone
+export async function confirmPassword(email: string, password: string) {
+  const { error } = await (await supabase()).auth.signInWithPassword({ email, password })
+  if (error?.code === 'invalid_credentials') throw new Error('That password isn’t right, so nothing was deleted.')
+  check(error)
+}
+
 // Returns true when the person still has to confirm their email
 export async function signUp(name: string, email: string, password: string): Promise<boolean> {
   const { data, error } = await (await supabase()).auth.signUp({

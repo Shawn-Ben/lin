@@ -1,26 +1,30 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Plus } from '../components/Icons.tsx'
+import { CARDIO, describe, hours } from '../lib/cardio.ts'
 import { addDays, type DateKey } from '../lib/dates.ts'
+import { exerciseOf } from '../lib/exercises.ts'
 import { settle } from '../lib/motion.ts'
 import { openDay } from '../lib/page.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { dayOf, exercisesOf, type Data, type WidgetId } from '../lib/store.ts'
 import { Card } from '../widgets/cards.tsx'
+import { CardioSection, type CardioTask } from '../workout/Cardio.tsx'
 import type { WorkoutTask } from '../workout/ExerciseSheet.tsx'
 import { LevelCard } from '../workout/LevelCard.tsx'
+import { ProgressList } from '../workout/Progress.tsx'
 import { TrainToday } from '../workout/TrainToday.tsx'
 import { WeekGoal } from '../workout/WeekGoal.tsx'
 import { WeighInCard, type WeighTask } from '../workout/WeighIn.tsx'
-import { describeSets, exerciseOf } from '../workout/words.ts'
+import { describeSets } from '../workout/words.ts'
 import './pages.css'
 
-type Props = { data: Data; today: DateKey; onLog: (id: WidgetId) => void; onExercise: (task: WorkoutTask) => void; onRanks: () => void; onWeigh: (task: WeighTask) => void }
+type Props = { data: Data; today: DateKey; onLog: (id: WidgetId) => void; onExercise: (task: WorkoutTask) => void; onRanks: () => void; onWeigh: (task: WeighTask) => void; onProgress: (exercise: string) => void; onCardio: (task: CardioTask) => void }
 
-export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh }: Props) {
+export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh, onProgress, onCardio }: Props) {
   const done = exercisesOf(dayOf(data, today))
   const recent = Object.keys(data.days)
-    .filter((d) => d < today && exercisesOf(data.days[d]).length)
+    .filter((d) => d < today && (exercisesOf(data.days[d]).length || data.days[d].cardio?.length))
     .sort()
     .slice(-6)
     .reverse()
@@ -60,7 +64,9 @@ export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh }: Pr
         </section>
       </LevelCard>
 
+      <CardioSection data={data} today={today} onOpen={onCardio} />
       <WeekGoal data={data} today={today} />
+      <ProgressList data={data} today={today} onOpen={onProgress} />
 
       <div className="page-cards">
         <Card id="muscles" size="large" {...cards} />
@@ -75,21 +81,29 @@ export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh }: Pr
           <ul className="rows plain">
             {recent.map((day) => {
               const list = exercisesOf(data.days[day])
+              const cardio = data.days[day].cardio ?? []
+              const count = list.reduce((n, e) => n + e.sets.length, 0)
               return (
                 <li key={day}>
                   <details>
                     <summary className="row">
                       <span>
                         <b>{describeDay(day, today)}</b>
-                        <small>{list.map((e) => exerciseOf(e.exercise)?.name ?? e.exercise).join(', ')}</small>
+                        <small>{[...list.map((e) => exerciseOf(e.exercise)?.name ?? e.exercise), ...cardio.map((c) => CARDIO[c.kind].name)].join(', ')}</small>
                       </span>
-                      <strong>{list.reduce((n, e) => n + e.sets.length, 0)} sets</strong>
+                      <strong>{count ? `${count} ${count === 1 ? 'set' : 'sets'}` : hours(cardio.reduce((n, c) => n + c.seconds, 0))}</strong>
                     </summary>
                     <ul>
                       {list.map((e) => (
                         <li key={e.exercise}>
                           {exerciseOf(e.exercise)?.name ?? e.exercise}
                           <small>{describeSets(e.exercise, e.sets)}</small>
+                        </li>
+                      ))}
+                      {cardio.map((c) => (
+                        <li key={c.id}>
+                          {CARDIO[c.kind].name}
+                          <small>{describe(c)}</small>
                         </li>
                       ))}
                     </ul>

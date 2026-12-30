@@ -1,7 +1,8 @@
-import { EXERCISES, MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
-import { DETAILS, MOST_EXERCISES, nextLoad, WANTED_AIM, WEEKLY_AIM, WITH_DUMBBELLS, WITHOUT_GEAR, type Next, type Session } from '../engine/training.ts'
+import { MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
+import { DETAILS, MOST_EXERCISES, nextLoad, WANTED_AIM, WEEKLY_AIM, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
 import { HARD_SET_MIN_RPE, HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
 import { addDays, weekOf, type DateKey } from './dates.ts'
+import { allExercises, isTimed } from './exercises.ts'
 import { answersOf, isRested, restOf } from './progress.ts'
 import { dayOf, exercisesOf, setsThisWeek, type Data, type DoneSet } from './store.ts'
 
@@ -37,7 +38,7 @@ export function nextFor(data: Data, exercise: string, today: DateKey): { next: N
     .reverse()
     .flatMap((d) => topSet(data.days[d].sets.filter((s) => s.exercise === exercise)) ?? [])
   if (!last) return null
-  if (exercise === 'plank') return { last, next: { kg: last.kg, reps: last.reps + 5, why: 'rep' } } // seconds
+  if (isTimed(exercise)) return { last, next: { kg: last.kg, reps: last.reps + 5, why: 'rep' } } // seconds
   return { last, next: nextLoad(last, before, isBeginner(data, today)) }
 }
 
@@ -50,8 +51,18 @@ export function suggest(data: Data, today: DateKey): Suggested {
   const beginner = isBeginner(data, today)
   const recent = new Set(Object.keys(data.days).filter((d) => d > addDays(today, -KEEP)).flatMap((d) => data.days[d].sets.map((s) => s.exercise)))
   const thisWeek = new Set(weekOf(today).flatMap((d) => dayOf(data, d).sets.filter((s) => s.rpe >= HARD_SET_MIN_RPE).map((s) => s.exercise)))
-  const fits = ({ id }: Exercise) =>
-    (data.gear === 'gym' || (data.gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(id)) && !doneToday.includes(id) && !hurts(data, id, today) && (!beginner || DETAILS[id].level === 'beginner' || recent.has(id))
+  const all = allExercises(data)
+  const gearOf = new Map(data.own.map((e) => [e.id, e.gear]))
+  // Nobody checked how hard your own exercises are, so they count as fine for beginners. One that works several muscles is a big lift.
+  const detailOf = (e: Exercise): Detail => DETAILS[e.id] ?? { compound: e.helpers.length > 0, stretched: false, level: 'beginner' }
+  const canDo = (id: string) => {
+    const needs = gearOf.get(id)
+    if (data.gear === 'gym') return true
+    if (needs) return needs === 'none' || needs === data.gear
+    return (data.gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(id)
+  }
+  const fits = (e: Exercise) =>
+    canDo(e.id) && !doneToday.includes(e.id) && !hurts(data, e.id, today) && (!beginner || detailOf(e).level === 'beginner' || recent.has(e.id))
 
   const picked: Exercise[] = []
   const free = MUSCLES.filter((m) => isRested(rest[m]))
@@ -60,15 +71,15 @@ export function suggest(data: Data, today: DateKey): Suggested {
     return (aim - sets[m]) / aim + (wanted.includes(m) ? 0.3 : SECOND.includes(m) ? -0.2 : 0) - (sets[m] >= aim ? 9 : 0)
   }
   const worth = (e: Exercise) => {
-    const { compound, region, stretched } = DETAILS[e.id]
-    const covered = [...thisWeek, ...picked.map((p) => p.id)].some((id) => EXERCISES.find((x) => x.id === id)?.main === e.main && DETAILS[id].region === region)
+    const { compound, stretched } = detailOf(e)
+    const covered = [...thisWeek, ...picked.map((p) => p.id)].some((id) => all.some((x) => x.id === id && x.main === e.main && x.part === e.part))
     return (recent.has(e.id) ? 3 : 0) + (covered ? 0 : 2) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0)
   }
   while (picked.length < MOST_EXERCISES - doneToday.length) {
     const options = free
       .filter((m) => needOf(m) > -0.2 && picked.filter((p) => p.main === m).length < 2)
       .sort((a, b) => needOf(b) - needOf(a))
-      .flatMap((m) => EXERCISES.filter((e) => e.main === m && !picked.includes(e) && fits(e)).sort((a, b) => worth(b) - worth(a)))
+      .flatMap((m) => all.filter((e) => e.main === m && !picked.includes(e) && fits(e)).sort((a, b) => worth(b) - worth(a)))
     const [best] = options
     if (!best) break
     picked.push(best)
@@ -76,7 +87,7 @@ export function suggest(data: Data, today: DateKey): Suggested {
     for (const m of best.helpers) sets[m] += SETS * HELPER_CREDIT
   }
   // Big lifts first, while you are fresh
-  picked.sort((a, b) => Number(DETAILS[b.id].compound) - Number(DETAILS[a.id].compound))
+  picked.sort((a, b) => Number(detailOf(b).compound) - Number(detailOf(a).compound))
   return {
     picks: picked.map((exercise) => {
       const known = nextFor(data, exercise.id, today)

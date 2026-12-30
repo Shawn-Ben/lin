@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { MUSCLES, type Muscle } from '../engine/exercises.ts'
+import { MUSCLES, singleOf, SINGLES, type Muscle } from '../engine/exercises.ts'
 import type { Figure } from '../lib/progress.ts'
 import { Mover } from './mover.ts'
 import { loadModel } from './view.ts'
@@ -11,7 +11,8 @@ type Props = {
   grow: number[] // how much it stands out
   back?: boolean
   focus?: Muscle | null
-  onPick?: (muscle: Muscle | null) => void
+  single?: string | null // the single muscle inside `focus`
+  onPick?: (muscle: Muscle | null, single: string | null) => void
   onTurn?: (back: boolean) => void // after spinning it by hand
   label: string
 }
@@ -21,10 +22,10 @@ export function BodyFigure(props: Props) {
   return <Canvas key={props.figure.sex} {...props} />
 }
 
-function Canvas({ figure: { sex, shape, tall }, heat, grow, back = false, focus = null, onPick, onTurn, label }: Props) {
+function Canvas({ figure: { sex, shape, tall }, heat, grow, back = false, focus = null, single = null, onPick, onTurn, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'none'>('loading')
-  const [mover] = useState(() => new Mover({ shape, tall, heat, grow, back, focus: null }))
+  const [mover] = useState(() => new Mover({ shape, tall, heat, grow, back, chosen: [-1, -1] }))
 
   useEffect(() => {
     let gone = false
@@ -48,15 +49,19 @@ function Canvas({ figure: { sex, shape, tall }, heat, grow, back = false, focus 
   }, [sex, mover])
 
   useEffect(() => {
-    mover.aim({ shape, tall, heat, grow, back, focus: focus && MUSCLES.indexOf(focus) })
-  }, [shape, tall, heat, grow, back, focus, mover])
+    mover.aim({ shape, tall, heat, grow, back, chosen: focus ? [MUSCLES.indexOf(focus), single ? singleOf(focus, single) : -1] : [-1, -1] })
+  }, [shape, tall, heat, grow, back, focus, single, mover])
 
   const done = (e: PointerEvent<HTMLCanvasElement>) => {
     const turned = mover.letGo(e.clientX, e.timeStamp, e.currentTarget.clientWidth)
     if (turned) return onTurn?.(turned.back)
     if (e.type !== 'pointerup' || !onPick) return
-    const muscle = MUSCLES[mover.pick(e.clientX, e.clientY) ?? -1] ?? null
-    onPick(muscle === focus ? null : muscle)
+    const [group, one] = mover.pick(e.clientX, e.clientY) ?? [-1, -1]
+    // The lower back lies under a sheet of tendon, which has no group of its own
+    const muscle = MUSCLES[group] ?? SINGLES[one]?.muscle ?? null
+    const part = SINGLES[one]?.part ?? null
+    if (muscle === focus && part === single) onPick(null, null)
+    else onPick(muscle, part)
   }
   const fingers = onTurn && {
     onPointerDown: (e: PointerEvent<HTMLCanvasElement>) => {

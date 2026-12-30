@@ -1,21 +1,24 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { BodyFigure } from '../body/BodyFigure.tsx'
 import { Dots } from '../components/Dots.tsx'
 import { ChevronRight, Target, Turn } from '../components/Icons.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Ticks } from '../components/Ticks.tsx'
-import { MUSCLES, type Muscle } from '../engine/exercises.ts'
+import { EXERCISES, HIDDEN, MUSCLES, PARTS, type Muscle } from '../engine/exercises.ts'
 import { RANKS, type Level } from '../engine/levels.ts'
-import { weeklySets } from '../engine/volume.ts'
+import { partSets, weeklySets } from '../engine/volume.ts'
 import type { DateKey } from '../lib/dates.ts'
-import { calm } from '../lib/motion.ts'
+import { calm, settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
 import { answersOf, figureOf, isRested, levelsOf, restOf } from '../lib/progress.ts'
-import { setsThisWeek, type Data } from '../lib/store.ts'
+import { setsThisWeek, type Data, type DoneSet, type OwnExercise } from '../lib/store.ts'
 import { list, title } from './words.ts'
 import './levels.css'
 
 type View = 'levels' | 'rest'
+const BEHIND = ['back', 'triceps', 'hamstrings', 'glutes', 'calves', 'rear'] // muscles, and one single muscle, that show best from the back
+const IN_FRONT = ['chest', 'biceps', 'quads', 'core', 'front']
 type Props = { data: Data; today: DateKey; onRanks: () => void; onCompare: () => void; onWeigh: (() => void) | null; children: ReactNode }
 
 const lastTrained = (ago: number | null) => (ago === null ? 'Not trained yet' : ago === 0 ? 'Trained today' : ago === 1 ? 'Trained yesterday' : `Last trained ${ago} days ago`)
@@ -25,21 +28,24 @@ export function LevelCard({ data, today, onRanks, onCompare, onWeigh, children }
   const [view, setView] = useState<View>('levels')
   const [back, setBack] = useState(false)
   const [picked, setPicked] = useState<Muscle | null>(null)
+  const [single, setSingle] = useState<string | null>(null) // one muscle inside the picked group
 
   const levels = useMemo(() => levelsOf(data), [data])
   const rest = useMemo(() => restOf(data, today), [data, today])
   const figure = figureOf(data)
   const heat = useMemo(() => (view === 'levels' ? levels.heat : MUSCLES.map((m) => (isRested(rest[m]) ? 0.62 : rest[m] === 1 ? 0.2 : 0))), [view, levels, rest])
-  const sets = weeklySets(setsThisWeek(data, today))
+  const week = setsThisWeek(data, today)
+  const sets = weeklySets(week)
   const wanted = answersOf(data)?.muscles ?? []
   const order = [...MUSCLES].sort((a, b) => Number(wanted.includes(b)) - Number(wanted.includes(a)))
   const resting = MUSCLES.filter((m) => !isRested(rest[m]))
 
-  const pick = (muscle: Muscle | null) => {
+  const pick = (muscle: Muscle | null, one: string | null = null) => {
     setPicked(muscle)
+    setSingle(one)
     // Turns to the side where that muscle can be seen
-    if (muscle && ['back', 'triceps', 'hamstrings', 'glutes', 'calves'].includes(muscle)) setBack(true)
-    if (muscle && ['chest', 'biceps', 'quads', 'core'].includes(muscle)) setBack(false)
+    if (muscle && (BEHIND.includes(muscle) || BEHIND.includes(one ?? ''))) setBack(true)
+    if (muscle && (IN_FRONT.includes(muscle) || IN_FRONT.includes(one ?? ''))) setBack(false)
   }
 
   const shown = picked ? levels.of[picked] : levels.overall
@@ -66,7 +72,8 @@ export function LevelCard({ data, today, onRanks, onCompare, onWeigh, children }
             grow={levels.heat}
             back={back}
             focus={picked}
-            onPick={pick}
+            single={single === HIDDEN ? null : single}
+            onPick={(muscle, one) => (setPicked(muscle), setSingle(one))} // you can already see it, so no turning
             onTurn={setBack}
             label={`Your body seen from the ${back ? 'back' : 'front'}. ${view === 'levels' ? 'Muscles glow brighter as they level up.' : 'Rested muscles glow.'} The list below has the same information.`}
           />
@@ -92,7 +99,7 @@ export function LevelCard({ data, today, onRanks, onCompare, onWeigh, children }
           ) : view === 'levels' ? (
             <>
               <Progress level={shown} />
-              <p className="level-note">Tap a muscle for its level, or drag to turn.</p>
+              <p className="level-note">Tap a muscle to see it on its own, or drag to turn.</p>
             </>
           ) : (
             <p className="level-note tall">
@@ -106,13 +113,20 @@ export function LevelCard({ data, today, onRanks, onCompare, onWeigh, children }
             </p>
           )}
         </div>
+        <AnimatePresence initial={false}>
+          {picked && (
+            <motion.div key="parts" className="parts-fold" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={settle}>
+              <Parts group={picked} week={week} own={data.own} single={single} onPick={(one) => pick(picked, one === single ? null : one)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <Segmented
           label="What the glow shows"
           value={view}
           onChange={(v) => {
             setView(v)
-            setPicked(null)
+            pick(null)
           }}
           options={[
             { id: 'levels', label: 'Levels' },
@@ -172,12 +186,40 @@ export function LevelCard({ data, today, onRanks, onCompare, onWeigh, children }
   )
 }
 
+// The specific muscles in a group, with this week's hard sets and what trains each one
+function Parts({ group, week, own, single, onPick }: { group: Muscle; week: DoneSet[]; own: OwnExercise[]; single: string | null; onPick: (part: string) => void }) {
+  const { of, loose } = partSets(week, group, [...EXERCISES, ...own])
+  const listed = [...EXERCISES, ...own.filter((e) => !e.gone)]
+  return (
+    <>
+      <h3 className="sr-only">Muscles in this group</h3>
+      <ul className="parts">
+        {PARTS[group].map((p) => (
+          <li key={p.id} className={of[p.id] ? 'on' : undefined}>
+            <button type="button" aria-pressed={single === p.id} onClick={() => onPick(p.id)}>
+              <span>
+                <b>{p.name}</b> {p.note && <i>{p.note}</i>}
+                <small>{listed.filter((e) => e.main === group && e.part === p.id).map((e) => e.name).join(', ')}</small>
+                {single === p.id && p.id === HIDDEN && <small>It lies under the other muscles, so it can’t light up on the body.</small>}
+              </span>
+              <strong>
+                {show(of[p.id])} <span>{of[p.id] === 1 ? 'set' : 'sets'}</span>
+              </strong>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {loose > 0 && <p className="level-note">Plus {show(loose)} from exercises that mainly train another muscle.</p>}
+    </>
+  )
+}
+
 function Progress({ level }: { level: Level }) {
   return (
     <>
       <Ticks value={level.into / level.need} count={40} />
       <p className="level-xp">
-        <b>{show(level.into, 0)}</b> of {show(level.need, 0)} XP to level {show(level.level + 1)}
+        <b>{show(Math.floor(level.into), 0)}</b> of {show(level.need, 0)} XP to level {show(level.level + 1)}
       </p>
     </>
   )

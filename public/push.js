@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
   const kind = sent?.kind ?? (weekend ? 'weigh' : 'hello')
   const [title, body, page] =
     kind === 'own'
-      ? [sent.text || 'Time to log your day', 'Tap to open Lin.', 'home']
+      ? [sent.text || 'Time to log your day', sent.id === 'streak' ? 'Reach one goal today to keep it going.' : 'Tap to open Lin.', 'home']
       : kind === 'weigh'
         ? ['Time for your weigh-in', 'Before breakfast works best. It takes a few seconds.', 'workout']
         : ['Notifications are on', 'Lin can now remind you on this device.', 'home']

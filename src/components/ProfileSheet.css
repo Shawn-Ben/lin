@@ -232,3 +232,29 @@ div.setting:active {
   color: #ffab7d;
   text-underline-offset: 3px;
 }
+
+/* The privacy page */
+.privacy section {
+  display: grid;
+  gap: 8px;
+}
+.privacy h3 {
+  margin-top: 6px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.privacy ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 18px;
+}
+.privacy li::marker {
+  color: var(--ember);
+}
+.key.delete {
+  --face: #ffb5a8;
+  --edge: #a3503f;
+  --label: #2b0903;
+}

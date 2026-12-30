@@ -11,11 +11,12 @@ type Props = {
   hideLabel?: boolean
   placeholder?: string
   invalid?: boolean
+  places?: number // how many digits after the point
 }
 
-export function NumberField({ label, value, max, onChange, whole, needed, hideLabel, placeholder, invalid }: Props) {
+export function NumberField({ label, value, max, onChange, whole, needed, hideLabel, placeholder, invalid, places = 1 }: Props) {
   const [typing, setTyping] = useState<string | null>(null) // exactly what was typed, only while the field is in use
-  const saved = value === null ? '' : String(whole ? Math.round(value) : Math.round(value * 10) / 10)
+  const saved = value === null ? '' : String(Number(value.toFixed(whole ? 0 : places)))
   const change = (raw: string) => {
     const text = raw.replace(/[^\d.,]/g, '')
     const n = parseNumber(text)

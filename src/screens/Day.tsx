@@ -3,6 +3,7 @@ import { PastGoals } from '../components/Goals.tsx'
 import { FoodList } from '../food/FoodList.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
 import { addDays, fromKey, MONTHS, weekOf, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
+import { exerciseOf } from '../lib/exercises.ts'
 import { show } from '../lib/number.ts'
 import { goTo, openDay } from '../lib/page.ts'
 import { usesWeight } from '../lib/progress.ts'
@@ -10,15 +11,16 @@ import { describeDay } from '../lib/repeat.ts'
 import { dayOf, exercisesOf, isClosed, type Data, type WidgetId } from '../lib/store.ts'
 import { Card } from '../widgets/cards.tsx'
 import { infoOf } from '../widgets/info.ts'
+import { CardioRows, type CardioTask } from '../workout/Cardio.tsx'
 import type { WorkoutTask } from '../workout/ExerciseSheet.tsx'
-import { describeSets, exerciseOf } from '../workout/words.ts'
+import { describeSets } from '../workout/words.ts'
 import './pages.css'
 import './Day.css'
 
-type Props = { data: Data; day: DateKey; today: DateKey; onLog: (id: WidgetId) => void; onFood: (task: FoodTask) => void; onExercise: (task: WorkoutTask) => void }
+type Props = { data: Data; day: DateKey; today: DateKey; onLog: (id: WidgetId) => void; onFood: (task: FoodTask) => void; onExercise: (task: WorkoutTask) => void; onCardio: (task: CardioTask) => void }
 
 // An earlier day, to add what you forgot or fix what is wrong
-export function Day({ data, day, today, onLog, onFood, onExercise }: Props) {
+export function Day({ data, day, today, onLog, onFood, onExercise, onCardio }: Props) {
   const log = dayOf(data, day)
   const done = exercisesOf(log)
   const cards = { data, today: day, editing: false, onOpen: onLog, onLog }
@@ -38,7 +40,7 @@ export function Day({ data, day, today, onLog, onFood, onExercise }: Props) {
       </section>
       <section className="section" aria-labelledby="day-workout">
         <h2 id="day-workout">Workout</h2>
-        {done.length === 0 && <p className="empty">No exercises logged on this day.</p>}
+        {done.length === 0 && !log.cardio?.length && <p className="empty">No exercises logged on this day.</p>}
         <ul className="rows">
           {done.map(({ exercise, sets }) => (
             <li key={exercise}>
@@ -54,8 +56,12 @@ export function Day({ data, day, today, onLog, onFood, onExercise }: Props) {
             </li>
           ))}
         </ul>
+        <CardioRows data={data} day={day} onOpen={onCardio} />
         <button type="button" className="key dark block" onClick={() => onExercise({ exercise: null })}>
           <Plus /> Add exercise
+        </button>
+        <button type="button" className="key dark block" onClick={() => onCardio({ id: null })}>
+          <Plus /> Add a run, walk or ride
         </button>
       </section>
       <section className="section" aria-labelledby="day-rest">

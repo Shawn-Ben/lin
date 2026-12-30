@@ -24,7 +24,7 @@ function Ranks({ data }: { data: Data }) {
           A hard set gives the main muscle <b>10 XP</b> and each helping muscle <b>5</b>. An easy set gives 2 and 1.
         </p>
         <p>After 20 hard sets a week a muscle stops earning, because more than that mostly makes it harder to recover. Rest days cost nothing, and neither does your weight.</p>
-        <p>Your overall level is the average of all 10 muscles.</p>
+        <p>Your overall level is the average of all 10 muscle groups. Specific muscles, like your rear delts, count toward their group.</p>
       </div>
       <div className="field">
         <span>Body to show</span>

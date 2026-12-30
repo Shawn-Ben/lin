@@ -1,0 +1,55 @@
+.rows .row:has(.mini-line) {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.row:has(.mini-line) > span {
+  flex: 1;
+}
+.row > svg:last-child {
+  flex: none;
+  color: var(--ink-soft);
+}
+.mini-line {
+  flex: none;
+}
+.mini-line path {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mini-line circle {
+  fill: #fff;
+}
+.time-chart .time-now small {
+  white-space: nowrap;
+}
+.bests {
+  margin: -6px 0 0;
+}
+.bests div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.11);
+}
+.bests div:first-child {
+  border: 0;
+}
+.bests small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.bests dd {
+  flex: none;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}

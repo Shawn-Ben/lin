@@ -23,6 +23,10 @@ export const Gear = () => <Line><circle cx="12" cy="12" r="3" /><path d="M10.400
 export const Bell = () => <Line><path d="M6.500 10a5.500 5.500 0 0 1 11 0c0 4.500 2 6 2 6h-15s2-1.500 2-6ZM10 19.500a2.200 2.200 0 0 0 4 0" /></Line>
 export const Cloud = () => <Line><path d="M7 18.500a4 4 0 0 1-.6-7.960A5.800 5.800 0 0 1 17.600 11 3.800 3.800 0 0 1 17 18.500Z" /></Line>
 export const Tasks = () => <Line><path d="m4 6.500 1.500 1.500L8 5M4 13l1.500 1.500L8 11.500M4 19.500 5.500 21 8 18M12 6.500h8M12 13h8M12 19.500h8" /></Line>
+export const TimerIcon = () => <Line><circle cx="12" cy="13.500" r="7.500" /><path d="M12 9.500v4l2.500 1.500M9.500 2.500h5" /></Line>
+export const LockIcon = () => <Line><rect x="5" y="10.500" width="14" height="10" rx="3" /><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2" /></Line>
+export const DownloadIcon = () => <Line><path d="M12 4v11M7 10.500l5 5 5-5M4.500 20h15" /></Line>
+export const TableIcon = () => <Line><rect x="4" y="4.500" width="16" height="15" rx="3" /><path d="M4 10h16M4 14.800h16M10 10v9.500" /></Line>
 export const Ban = () => <Line><circle cx="12" cy="12" r="8.500" /><path d="m6 6 12 12" /></Line>
 export const Info = () => <Line><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 8h.01" /></Line>
 export const Turn = () => <Line><path d="M20 12c0 2.200-3.600 4-8 4s-8-1.800-8-4 3.600-4 8-4c2.600 0 4.900.6 6.400 1.600M19 5.500v4.300h-4.300" /></Line>
@@ -66,6 +70,7 @@ export const WorkoutIcon = () => (
     <rect x="19.800" y="8" width="2.700" height="8" rx="1.300" />
   </Solid>
 )
+export const ShoeIcon = () => <Solid><path d="M3 8.200c0-.9 1-1.300 1.700-.8 1.300 1 3 1 4.300 0 .5-.4 1.200-.3 1.600.2l2.900 3.700c.5.600 1.200 1 2 1.200l2.700.5c1.700.3 2.900 1.600 2.900 3.200H3Z" /><path d="M3 17.600h18.100v.4a2 2 0 0 1-2 2H4.800A1.800 1.800 0 0 1 3 18.200Z" /></Solid>
 export const DietIcon = () => (
   <Solid>
     <path d="M4.500 3a.9.9 0 0 1 1.800 0v4.500h1V3a.9.9 0 0 1 1.800 0v4.500h1V3a.9.9 0 0 1 1.800 0v5.200a3.700 3.700 0 0 1-2.500 3.500V20.500a1.450 1.450 0 0 1-2.900 0v-8.800A3.700 3.700 0 0 1 4.500 8.200Z" />
@@ -83,6 +88,7 @@ export const BankIcon = () => <Solid><path fillRule="evenodd" d="M7 2.500A1.500 
 export const CameraIcon = () => <Solid><path fillRule="evenodd" d="M9.300 4a2 2 0 0 0-1.700.9L6.500 6.500H4.500a2.500 2.500 0 0 0-2.500 2.500v8.500A2.500 2.500 0 0 0 4.500 20h15a2.500 2.500 0 0 0 2.500-2.500V9a2.500 2.500 0 0 0-2.500-2.500h-2L16.400 4.900A2 2 0 0 0 14.700 4ZM12 17.200a4.300 4.300 0 1 0 0-8.600 4.300 4.300 0 0 0 0 8.600Zm0-2a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z" /></Solid>
 export const ScaleIcon = () => <Solid><path fillRule="evenodd" d="M5.500 3A2.500 2.500 0 0 0 3 5.500v13A2.500 2.500 0 0 0 5.500 21h13a2.500 2.500 0 0 0 2.500-2.500v-13A2.500 2.500 0 0 0 18.500 3ZM12 5.500a6.200 6.200 0 0 1 5.400 3.100l-3 3.900a1 1 0 0 1-.8.400h-3.200a1 1 0 0 1-.8-.4l-3-3.900A6.200 6.200 0 0 1 12 5.500Zm-.2 2.200-1 3.400h1.700l.6-3.200a.65.65 0 0 0-1.300-.2Z" /></Solid>
 export const FeelIcon = () => <Solid><path fillRule="evenodd" d="M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19ZM8.700 8.300a1.350 1.350 0 1 1 0 2.700 1.350 1.350 0 0 1 0-2.700Zm6.600 0a1.350 1.350 0 1 1 0 2.700 1.350 1.350 0 0 1 0-2.700Zm-7 5.600a1 1 0 0 1 1.400.2c.6.8 1.400 1.200 2.300 1.200s1.700-.4 2.300-1.200a1 1 0 0 1 1.600 1.200c-1 1.300-2.400 2-3.900 2s-2.900-.7-3.900-2a1 1 0 0 1 .2-1.400Z" /></Solid>
+export const BarcodeIcon = () => <Solid><path d="M2.500 5h2.200v14H2.500ZM6.300 5h1.100v14H6.300ZM9 5h2.700v14H9ZM13.300 5h1.100v14h-1.100ZM16 5h1.700v14H16ZM19.300 5h2.200v14h-2.200Z" /></Solid>
 export const LabelIcon = () => <Solid><path fillRule="evenodd" d="M6 2.500A2.500 2.500 0 0 0 3.500 5v14A2.500 2.500 0 0 0 6 21.500h12a2.500 2.500 0 0 0 2.500-2.500V5A2.500 2.500 0 0 0 18 2.500ZM7 6.500h10v2.800H7Zm0 5h6v1.700H7Zm8 0h2v1.700h-2Zm-8 4h6v1.700H7Zm8 0h2v1.700h-2Z" /></Solid>
 export const WaterIcon = () => <Solid><path d="M12.700 2.700a1 1 0 0 0-1.400 0C8.500 5.600 5 10.200 5 14.300a7 7 0 0 0 14 0c0-4.100-3.500-8.700-6.300-11.600Z" /></Solid>
 export const CaloriesIcon = () => <Solid><path d={FLAME} /></Solid>

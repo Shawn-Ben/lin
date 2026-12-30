@@ -36,3 +36,24 @@ test('old logs count from their own day', () => {
 test('things this version does not know are skipped', () => {
   expect(unflatten({ 'set/future': 1, 'moon/1': 2, [`day/${D}/mood`]: 3, [`day/${D}/water`]: 'lots', [`day/${D}/food/x`]: { id: 'x' } }).days[D]).toMatchObject({ water: 0, foods: [] })
 })
+
+const run = (id: string, minutes: number) => ({ id, kind: 'run' as const, seconds: minutes * 60, km: 5 })
+const own = { id: 'own-1', name: 'Landmine press', main: 'shoulders' as const, part: 'front', helpers: ['triceps' as const], gear: 'gym' as const, timed: false }
+const { id: _, ...food } = egg('a')
+
+test('cardio, your own exercises, saved meals and their settings come back the same', () => {
+  const data: Data = { ...day({ cardio: [run('a', 30)], workout: 40 }), own: [own], saved: [{ id: 'm1', name: 'Usual breakfast', foods: [food] }], rest: { on: false, big: 180, small: 60 }, streakRemind: false, streakTime: '21:15' }
+  const flat = JSON.parse(JSON.stringify(flatten(data)))
+  expect(flat).toMatchObject({ [`day/${D}/workout`]: 10, [`day/${D}/cardio/a`]: { km: 5 }, 'own/own-1': own, 'set/streakTime': '21:15' })
+  expect(unflatten(flat)).toEqual(data)
+})
+
+test('two devices can each add a run, and the minutes add up', () => {
+  const phone = flatten(day({ cardio: [run('a', 30)], workout: 40 }))
+  const laptop = flatten(day({ cardio: [run('b', 20)], workout: 20 }))
+  expect(unflatten({ ...phone, ...laptop }).days[D]).toMatchObject({ workout: 60, cardio: [{ id: 'a' }, { id: 'b' }] })
+})
+
+test('an exercise for a muscle this version does not know is skipped', () => {
+  expect(unflatten({ 'own/x': { ...own, part: 'nowhere' }, 'meal/y': { id: 'y' } })).toMatchObject({ own: [], saved: [] })
+})

@@ -17,10 +17,13 @@ import { pastDay } from '../lib/repeat.ts'
 import { isClosed, streakOf, useStore, type WidgetId } from '../lib/store.ts'
 import { useSync } from '../lib/sync.ts'
 import { LogSheet } from '../widgets/LogSheet.tsx'
+import { CardioSheet, type CardioTask } from '../workout/Cardio.tsx'
 import { ExerciseSheet, type WorkoutTask } from '../workout/ExerciseSheet.tsx'
+import { ProgressSheet } from '../workout/Progress.tsx'
 import type { RankUp } from '../workout/rankUp.ts'
 import { RankSheet } from '../workout/RankSheet.tsx'
 import { RankUpCard } from '../workout/RankUpCard.tsx'
+import { RestBar } from '../workout/RestBar.tsx'
 import { WeighInSheet, type WeighTask } from '../workout/WeighIn.tsx'
 import { Day } from './Day.tsx'
 import { Diet } from './Diet.tsx'
@@ -46,6 +49,8 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
   const [widget, setWidget] = useState<WidgetId | null>(null)
   const [food, setFood] = useState<FoodTask | null>(null)
   const [workout, setWorkout] = useState<WorkoutTask | null>(null)
+  const [cardio, setCardio] = useState<CardioTask | null>(null)
+  const [progress, setProgress] = useState<string | null>(null) // the exercise whose chart is open
   const [ranks, setRanks] = useState(false)
   const [rankUp, setRankUp] = useState<RankUp | null>(null)
   const [weigh, setWeigh] = useState<WeighTask | null>(null)
@@ -64,6 +69,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     setWidget(null)
     setFood(null)
     setWorkout(null)
+    setCardio(null)
   }
 
   const log = useCallback((id: WidgetId) => {
@@ -132,13 +138,14 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
       <Top page={page} about={about} editing={editing} onEdit={setArranging} onProfile={() => setProfile('menu')} />
       <motion.div key={page} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
         {page === 'home' && <Home data={data} today={today} editing={editing} onEdit={setArranging} onOpen={open} onLog={log} onWeigh={() => setWeigh('log')} onFeel={setFeel} />}
-        {page === 'workout' && <Workout data={data} today={today} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} />}
+        {page === 'workout' && <Workout data={data} today={today} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} onProgress={setProgress} onCardio={setCardio} />}
         {page === 'diet' && <Diet data={data} today={today} onLog={log} onFood={setFood} />}
         {page === 'food-bank' && <FoodBank onFood={setFood} />}
-        {page === 'day' && past && <Day data={data} day={past} today={today} onLog={log} onFood={setFood} onExercise={setWorkout} />}
+        {page === 'day' && past && <Day data={data} day={past} today={today} onLog={log} onFood={setFood} onExercise={setWorkout} onCardio={setCardio} />}
         {page === 'friends' && <Friends today={today} onName={() => setProfile('name')} />}
       </motion.div>
 
+      <RestBar floating />
       <Dock page={page} hidden={editing} plus={plus} requests={requests} about={name} onAdd={() => setMenu(true)} />
       <LogMenu
         open={menu}
@@ -157,6 +164,14 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
         onPhoto={(mode, file) => {
           setMenu(false)
           setFood({ kind: 'photo', mode, file })
+        }}
+        onBarcode={() => {
+          setMenu(false)
+          setFood({ kind: 'barcode' })
+        }}
+        onCardio={() => {
+          setMenu(false)
+          setCardio({ id: null })
         }}
         onWeigh={
           usesWeight(data)
@@ -187,8 +202,10 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
           setFood({ kind: 'new' })
         }}
       />
-      <FoodSheet task={food} onTask={setFood} day={day} about={about} />
+      <FoodSheet task={food} onTask={setFood} data={data} day={day} about={about} />
       <ExerciseSheet task={workout} data={data} day={day} about={about} onClose={() => setWorkout(null)} onRankUp={setRankUp} />
+      <CardioSheet task={cardio} data={data} day={day} about={about} onClose={() => setCardio(null)} />
+      <ProgressSheet exercise={progress} data={data} today={today} onClose={() => setProgress(null)} />
       <RankSheet open={ranks} data={data} onClose={() => setRanks(false)} />
       <WeighInSheet task={weigh} onTask={setWeigh} data={data} today={today} />
       <FeelSheet task={feel} onTask={setFeel} data={data} today={today} />
@@ -204,7 +221,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
         data={data}
         onLeave={onLeave}
       />
-      <Party data={data} today={today} paused={menu || widget !== null || food !== null || workout !== null || profile !== null || ranks || rankUp !== null || weigh !== null || feel !== null || editing} />
+      <Party data={data} today={today} paused={menu || widget !== null || food !== null || workout !== null || cardio !== null || progress !== null || profile !== null || ranks || rankUp !== null || weigh !== null || feel !== null || editing} />
     </main>
   )
 }

@@ -1,60 +1,60 @@
-.weight-chart {
+.time-chart {
   display: grid;
   gap: 14px;
 }
-.weight-now {
+.time-now {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
-.weight-now p {
+.time-now p {
   font-size: 2.125rem;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.weight-now small {
+.time-now small {
   color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
 }
-.weight-now span {
+.time-now span {
   color: var(--ink-soft);
   font-size: 0.9375rem;
 }
-.weight-plot {
+.time-plot {
   min-width: 0;
 }
-.weight-plot svg {
+.time-plot svg {
   display: block;
   max-width: 100%;
   touch-action: pan-y; /* sideways reads the line, up and down still scrolls the sheet */
   cursor: crosshair;
 }
-.weight-plot svg:focus-visible {
+.time-plot svg:focus-visible {
   border-radius: 8px;
 }
-.weight-plot text {
+.time-plot text {
   fill: var(--ink-soft);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.weight-plot path {
+.time-plot path {
   fill: none;
 }
 .grid-line {
   stroke: rgb(255 255 255 / 0.11);
 }
-.dream-line {
+.goal-line {
   stroke: #c6bdb7;
   stroke-dasharray: 3 5;
   stroke-linecap: round;
   stroke-width: 1.5;
 }
-.weight-plot .dream-name {
+.time-plot .goal-name {
   stroke: var(--surface);
   stroke-width: 4;
   paint-order: stroke;
@@ -62,45 +62,45 @@
 .cross {
   stroke: rgb(255 255 255 / 0.5);
 }
-.weight-line {
+.time-line {
   stroke: var(--ember);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.5;
 }
-.weigh-dot {
+.time-dot {
   fill: #ffc6a5;
   stroke: var(--surface);
   stroke-width: 1.5;
 }
-.weigh-now {
+.time-here {
   fill: #fff;
   stroke: var(--surface);
   stroke-width: 2.5;
 }
-.weight-chart table {
+.time-chart table {
   width: 100%;
   padding: 0 16px 12px;
   border-spacing: 0;
 }
-.weight-chart th {
+.time-chart th {
   padding: 4px 0;
   color: var(--ink-soft);
   font-size: 0.875rem;
   font-weight: 500;
   text-align: left;
 }
-.weight-chart td {
+.time-chart td {
   padding: 8px 0;
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
-.weight-chart :is(th, td):last-child {
+.time-chart :is(th, td):last-child {
   text-align: right;
 }
 
 @media (max-width: 359px) {
-  .weight-chart .segmented button {
+  .time-chart .segmented button {
     padding: 0;
     font-size: 0.875rem;
     white-space: nowrap;

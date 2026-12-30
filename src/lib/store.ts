@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Exercise } from '../engine/exercises.ts'
 import { tidy, total, type Nutrition } from '../engine/food.ts'
 import type { LoggedSet } from '../engine/volume.ts'
 import type { Sex } from '../engine/plan.ts'
@@ -18,7 +19,7 @@ export type Food = {
   amount: number | null // null when only the calories were typed in
   unit: 'g' | 'ml'
   nutrition: Nutrition // for the amount eaten
-  source: 'photo' | 'label' | 'typed' | 'bank'
+  source: 'photo' | 'label' | 'typed' | 'bank' | 'barcode'
   kcalWorkedOut?: boolean // calories weren't given, so they come from protein, carbs and fat
 }
 export type DoneSet = LoggedSet & { exercise: string; kg: number | null; reps: number | null } // kg is null for bodyweight
@@ -29,13 +30,17 @@ export type Day = {
   foods: Food[]
   water: number // ml
   steps: number
-  workout: number // minutes
+  workout: number // minutes. Always includes everything in `cardio`
   sleep: number // hours
   weight: number | null // kg
   sets: DoneSet[]
   closed: string[] // which goals were reached; saved, so changing a target later never rewrites past days
   feels?: Feel[] // the "How are you feeling?" checks. Days from before that existed don't have it.
+  cardio?: Cardio[]
 }
+
+export type CardioKind = 'run' | 'walk' | 'ride'
+export type Cardio = { id: string; kind: CardioKind; seconds: number; km: number | null }
 
 export type Feeling = 'good' | 'sleepy' | 'low'
 export type Feel = { id: string; feeling: Feeling; at: string } // at = "15:30"
@@ -43,6 +48,11 @@ export type Gear = 'gym' | 'dumbbells' | 'none'
 export type Treat = { kcal: number; from: DateKey } // a planned big meal. `from` = first of the 7 days that share its calories
 export type Tuned = { day: DateKey; from: number; to: number; scale: number; seen: boolean } // the last time the scale corrected the calorie goal
 export type Schedule = { days: number[]; time: string } // workout days to put in Bukas. Monday = 0
+
+// An exercise you made yourself. `gone` = removed from the list; it stays saved, so older workouts keep its name.
+export type OwnExercise = Exercise & { gear: Gear; timed: boolean; gone?: boolean }
+export type SavedMeal = { id: string; name: string; foods: Omit<Food, 'id'>[] }
+export type Rest = { on: boolean; big: number; small: number } // seconds between sets: big lifts, and everything else
 
 export type Alarm = { id: string; text: string; days: number[]; time: string; on: boolean } // your own reminder. Monday = 0, time = "19:00"
 
@@ -74,6 +84,11 @@ export type Data = {
   diabetes: boolean | null // takes diabetes medicine; null = not asked yet
   eatingAsked: DateKey | null // when the private question about big meals was last answered
   schedule: Schedule | null
+  own: OwnExercise[]
+  saved: SavedMeal[]
+  rest: Rest
+  streakRemind: boolean // a notification in the evening when a streak is about to end
+  streakTime: string // "20:00"
 }
 
 const EMPTY_DAY: Day = { kcal: 0, protein: 0, foods: [], water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] }
@@ -121,6 +136,11 @@ export function emptyData(): Data {
     diabetes: null,
     eatingAsked: null,
     schedule: null,
+    own: [],
+    saved: [],
+    rest: { on: true, big: 120, small: 90 },
+    streakRemind: true,
+    streakTime: '20:00',
   }
 }
 
@@ -288,7 +308,9 @@ function withDay(data: Data, key: DateKey, change: Partial<Day>): Data {
   return tickWeek(next, week[0], stillCounts(week[0], trained(data, week), data.trainWeeks.includes(week[0]), trained(next, week), data.trainDays))
 }
 
-const trained = (data: Data, week: DateKey[]) => week.filter((d) => dayOf(data, d).sets.length > 0).length
+// A run or a ride is a workout too. A walk only counts for the minutes.
+export const isWorkout = (day: Day) => day.sets.length > 0 || (day.cardio ?? []).some((c) => c.kind !== 'walk')
+const trained = (data: Data, week: DateKey[]) => week.filter((d) => isWorkout(dayOf(data, d))).length
 function tickWeek(data: Data, monday: DateKey, on: boolean): Data {
   if (on === data.trainWeeks.includes(monday)) return data
   return { ...data, trainWeeks: on ? [...data.trainWeeks, monday].sort() : data.trainWeeks.filter((m) => m !== monday) }
@@ -315,6 +337,16 @@ export function setFoods(change: (foods: Food[]) => Food[], on = state.today) {
     const after = total(foods.map((f) => f.nutrition))
     const moved = (k: 'kcal' | 'protein') => Math.max(0, Math.round((day[k] - (before[k] ?? 0) + (after[k] ?? 0)) * 10) / 10)
     return { foods, kcal: moved('kcal'), protein: moved('protein') }
+  })
+}
+
+export const cardioMinutes = (day: Day) => (day.cardio ?? []).reduce((sum, c) => sum + Math.round(c.seconds / 60), 0)
+
+// Changes the runs, walks and rides of a day and moves its minutes of exercise along with them
+export function setCardio(change: (list: Cardio[]) => Cardio[], on = state.today) {
+  logOn(on, (day) => {
+    const cardio = change(day.cardio ?? [])
+    return { cardio, workout: Math.max(0, day.workout - cardioMinutes(day) + cardioMinutes({ ...day, cardio })) }
   })
 }
 

@@ -18,6 +18,8 @@ export function addDays(key: DateKey, n: number): DateKey {
   return toKey(d)
 }
 
+export const daysBetween = (a: DateKey, b: DateKey) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000)
+
 // Monday = 0 ... Sunday = 6
 export function weekday(key: DateKey): number {
   return (fromKey(key).getDay() + 6) % 7

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:fitness-app:engine-spec:0.3.0",
+  "$id": "urn:fitness-app:engine-spec:0.4.0",
   "title": "Fitness app calculation engine",
   "description": "Inputs and outputs for each engine module. Formulas and rules are in formulas.md. Module schemas are at #/modules/<name>/input and /output.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "approved",
   "units": "metric",
   "sources": {
@@ -1605,6 +1605,22 @@
           "metCode": "02056"
         },
         {
+          "id": "chest_dip",
+          "name": "Chest dip",
+          "jointType": "compound",
+          "pattern": "dip",
+          "primaryMuscle": "chest",
+          "region": "lower",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "intermediate",
+          "metCode": "02056"
+        },
+        {
           "id": "lat_pulldown",
           "name": "Lat pulldown",
           "jointType": "compound",
@@ -1665,6 +1681,35 @@
           "hardestPosition": "shortened",
           "level": "intermediate",
           "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_shrug",
+          "name": "Dumbbell shrug",
+          "jointType": "isolation",
+          "pattern": "shrug",
+          "primaryMuscle": "back",
+          "region": "upper traps",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "back_extension",
+          "name": "Back extension",
+          "jointType": "isolation",
+          "pattern": "hip_extension",
+          "primaryMuscle": "back",
+          "region": "lower back",
+          "secondaryMuscles": [
+            "glutes",
+            "hamstrings"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
         },
         {
           "id": "overhead_press",
@@ -1732,6 +1777,19 @@
           "secondaryMuscles": [],
           "equipment": "free_weight",
           "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "hammer_curl",
+          "name": "Hammer curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "brachialis",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
           "level": "beginner",
           "metCode": "02054"
         },
@@ -1882,6 +1940,19 @@
           "metCode": "02054"
         },
         {
+          "id": "cable_hip_abduction",
+          "name": "Cable hip abduction",
+          "jointType": "isolation",
+          "pattern": "hip_abduction",
+          "primaryMuscle": "glutes",
+          "region": "gluteus medius",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
           "id": "standing_calf_raise",
           "name": "Standing calf raise",
           "jointType": "isolation",
@@ -1926,7 +1997,22 @@
           "jointType": "isolation",
           "pattern": "core",
           "primaryMuscle": "core",
-          "region": "whole core",
+          "region": "deep core",
+          "secondaryMuscles": [
+            "shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "side_plank",
+          "name": "Side plank",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "obliques",
           "secondaryMuscles": [
             "shoulders"
           ],
@@ -1959,8 +2045,153 @@
       "front shoulders": "shoulders",
       "rear shoulders": "shoulders",
       "middle back": "back",
-      "lower back": null,
+      "lower back": "back",
       "inner thighs": null
+    },
+    "muscleParts": {
+      "note": "The specific muscles inside each group (assumption, general anatomy). The ids are the regions of the exercises. Approved on 2026-12-30.",
+      "items": {
+        "chest": [
+          {
+            "id": "upper",
+            "name": "Upper chest"
+          },
+          {
+            "id": "middle",
+            "name": "Middle chest"
+          },
+          {
+            "id": "lower",
+            "name": "Lower chest"
+          }
+        ],
+        "back": [
+          {
+            "id": "lats",
+            "name": "Lats"
+          },
+          {
+            "id": "middle back",
+            "name": "Middle back",
+            "note": "rhomboids, middle traps"
+          },
+          {
+            "id": "upper traps",
+            "name": "Upper traps"
+          },
+          {
+            "id": "lower back",
+            "name": "Lower back"
+          }
+        ],
+        "shoulders": [
+          {
+            "id": "front",
+            "name": "Front delts"
+          },
+          {
+            "id": "side",
+            "name": "Side delts"
+          },
+          {
+            "id": "rear",
+            "name": "Rear delts"
+          }
+        ],
+        "biceps": [
+          {
+            "id": "long head",
+            "name": "Long head"
+          },
+          {
+            "id": "short head",
+            "name": "Short head"
+          },
+          {
+            "id": "brachialis",
+            "name": "Brachialis",
+            "note": "under the biceps"
+          }
+        ],
+        "triceps": [
+          {
+            "id": "long head",
+            "name": "Long head"
+          },
+          {
+            "id": "side head",
+            "name": "Side head"
+          }
+        ],
+        "quads": [
+          {
+            "id": "rectus femoris",
+            "name": "Rectus femoris",
+            "note": "front of the thigh"
+          },
+          {
+            "id": "vasti",
+            "name": "Vastus muscles",
+            "note": "sides and deep"
+          }
+        ],
+        "hamstrings": [
+          {
+            "id": "hip side",
+            "name": "Upper hamstrings",
+            "note": "near the hip"
+          },
+          {
+            "id": "knee side",
+            "name": "Lower hamstrings",
+            "note": "near the knee"
+          }
+        ],
+        "glutes": [
+          {
+            "id": "gluteus maximus",
+            "name": "Gluteus maximus"
+          },
+          {
+            "id": "gluteus medius",
+            "name": "Gluteus medius",
+            "note": "side"
+          }
+        ],
+        "calves": [
+          {
+            "id": "gastrocnemius",
+            "name": "Gastrocnemius",
+            "note": "upper"
+          },
+          {
+            "id": "soleus",
+            "name": "Soleus",
+            "note": "lower"
+          }
+        ],
+        "core": [
+          {
+            "id": "front abs",
+            "name": "Front abs"
+          },
+          {
+            "id": "obliques",
+            "name": "Obliques",
+            "note": "sides"
+          },
+          {
+            "id": "deep core",
+            "name": "Deep core"
+          }
+        ]
+      }
+    },
+    "helperPartMap": {
+      "front shoulders": "front",
+      "rear shoulders": "rear",
+      "middle back": "middle back",
+      "lower back": "lower back"
     }
   },
   "pipelineOrder": [
@@ -2490,12 +2721,14 @@
       "enum": [
         "horizontal_press",
         "incline_press",
+        "dip",
         "fly",
         "vertical_pull",
         "row",
         "vertical_press",
         "lateral_raise",
         "rear_fly",
+        "shrug",
         "curl",
         "triceps_extension",
         "squat",
@@ -2504,6 +2737,7 @@
         "hinge",
         "knee_curl",
         "hip_extension",
+        "hip_abduction",
         "calf_raise",
         "core"
       ]

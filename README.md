@@ -23,14 +23,16 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | --- | --- |
 | `src/screens` | The login page, the 6 first-time questions, and the pages: Home, Workout, Diet, Food Bank, Friends. `Shell.tsx` holds the bottom bar, the + menu and the sheets. |
 | `src/widgets` | The cards on Home |
-| `src/food`, `src/workout` | Logging food and exercises, meal ideas, treat meals, what to train, form tips, levels, the weigh-in |
+| `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy |
+| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals), exercises and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in |
 | `src/body` | Draws the 3D body |
 | `model` | The Blender file of the body, and the two scripts that make it from Z-Anatomy |
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |
 | `src/lib` | Saved data, syncing between devices, login, dates, photo sending, the connection to Bukas |
 | `supabase/functions/read-food` | Runs on Supabase. Sends a food photo, or typed food names, to Gemini and returns the answer. |
-| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders and the Saturday weigh-in. |
-| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, synced logs and reminders |
+| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in and the streak warning. |
+| `supabase/functions/food-lookup` | Runs on Supabase. Looks up a barcode in Open Food Facts and keeps a copy, so the next person gets it faster. |
+| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, synced logs, reminders and deleting an account |
 | `public/push.js` | Shows the reminder on your phone while Lin is closed |
 
 ## Levels and the 3D body
@@ -56,6 +58,8 @@ The body is made by two scripts, not by hand. To change it:
 /Applications/Blender.app/Contents/MacOS/Blender --background --python model/make_body.py -- parts.npz
 ```
 
+Every point of the body also knows its single muscle, such as the rear delts. Those are numbers in the order of `PARTS` in `src/engine/exercises.ts`. Changed that list? Change `SINGLE` in `model/make_body.py` too and run step 3 again. A test fails when the two don't match.
+
 Changes made inside `lin-body.blend` don't reach the app.
 
 ## Connect accounts
@@ -73,7 +77,7 @@ npx vercel build --prod
 npx vercel deploy --prebuilt --prod
 ```
 
-Changed something in `supabase/migrations`? Run `npx supabase db push` first. Changed `supabase/functions`? Run `npx supabase functions deploy read-food --use-api` first (or `remind`).
+Changed something in `supabase/migrations`? Run `npx supabase db push` first. Changed `supabase/functions`? Run `npx supabase functions deploy read-food --use-api` first (or `remind`, or `food-lookup`).
 
 The first one builds the site using your `.env.local`. The second uploads the finished site. `vercel.json` lists which outside services the page may talk to, so add any new one there.
 
@@ -102,6 +106,20 @@ On Google's free tier:
 - There is a daily limit, shared by everyone who uses the app. See yours at aistudio.google.com/rate-limit.
 - Google may use the photos to improve its products, and people may review them. Don't send private photos.
 - It is not for apps aimed at people under 18, or for users in the EEA, Switzerland or the UK. Those need the paid tier.
+
+## Barcodes
+
+The phone reads the bars itself with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm). It is only downloaded when someone opens the scanner. Browsers need `'wasm-unsafe-eval'` in the security rules of `vercel.json` for that. It only allows this kind of file, not other code.
+
+The number then goes to `food-lookup`, which asks [Open Food Facts](https://world.openfoodfacts.org). They like apps to say who is asking. If you want that, add a Supabase secret `FOOD_LOOKUP_AGENT` with an app name and an email you don't mind sharing, like `Lin/1.0 (name@example.com)`. It works without it too.
+
+Data from Open Food Facts is under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), so Lin names the source next to every scanned food. Scanned products are kept in their own table and never mixed into the Food Bank.
+
+## Your data
+
+In Settings, under Your data, everyone can download everything they logged, or delete their account. `delete_account()` in `supabase/migrations` removes the login, photo, friends, reminders and logs. Foods they added to the Food Bank stay, without a link to them. Their other devices clear themselves the next time Lin opens there.
+
+Changed what Lin saves or where it sends things? Update `src/components/Privacy.tsx` and its date too.
 
 ## How syncing works
 

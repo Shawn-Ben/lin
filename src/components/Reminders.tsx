@@ -15,9 +15,8 @@ const putAlarm = (alarm: Alarm) =>
 
 const WEIGH = '08:00' // the same hour is in the database
 
-export function Reminders({ data, onOpen }: { data: Data; onOpen: (alarm: Alarm | null) => void }) {
-  const alarms = [...data.alarms].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0))
-  const weighs = usesWeight(data) && data.weighAsk
+export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (alarm: Alarm | null) => void; onStreak: () => void }) {
+  const { alarms } = data
   const row = (a: Alarm) => (
     <li key={a.id} className={a.on ? 'alarm' : 'alarm off'}>
       <button type="button" className="alarm-open" onClick={() => onOpen(a)}>
@@ -28,27 +27,43 @@ export function Reminders({ data, onOpen }: { data: Data; onOpen: (alarm: Alarm 
       <Toggle name={`${alarmName(a)}, ${clock(a.time)}`} on={a.on} onChange={(on) => putAlarm({ ...a, on })} />
     </li>
   )
+  const rows = alarms.map((a) => ({ time: a.time, row: row(a) }))
+  // The two that Lin has by itself. People whose doctor should set their goals get neither, and the database checks that too.
+  if (usesWeight(data) && data.weighAsk)
+    rows.push({
+      time: WEIGH,
+      row: (
+        <li key="weigh" className={data.weighRemind ? 'alarm' : 'alarm off'}>
+          <div className="alarm-open">
+            <strong>{clock(WEIGH)}</strong>
+            <b>Weigh-in</b>
+            <small>Every Saturday, unless you already weighed in</small>
+          </div>
+          <Toggle name="Weigh-in" on={data.weighRemind} onChange={(weighRemind) => setData((d) => ({ ...d, weighRemind }))} />
+        </li>
+      ),
+    })
+  if (usesWeight(data))
+    rows.push({
+      time: data.streakTime,
+      row: (
+        <li key="streak" className={data.streakRemind ? 'alarm' : 'alarm off'}>
+          <button type="button" className="alarm-open" onClick={onStreak}>
+            <strong>{clock(data.streakTime)}</strong>
+            <b>Streak warning</b>
+            <small>Only when your streak is about to end</small>
+          </button>
+          <Toggle name="Streak warning" on={data.streakRemind} onChange={(streakRemind) => setData((d) => ({ ...d, streakRemind }))} />
+        </li>
+      ),
+    })
+  rows.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0))
   return (
     <div className="profile">
       <div className="settings">
         <DeviceRow />
       </div>
-      {(weighs || alarms.length > 0) && (
-        <ul className="settings alarms">
-          {alarms.filter((a) => a.time < WEIGH).map(row)}
-          {weighs && (
-            <li className={data.weighRemind ? 'alarm' : 'alarm off'}>
-              <div className="alarm-open">
-                <strong>{clock(WEIGH)}</strong>
-                <b>Weigh-in</b>
-                <small>Every Saturday, unless you already weighed in</small>
-              </div>
-              <Toggle name="Weigh-in" on={data.weighRemind} onChange={(weighRemind) => setData((d) => ({ ...d, weighRemind }))} />
-            </li>
-          )}
-          {alarms.filter((a) => a.time >= WEIGH).map(row)}
-        </ul>
-      )}
+      {rows.length > 0 && <ul className="settings alarms">{rows.map((r) => r.row)}</ul>}
       {alarms.length < MOST_ALARMS ? (
         <button type="button" className="key block" onClick={() => onOpen(null)}>
           <Plus /> Add reminder
@@ -116,6 +131,28 @@ function DeviceRow() {
       disabled={busy || (now !== 'on' && now !== 'off')}
       onChange={change}
     />
+  )
+}
+
+export function StreakForm({ data, onDone }: { data: Data; onDone: () => void }) {
+  const [time, setTime] = useState(data.streakTime)
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    setData((d) => ({ ...d, streakTime: time, streakRemind: true }))
+    onDone()
+  }
+  return (
+    <form className="profile" onSubmit={save} noValidate>
+      <p className="note">You get this one only when yesterday had a goal you reached and today doesn’t have one yet. Reach any goal before this time and it stays quiet.</p>
+      <label className="field">
+        <span>Time</span>
+        <input type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} />
+      </label>
+      <p className="note">Pick a time that still leaves you an hour or two before bed.</p>
+      <button type="submit" className="key block">
+        Save time
+      </button>
+    </form>
   )
 }
 

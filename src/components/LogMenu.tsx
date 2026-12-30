@@ -4,14 +4,14 @@ import { settle } from '../lib/motion.ts'
 import type { PhotoMode } from '../lib/readFood.ts'
 import type { WidgetId } from '../lib/store.ts'
 import { useModal } from '../lib/useModal.ts'
-import { CaloriesIcon, FeelIcon, Plus, ProteinIcon, ScaleIcon, SearchIcon, WaterIcon, WorkoutIcon } from './Icons.tsx'
+import { CaloriesIcon, FeelIcon, Plus, ProteinIcon, ScaleIcon, SearchIcon, ShoeIcon, WaterIcon, WorkoutIcon } from './Icons.tsx'
 import { PhotoTiles } from './PhotoTiles.tsx'
 import './LogMenu.css'
 
-type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onWeigh: (() => void) | null; onFeel: (() => void) | null; about: string | null }
+type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onBarcode: () => void; onCardio: () => void; onWeigh: (() => void) | null; onFeel: (() => void) | null; about: string | null }
 
+const WORKOUT = { id: 'muscles', name: 'Workout', icon: <WorkoutIcon /> } as const
 const ITEMS = [
-  { id: 'muscles', name: 'Workout', icon: <WorkoutIcon /> },
   { id: 'water', name: 'Water', icon: <WaterIcon /> },
   { id: 'calories', name: 'Calories', icon: <CaloriesIcon /> },
   { id: 'protein', name: 'Protein', icon: <ProteinIcon /> },
@@ -25,7 +25,7 @@ export function LogMenu({ open, ...props }: Props & { open: boolean }) {
 const WIDTH = 358
 const EDGE = 16
 
-function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel, about }: Props) {
+function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, onWeigh, onFeel, about }: Props) {
   const host = useRef<HTMLDialogElement>(null)
   const [from, setFrom] = useState(() => anchor.current!.getBoundingClientRect())
   useModal(host)
@@ -36,6 +36,13 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel, about
     return () => removeEventListener('resize', follow)
   }, [anchor])
 
+  const keys: { name: string; icon: ReactNode; onClick: () => void }[] = [
+    { ...WORKOUT, onClick: () => onPick(WORKOUT.id) },
+    { name: 'Cardio', icon: <ShoeIcon />, onClick: onCardio },
+    ...ITEMS.map((i) => ({ ...i, onClick: () => onPick(i.id) })),
+    ...(onWeigh ? [{ name: 'Weigh in', icon: <ScaleIcon />, onClick: onWeigh }] : []),
+    ...(onFeel ? [{ name: 'How I feel', icon: <FeelIcon />, onClick: onFeel }] : []),
+  ]
   const page = document.documentElement.clientWidth
   const width = Math.min(WIDTH, page - EDGE * 2)
   const middle = from.left + from.width / 2
@@ -65,30 +72,18 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel, about
             Adding to <b>{about}</b>
           </p>
         )}
-        <PhotoTiles onPhoto={onPhoto} />
+        <PhotoTiles onPhoto={onPhoto} onBarcode={onBarcode} />
         <div className="log-keys">
           <button type="button" className="key dark wide" onClick={onFood}>
             <SearchIcon />
             Search or type food
           </button>
-          {ITEMS.map((i) => (
-            <button key={i.id} type="button" className="key dark" onClick={() => onPick(i.id)}>
-              {i.icon}
-              {i.name}
+          {keys.map(({ name, icon, onClick }, i) => (
+            <button key={name} type="button" className={keys.length % 2 && i === keys.length - 1 ? 'key dark wide' : 'key dark'} onClick={onClick}>
+              {icon}
+              {name}
             </button>
           ))}
-          {onWeigh && (
-            <button type="button" className={onFeel ? 'key dark' : 'key dark wide'} onClick={onWeigh}>
-              <ScaleIcon />
-              Weigh in
-            </button>
-          )}
-          {onFeel && (
-            <button type="button" className={onWeigh ? 'key dark' : 'key dark wide'} onClick={onFeel}>
-              <FeelIcon />
-              How I feel
-            </button>
-          )}
         </div>
       </motion.div>
       <button type="button" className="add log-close" aria-label="Close" onClick={onClose} style={{ left: from.left, top: from.top, width: from.width, height: from.height }}>

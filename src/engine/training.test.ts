@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import spec from '../../engine_spec.json'
 import { EXERCISES } from './exercises.ts'
-import { DETAILS, nextLoad, WITH_DUMBBELLS, WITHOUT_GEAR } from './training.ts'
+import { FORM } from '../workout/form.ts'
+import { BODYWEIGHT, DETAILS, nextLoad, TIMED, WITH_DUMBBELLS, WITHOUT_GEAR } from './training.ts'
 
 test('the approved example: 60 kg × 8 with 3 left becomes 60 kg × 9', () => {
   expect(nextLoad({ kg: 60, reps: 8, rpe: 7 }, null, false)).toEqual({ kg: 60, reps: 9, why: 'rep' })
@@ -31,6 +32,7 @@ test('bodyweight only adds reps', () => {
 test('details are the same as in the approved list', () => {
   const items = spec.lookups.exercises.items
   expect(items.map((e) => e.id)).toEqual(EXERCISES.map((e) => e.id))
-  for (const e of items) expect(DETAILS[e.id]).toEqual({ compound: e.jointType === 'compound', region: e.region, stretched: e.hardestPosition === 'lengthened', level: e.level })
-  for (const id of [...WITH_DUMBBELLS, ...WITHOUT_GEAR]) expect(DETAILS[id]).toBeDefined()
+  for (const e of items) expect(DETAILS[e.id]).toEqual({ compound: e.jointType === 'compound', stretched: e.hardestPosition === 'lengthened', level: e.level })
+  for (const id of [...WITH_DUMBBELLS, ...WITHOUT_GEAR, ...BODYWEIGHT, ...TIMED]) expect(DETAILS[id]).toBeDefined()
+  expect(Object.keys(FORM)).toEqual(items.map((e) => e.id)) // everyone gets form tips
 })

@@ -1,7 +1,7 @@
 import { addDays, daysInMonth, weekday, weekOf, type DateKey } from './dates.ts'
 import { usesWeight } from './progress.ts'
 import { isDue, nextDue, type Goal, type Repeat } from './repeat.ts'
-import { dayOf, isTicked, type Data } from './store.ts'
+import { dayOf, isTicked, isWorkout, type Data } from './store.ts'
 
 // Turns workouts, the weigh-in and goals into tasks the way Bukas saves them (newTask in its app.js)
 type When = { due: DateKey; repeat: 'daily' | 'days' | 'dates' | 'weekly'; days: number[]; dates: DateKey[]; until: string }
@@ -57,7 +57,7 @@ export const markOf = (task: Wanted) => JSON.stringify({ ...task, due: '' })
 // Days of the past two weeks that count as done
 export function doneDays(data: Data, today: DateKey, id: string): DateKey[] {
   const past = Array.from({ length: 14 }, (_, i) => addDays(today, -i))
-  if (id === WORKOUT) return past.filter((d) => dayOf(data, d).sets.length > 0 && data.schedule?.days.includes(weekday(d)))
+  if (id === WORKOUT) return past.filter((d) => isWorkout(dayOf(data, d)) && data.schedule?.days.includes(weekday(d)))
   if (id === WEIGH) return past.filter((d) => weekday(d) === 5 && [d, addDays(d, 1)].some((x) => dayOf(data, x).weight !== null))
   const goal = data.goals.find((g) => idOf(g) === id)
   if (!goal) return []

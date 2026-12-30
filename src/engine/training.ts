@@ -35,42 +35,50 @@ export function nextLoad(last: Session, before: Session | null, beginner: boolea
 }
 
 // From engine_spec.json, like the names in exercises.ts. training.test.ts fails if they differ.
-export type Detail = { compound: boolean; region: string; stretched: boolean; level: 'beginner' | 'intermediate' }
-const d = (compound: boolean, region: string, stretched: boolean, level: Detail['level'] = 'beginner'): Detail => ({ compound, region, stretched, level })
+export type Detail = { compound: boolean; stretched: boolean; level: 'beginner' | 'intermediate' }
+const d = (compound: boolean, stretched: boolean, level: Detail['level'] = 'beginner'): Detail => ({ compound, stretched, level })
 export const DETAILS: Record<string, Detail> = {
-  barbell_bench_press: d(true, 'middle', true),
-  machine_chest_press: d(true, 'middle', false),
-  incline_dumbbell_press: d(true, 'upper', true),
-  dumbbell_fly: d(false, 'middle', true),
-  push_up: d(true, 'middle', true),
-  lat_pulldown: d(true, 'lats', false),
-  pull_up: d(true, 'lats', false, 'intermediate'),
-  seated_cable_row: d(true, 'middle back', false),
-  barbell_row: d(true, 'middle back', false, 'intermediate'),
-  overhead_press: d(true, 'front', true),
-  dumbbell_lateral_raise: d(false, 'side', false),
-  rear_delt_fly: d(false, 'rear', false),
-  incline_dumbbell_curl: d(false, 'long head', true),
-  preacher_curl: d(false, 'short head', true),
-  overhead_cable_extension: d(false, 'long head', true),
-  cable_pushdown: d(false, 'side head', false),
-  barbell_back_squat: d(true, 'vasti', true, 'intermediate'),
-  leg_press: d(true, 'vasti', true),
-  leg_extension: d(false, 'rectus femoris', false),
-  bulgarian_split_squat: d(true, 'gluteus maximus', true, 'intermediate'),
-  romanian_deadlift: d(true, 'hip side', true),
-  seated_leg_curl: d(false, 'knee side', true),
-  lying_leg_curl: d(false, 'knee side', false),
-  hip_thrust: d(true, 'gluteus maximus', false),
-  standing_calf_raise: d(false, 'gastrocnemius', true),
-  seated_calf_raise: d(false, 'soleus', true),
-  cable_crunch: d(false, 'front abs', false),
-  plank: d(false, 'whole core', false),
+  barbell_bench_press: d(true, true),
+  machine_chest_press: d(true, false),
+  incline_dumbbell_press: d(true, true),
+  dumbbell_fly: d(false, true),
+  push_up: d(true, true),
+  chest_dip: d(true, true, 'intermediate'),
+  lat_pulldown: d(true, false),
+  pull_up: d(true, false, 'intermediate'),
+  seated_cable_row: d(true, false),
+  barbell_row: d(true, false, 'intermediate'),
+  dumbbell_shrug: d(false, false),
+  back_extension: d(false, false),
+  overhead_press: d(true, true),
+  dumbbell_lateral_raise: d(false, false),
+  rear_delt_fly: d(false, false),
+  incline_dumbbell_curl: d(false, true),
+  preacher_curl: d(false, true),
+  hammer_curl: d(false, false),
+  overhead_cable_extension: d(false, true),
+  cable_pushdown: d(false, false),
+  barbell_back_squat: d(true, true, 'intermediate'),
+  leg_press: d(true, true),
+  leg_extension: d(false, false),
+  bulgarian_split_squat: d(true, true, 'intermediate'),
+  romanian_deadlift: d(true, true),
+  seated_leg_curl: d(false, true),
+  lying_leg_curl: d(false, false),
+  hip_thrust: d(true, false),
+  cable_hip_abduction: d(false, false),
+  standing_calf_raise: d(false, true),
+  seated_calf_raise: d(false, true),
+  cable_crunch: d(false, false),
+  plank: d(false, false),
+  side_plank: d(false, false),
 }
 
 // What can be done without a gym. The pull-up still needs a bar.
-export const WITH_DUMBBELLS = ['incline_dumbbell_press', 'dumbbell_fly', 'push_up', 'pull_up', 'overhead_press', 'dumbbell_lateral_raise', 'rear_delt_fly', 'incline_dumbbell_curl', 'bulgarian_split_squat', 'romanian_deadlift', 'hip_thrust', 'standing_calf_raise', 'plank']
-export const WITHOUT_GEAR = ['push_up', 'pull_up', 'bulgarian_split_squat', 'hip_thrust', 'standing_calf_raise', 'plank']
+export const WITH_DUMBBELLS = ['incline_dumbbell_press', 'dumbbell_fly', 'push_up', 'pull_up', 'overhead_press', 'dumbbell_lateral_raise', 'rear_delt_fly', 'dumbbell_shrug', 'incline_dumbbell_curl', 'hammer_curl', 'bulgarian_split_squat', 'romanian_deadlift', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank']
+export const WITHOUT_GEAR = ['push_up', 'pull_up', 'bulgarian_split_squat', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank']
+export const BODYWEIGHT = [...WITHOUT_GEAR, 'chest_dip', 'back_extension'] // the last two need a bar or a bench
+export const TIMED = ['plank', 'side_plank'] // counted in seconds instead of reps
 
 export const WEEKLY_AIM = 10 // hard sets per muscle (section 3.1)
 export const WANTED_AIM = 14 // for a muscle someone wants to build

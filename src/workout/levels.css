@@ -98,6 +98,87 @@
   color: #fff;
   font-weight: 600;
 }
+/* The specific muscles of the one you tapped */
+.parts-fold {
+  overflow: hidden;
+  margin: 0 -20px; /* out to the edges of the card, so the light can start there */
+  padding: 0 20px;
+}
+.parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parts li {
+  border-top: 1px solid rgb(255 255 255 / 0.11);
+}
+.parts button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 0;
+  text-align: left;
+  transition: transform 0.32s var(--spring);
+}
+.parts button:active {
+  transform: scale(0.98);
+  transition-duration: 0.04s;
+}
+/* The chosen one, lit from the left edge of the card like the muscle on the body */
+.parts button::before {
+  content: '';
+  position: absolute;
+  inset: 0 -20px;
+  background: linear-gradient(90deg, rgb(255 122 48 / 0.26), rgb(255 122 48 / 0) 85%);
+  opacity: 0;
+  transition: opacity 0.24s;
+  pointer-events: none;
+}
+.parts button[aria-pressed='true']::before {
+  opacity: 1;
+}
+.parts button > * {
+  position: relative;
+}
+.parts b {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.parts i {
+  display: inline-block; /* moves to the next line in one piece */
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-style: normal;
+}
+.parts small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.parts strong {
+  flex: none;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.parts .on strong {
+  color: var(--ember);
+  font-weight: 600;
+}
+.parts strong span {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.parts-fold .level-note {
+  margin: 0;
+  padding: 10px 0 2px;
+  border-top: 1px solid rgb(255 255 255 / 0.11);
+}
 .level-weigh {
   display: flex;
   flex-wrap: wrap;

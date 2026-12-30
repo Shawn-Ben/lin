@@ -34,6 +34,27 @@ GROUPS = [
     ('calves', ['gastrocnemius', 'Soleus']),
     ('core', ['Rectus abdominis', 'External abdominal oblique', 'Internal abdominal oblique', 'Transversus abdominis', 'Serratus anterior', 'Pyramidalis']),
 ]
+# The single muscles inside each group, in the same order as PARTS in src/engine/exercises.ts.
+# Z-Anatomy calls the upper part of the trapezius "Ascending" and the lower part "Descending".
+SINGLE = [
+    ('chest', ['Clavicular head of pectoralis']), ('chest', ['Sternocostal head of pectoralis']), ('chest', ['Abdominal part of pectoralis']),
+    ('back', ['Latissimus', 'Teres major']),
+    ('back', ['Transverse part of trapezius', 'Descending part of trapezius', 'Rhomboid', 'Infraspinatus', 'Supraspinatus', 'Teres minor', 'Serratus posterior superior']),
+    ('back', ['Ascending part of trapezius']),
+    ('back', ['Iliocostalis', 'Longissimus', 'Spinalis', 'Multifidus', 'Serratus posterior inferior']),
+    ('shoulders', ['Clavicular part of deltoid']), ('shoulders', ['Acromial part of deltoid']), ('shoulders', ['spinal part of deltoid']),
+    ('biceps', ['Long head of biceps brachii']), ('biceps', ['Short head of biceps brachii', 'Coracobrachialis']), ('biceps', ['Brachialis muscle']),
+    ('triceps', ['Long head of triceps']), ('triceps', ['Lateral head of triceps', 'Medial head of triceps']),
+    ('quads', ['Rectus femoris']), ('quads', ['Vastus']),
+    ('hamstrings', []), ('hamstrings', []), # upper and lower half, cut at HALF_THIGH
+    ('glutes', ['Gluteus maximus']), ('glutes', ['Gluteus medius', 'Gluteus minimus']),
+    ('calves', ['gastrocnemius']), ('calves', ['Soleus']),
+    ('core', ['Rectus abdominis', 'Pyramidalis']), ('core', ['abdominal oblique']),
+    ('core', []), # the deep core lies under the others, so no point of the skin belongs to it
+]
+UPPER_HAMSTRINGS, LOWER_BACK = 17, 6
+HALF_THIGH = 0.6 # metres above the floor
+NO_SINGLE = 255 # in a group, but not one of the above, like the sartorius
 OTHERS = ['Adductor', 'Pectineus', 'Gracilis', 'Tensor fasciae', 'Tibialis', 'Fibularis', 'Extensor', 'Flexor', 'extensor', 'flexor', 'Brachioradialis', 'Pronator teres', 'pronator teres',
           'Palmaris longus', 'Anconeus', 'Abductor pollicis longus', 'Sternocleidomastoid', 'Splenius', 'Levator scapulae', 'Scalenus', 'Sternohyoid', 'Omohyoid', 'Semispinalis',
           'Plantaris', 'Popliteus', 'Psoas', 'Iliacus', 'Obturator', 'Quadratus femoris', 'gemellus', 'Piriformis', 'Subscapularis', 'intercostal', 'Digastric', 'digastric', 'Mylohyoid', 'Subclavius', 'Pectoralis minor']
@@ -180,6 +201,15 @@ def step(x, a, b):
     return t * t * (3 - 2 * t)
 
 
+# The tendon sheet of the side muscles covers the abs, so it is cut away in front of them
+SIDE_SHEETS = ('External abdominal oblique', 'Internal abdominal oblique', 'Transversus abdominis')
+def beside(abs_, v, t):
+    rows = np.arange(0.8, 1.35, 0.01)
+    wide = np.array([abs_[np.abs(abs_[:, 2] - a) < 0.012, 0].max(initial=0) for a in rows])
+    mid = v[t].mean(1)
+    return (mid[:, 1] > 0) | (mid[:, 0] > np.interp(mid[:, 2], rows, wide) - 0.004)
+
+
 def make_skin(path):
     data = np.load(path)
     parts, names = [], [] # (kind, what, verts, triangles, pale)
@@ -190,15 +220,11 @@ def make_skin(path):
             if what is not None:
                 names.append(name)
                 parts.append((kind, what, data[key], data[f'{kind}|{name}|t'], data[f'{kind}|{name}|pale']))
-    # The tendon sheet of the side muscles covers the abs, so it is cut away in front of them
     abs_ = np.concatenate([q[2] for q, n in zip(parts, names) if 'Rectus abdominis' in n])
-    rows = np.arange(0.8, 1.35, 0.01)
-    wide = np.array([abs_[np.abs(abs_[:, 2] - a) < 0.012, 0].max(initial=0) for a in rows])
     for i, name in enumerate(names):
-        if any(w in name for w in ('External abdominal oblique', 'Internal abdominal oblique', 'Transversus abdominis')):
+        if any(w in name for w in SIDE_SHEETS):
             kind, what, v, t, pale = parts[i]
-            mid = v[t].mean(1)
-            keep = (mid[:, 1] > 0) | (mid[:, 0] > np.interp(mid[:, 2], rows, wide) - 0.004)
+            keep = beside(abs_, v, t)
             parts[i] = (kind, what, v, t[keep], pale[keep])
     say(len(parts), 'parts')
 
@@ -349,6 +375,41 @@ def thin_out(v, quads, owner, kind):
     return out, t, kind[here], depth[here]
 
 
+def singles(path, v, edges, kind):
+    """Which single muscle each point belongs to"""
+    data = np.load(path)
+    parts = [(key.split('|')[1], data[key], data[key[:-1] + 't']) for key in data.files if key.startswith('muscle|') and key.endswith('|v')]
+    abs_ = np.concatenate([v for name, v, _ in parts if 'Rectus abdominis' in name])
+    parts = [(name, v, t[beside(abs_, v, t)] if any(w in name for w in SIDE_SHEETS) else t) for name, v, t in parts]
+    def closest(meshes, points):
+        """The nearest mesh and how far away it is"""
+        start = np.cumsum([0] + [len(q[1]) for q in meshes])
+        tris = np.concatenate([q[2] + s for q, s in zip(meshes, start)])
+        of = np.concatenate([np.full(len(q[2]), k) for k, q in enumerate(meshes)])
+        tree = BVHTree.FromPolygons(np.concatenate([q[1] for q in meshes]).tolist(), tris.tolist(), all_triangles=True)
+        hits = [tree.find_nearest(p) for p in points.tolist()]
+        return of[[h[2] for h in hits]], np.array([h[3] for h in hits])
+    number = lambda group, name: next((i for i, (g, words) in enumerate(SINGLE) if g == group and any(w in name for w in words)), NO_SINGLE)
+    out = np.full(len(v), NO_SINGLE)
+    for g, group in enumerate(MUSCLES):
+        at = np.flatnonzero(kind == g)
+        if group == 'hamstrings':
+            out[at] = UPPER_HAMSTRINGS + (v[at, 2] < HALF_THIGH)
+            continue
+        meshes = [q for q in parts if sort('muscle', q[0]) == g]
+        what = np.array([number(group, q[0]) for q in meshes])
+        out[at] = what[closest(meshes, v[at])[0]]
+        # Even borders, the same way as between the groups
+        near = edges[(kind[edges] == g).all(1)]
+        soft = [(k, ease((out == k).astype(float), near, 4)[at]) for k in np.unique(out[at])]
+        out[at] = np.array([k for k, _ in soft])[np.argmax([f for _, f in soft], 0)]
+    # The lower back lies under a sheet of tendon and the edge of the lats: two columns beside the spine, narrower towards the top
+    wide = np.interp(v[:, 2], [0.93, 0.97, 1.03, 1.12, 1.24], [0.006, 0.034, 0.05, 0.042, 0.0])
+    out[((kind == PALE) | (kind == MUSCLES.index('back'))) & (v[:, 1] > 0.02) & (v[:, 2] > 0.93) & (v[:, 0] < wide)] = LOWER_BACK
+    say('single muscles', {i: int((out == i).sum()) for i in [*range(len(SINGLE)), NO_SINGLE]})
+    return out
+
+
 # ---- 3. a man and a woman, usual, heavy and thin ----
 SHOULDER, ELBOW, WRIST = (np.array(p) for p in ((0.176, 0.024, 1.394), (0.222, 0.035, 1.1), (0.262, -0.015, 0.86)))
 
@@ -447,12 +508,14 @@ def main(path):
     v[np.abs(v[:, 0]) < 1e-3, 0] = 0
     edges = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
     arm = arm_of(v, edges)
+    single = singles(path, v, edges, kind)
     small = lambda a: np.round(a * 10000).astype('<i2').tobytes()
     for name, points in (('male', v), ('female', woman(v, arm, t))):
         points[v[:, 0] == 0, 0] = 0
         heavy, light = shapes(points, t, kind, arm, edges)
-        # Counts, then points, heavy, thin (tenths of a millimetre), muscle, depth, triangles
-        data = struct.pack('<II', len(v), len(t)) + small(points) + small(heavy) + small(light) + kind.astype('u1').tobytes() + np.round(depth * 255).astype('u1').tobytes() + t.astype('<u2').tobytes()
+        # Counts, then points, heavy, thin (tenths of a millimetre), muscle, depth, triangles, single muscle
+        data = struct.pack('<II', len(v), len(t)) + small(points) + small(heavy) + small(light) + kind.astype('u1').tobytes() + np.round(depth * 255).astype('u1').tobytes() + t.astype('<u2').tobytes() + single.astype('u1').tobytes()
+        data += b'\0' * (len(data) % 2)
         with open(os.path.join(HERE, '..', 'public', f'body-{name}.bin'), 'wb') as file:
             file.write(data)
         in_blender(name, points, t, heavy, light, kind, depth)

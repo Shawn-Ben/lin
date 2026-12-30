@@ -1,6 +1,9 @@
 project_id = "lin"
 
 # Only people who are logged in can use it
+[functions.food-lookup]
+verify_jwt = true
+
 [functions.read-food]
 verify_jwt = true
 

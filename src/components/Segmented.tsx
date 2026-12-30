@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
   }
   return (
     <div className="segmented" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
-      {options.map((o) => (
+      {options.map((o, i) => (
         <button
           key={o.id}
           type="button"
@@ -35,7 +35,7 @@ export function Segmented<T extends string>({
           aria-checked={o.id === value}
           aria-label={o.icon ? o.label : undefined}
           title={o.icon ? o.label : undefined}
-          tabIndex={o.id === value ? 0 : -1}
+          tabIndex={o.id === value || (i === 0 && !options.some((x) => x.id === value)) ? 0 : -1} // with nothing chosen yet, Tab still gets you in
           onClick={() => onChange(o.id)}
         >
           {o.id === value && <motion.span layoutId={pill} className="pill" transition={settle} />}

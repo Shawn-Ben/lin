@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { Segmented } from '../components/Segmented.tsx'
-import { MOST_EXERCISES, WITHOUT_GEAR } from '../engine/training.ts'
+import { BODYWEIGHT, MOST_EXERCISES } from '../engine/training.ts'
 import type { DateKey } from '../lib/dates.ts'
+import { isTimed, ownExercise } from '../lib/exercises.ts'
 import { settle } from '../lib/motion.ts'
 import { setData, type Data, type Gear } from '../lib/store.ts'
 import { suggest, type Pick } from '../lib/suggest.ts'
 import type { WorkoutTask } from './ExerciseSheet.tsx'
-import { amountOf, describeNext, isTimed, list } from './words.ts'
+import { amountOf, describeNext, fullPart, list } from './words.ts'
 
 export function TrainToday({ data, today, onExercise }: { data: Data; today: DateKey; onExercise: (task: WorkoutTask) => void }) {
   const { picks, muscles, done, resting } = useMemo(() => suggest(data, today), [data, today])
@@ -53,7 +54,8 @@ function Row({ pick: { exercise, sets, next, last }, onExercise }: { pick: Pick;
     <button type="button" className="row" onClick={() => onExercise({ exercise: null, pick: exercise.id, sets })}>
       <span>
         <b>{exercise.name}</b>
-        <small>{next && last ? `Try ${describeNext(exercise.id, next)}. Last time ${amountOf(exercise.id, last)}` : isTimed(exercise.id) ? 'New for you. Hold for 20 to 30 seconds' : WITHOUT_GEAR.includes(exercise.id) ? 'New for you. Stop with 2 reps left' : 'New for you, so start light'}</small>
+        <small>{fullPart(exercise.main, exercise.part)}</small>
+        <small>{next && last ? `Try ${describeNext(exercise.id, next)}. Last time ${amountOf(exercise.id, last)}` : isTimed(exercise.id) ? 'New for you. Hold for 20 to 30 seconds' : BODYWEIGHT.includes(exercise.id) || ownExercise(exercise.id)?.gear === 'none' ? 'New for you. Stop with 2 reps left' : 'New for you, so start light'}</small>
       </span>
       <strong>{sets} sets</strong>
     </button>

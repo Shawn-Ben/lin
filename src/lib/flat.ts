@@ -1,15 +1,16 @@
 import { total } from '../engine/food.ts'
 import { fromKey, type DateKey } from './dates.ts'
 import type { Goal } from './repeat.ts'
-import { emptyData, type Alarm, type Data, type Day, type DoneSet, type Feel, type Food, type TargetId, type Treat } from './store.ts'
+import { PARTS, type Muscle } from '../engine/exercises.ts'
+import { cardioMinutes, emptyData, type Alarm, type Cardio, type Data, type Day, type DoneSet, type Feel, type Food, type OwnExercise, type SavedMeal, type TargetId, type Treat } from './store.ts'
 
 // Syncing works on small pieces, so two devices can change different things at the same time without losing either.
 // Each piece has a path like "day/2026-12-31/water". Anything that is still at its starting value is left out.
 export type Flat = Record<string, unknown>
 
-const NUMBERS = ['water', 'steps', 'workout', 'sleep', 'weight'] as const
+const NUMBERS = ['water', 'steps', 'sleep', 'weight'] as const
 const TOTALS = ['kcal', 'protein'] as const
-const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'diabetes', 'eatingAsked', 'schedule'] as const
+const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime'] as const
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const round = (n: number) => Math.round(n * 10) / 10
@@ -27,6 +28,10 @@ function flatDay(key: DateKey, day: Day): Flat {
     if (extra) out[`${at}extra/${t}`] = extra
   }
   for (const f of day.foods) out[`${at}food/${f.id}`] = f
+  // The same for minutes: runs, walks and rides bring their own
+  const minutes = day.workout - cardioMinutes(day)
+  if (minutes) out[`${at}workout`] = minutes
+  for (const c of day.cardio ?? []) out[`${at}cardio/${c.id}`] = c
   for (const c of day.closed) out[`${at}closed/${c}`] = true
   for (const f of day.feels ?? []) out[`${at}feel/${f.id}`] = f
   ;[...new Set(day.sets.map((s) => s.exercise))].forEach((exercise, i) => {
@@ -42,6 +47,8 @@ function flatRest(data: Data): Flat {
   for (const s of SETTINGS) if (!same(data[s], start[s])) out[`set/${s}`] = data[s]
   for (const g of data.goals) out[`goal/${g.id}`] = g
   for (const a of data.alarms) out[`alarm/${a.id}`] = a // the database reads these too, to send them
+  for (const e of data.own) out[`own/${e.id}`] = e
+  for (const m of data.saved) out[`meal/${m.id}`] = m
   for (const [id, periods] of Object.entries(data.done)) for (const p of periods) out[`done/${id}/${p}`] = true
   for (const monday of data.trainWeeks) out[`train/${monday}`] = true
   for (const [day, treat] of Object.entries(data.treats)) out[`treat/${day}`] = treat
@@ -64,6 +71,8 @@ export function changed(before: Data, after: Data): string[] {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+const isOwn = (v: unknown): v is OwnExercise => isObject(v) && typeof v.id === 'string' && typeof v.name === 'string' && Array.isArray(v.helpers) && (PARTS[v.main as Muscle]?.some((p) => p.id === v.part) ?? false)
+
 export function unflatten(flat: Flat): Data {
   const data = emptyData()
   const groups: Record<DateKey, Group[]> = {}
@@ -78,6 +87,8 @@ export function unflatten(flat: Flat): Data {
     else if (kind === 'set' && (SETTINGS as readonly string[]).includes(first)) Object.assign(data, { [first]: value })
     else if (kind === 'goal' && isObject(value)) data.goals.push(value as Goal)
     else if (kind === 'alarm' && isObject(value) && Array.isArray(value.days) && typeof value.time === 'string') data.alarms.push(value as Alarm)
+    else if (kind === 'own' && isOwn(value)) data.own.push(value)
+    else if (kind === 'meal' && isObject(value) && Array.isArray(value.foods)) data.saved.push(value as SavedMeal)
     else if (kind === 'done') (data.done[first] ??= []).push(rest)
     else if (kind === 'train') data.trainWeeks.push(first)
     else if (kind === 'treat' && isObject(value) && typeof value.kcal === 'number') data.treats[first] = value as Treat
@@ -88,6 +99,8 @@ export function unflatten(flat: Flat): Data {
       if ((NUMBERS as readonly string[]).includes(second) && typeof value === 'number') Object.assign(day, { [second]: value })
       else if (second === 'extra' && typeof value === 'number') (extras[first] ??= {})[name as 'kcal'] = value
       else if (second === 'food' && isObject(value) && isObject(value.nutrition)) day.foods.push(value as Food)
+      else if (second === 'workout' && typeof value === 'number') day.workout = value
+      else if (second === 'cardio' && isObject(value) && typeof value.seconds === 'number') (day.cardio ??= []).push(value as Cardio)
       else if (second === 'closed') day.closed.push(name)
       else if (second === 'feel' && isObject(value)) (day.feels ??= []).push(value as Feel)
       else if (second === 'sets' && isObject(value) && Array.isArray(value.sets)) (groups[first] ??= []).push(value as Group)
@@ -98,11 +111,15 @@ export function unflatten(flat: Flat): Data {
   const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1)
   data.goals.sort(byId)
   data.alarms.sort(byId)
+  data.own.sort(byId)
+  data.saved.sort(byId)
   data.trainWeeks.sort()
   for (const periods of Object.values(data.done)) periods.sort()
   for (const [key, day] of Object.entries(data.days)) {
     day.foods.sort(byId)
     day.feels?.sort(byId)
+    day.cardio?.sort(byId)
+    day.workout = Math.max(0, day.workout + cardioMinutes(day))
     day.closed.sort((a, b) => Number(a.startsWith('goal:')) - Number(b.startsWith('goal:')))
     day.sets = (groups[key] ?? []).sort((a, b) => a.i - b.i).flatMap((g) => g.sets)
     const eaten = total(day.foods.map((f) => f.nutrition))

@@ -3,7 +3,9 @@ import { PhotoTiles } from '../components/PhotoTiles.tsx'
 import { EatingCheck } from '../food/EatingCheck.tsx'
 import { FoodList } from '../food/FoodList.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
+import { MealRows, MOST_MEALS } from '../food/SavedMeals.tsx'
 import { MealIdeas } from '../food/MealIdeas.tsx'
+import { SupplementDoor } from '../food/Supplements.tsx'
 import { TreatMeal } from '../food/TreatMeal.tsx'
 import { addDays, type DateKey } from '../lib/dates.ts'
 import { useFoodBank } from '../lib/foodBank.ts'
@@ -26,7 +28,7 @@ export function Diet({ data, today, onLog, onFood }: Props) {
         <Card id="nutrition" size="wide" {...cards} />
       </div>
       <section className="section" aria-label="Read food from a photo">
-        <PhotoTiles onPhoto={(mode, file) => onFood({ kind: 'photo', mode, file })} />
+        <PhotoTiles onPhoto={(mode, file) => onFood({ kind: 'photo', mode, file })} onBarcode={() => onFood({ kind: 'barcode' })} />
       </section>
       <div className="section bank-door">
         <button type="button" className="key dark block bank-open" onClick={() => goTo('food-bank')}>
@@ -38,6 +40,12 @@ export function Diet({ data, today, onLog, onFood }: Props) {
           <ChevronRight />
         </button>
       </div>
+      {data.saved.length > 0 && (
+        <section className="section" aria-labelledby="saved-title">
+          <h2 id="saved-title">Saved meals</h2>
+          <MealRows meals={data.saved} day={today} onOpen={(meal) => onFood({ kind: 'meal', meal })} />
+        </section>
+      )}
       <section className="section" aria-labelledby="eaten-title">
         <div className="section-top">
           <h2 id="eaten-title">Eaten today</h2>
@@ -46,6 +54,11 @@ export function Diet({ data, today, onLog, onFood }: Props) {
           </button>
         </div>
         <FoodList day={day} onOpen={(food) => onFood({ kind: 'edit', food })} />
+        {day.foods.length > 0 && data.saved.length < MOST_MEALS && (
+          <button type="button" className="key dark block" onClick={() => onFood({ kind: 'meal', meal: null })}>
+            Save as a meal
+          </button>
+        )}
         <button type="button" className="link forgot" onClick={() => openDay(addDays(today, -1))}>
           Forgot something yesterday?
         </button>
@@ -53,6 +66,7 @@ export function Diet({ data, today, onLog, onFood }: Props) {
       <EatingCheck data={data} today={today} />
       <MealIdeas data={data} today={today} />
       <TreatMeal data={data} today={today} />
+      <SupplementDoor data={data} today={today} />
       <div className="page-cards">
         <Card id="water" size="wide" {...cards} />
         <Card id="protein" size="wide" {...cards} />

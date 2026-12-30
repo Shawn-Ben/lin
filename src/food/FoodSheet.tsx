@@ -11,12 +11,14 @@ import type { BankFood, FoodDraft } from '../lib/foodBank.ts'
 import { settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
 import { exampleReading, ReadError, readPhoto, type PhotoMode, type PhotoProblem, type Reading } from '../lib/readFood.ts'
-import { setFoods, type Food } from '../lib/store.ts'
+import { setFoods, type Data, type Food, type SavedMeal } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { AddFromBank, BankForm, RemoveFromBank } from './BankForms.tsx'
 import { BankSearch } from './BankSearch.tsx'
+import { Barcode } from './Barcode.tsx'
 import { FoodFields } from './FoodFields.tsx'
 import { addFoods, isEmpty, ready } from './log.ts'
+import { MealForm, MealRows } from './SavedMeals.tsx'
 import { macros, problemOf } from './words.ts'
 import './food.css'
 
@@ -24,22 +26,26 @@ export type FoodTask =
   | { kind: 'new' }
   | { kind: 'edit'; food: Food }
   | { kind: 'photo'; mode: PhotoMode; file: File }
+  | { kind: 'barcode' }
+  | { kind: 'meal'; meal: SavedMeal | null } // change a saved meal, or make one from what was eaten
   | { kind: 'bank'; food: BankFood } // add it to the day
   | { kind: 'bank-save'; food: Partial<FoodDraft>; log: boolean } // add it to the Food Bank, or edit it there
   | { kind: 'bank-remove'; food: BankFood }
 // `day` is where the food goes, and `about` names it when it isn't today
-type Props = { task: FoodTask | null; onTask: (task: FoodTask | null) => void; day: DateKey; about?: string }
+type Props = { task: FoodTask | null; onTask: (task: FoodTask | null) => void; data: Data; day: DateKey; about?: string }
 
 function titleOf(task: FoodTask | null): string {
   if (task?.kind === 'edit') return 'Edit food'
   if (task?.kind === 'photo') return task.mode === 'food' ? 'Food photo' : 'Nutrition label'
+  if (task?.kind === 'barcode') return 'Barcode'
+  if (task?.kind === 'meal') return task.meal ? 'Edit meal' : 'Save as a meal'
   if (task?.kind === 'bank') return task.food.name
   if (task?.kind === 'bank-save') return task.food.id ? 'Edit for everyone' : 'New shared food'
   if (task?.kind === 'bank-remove') return 'Remove this food?'
   return 'Add food'
 }
 
-export function FoodSheet({ task, onTask, day, about }: Props) {
+export function FoodSheet({ task, onTask, data, day, about }: Props) {
   const close = () => onTask(null)
   return (
     <Sheet open={task !== null} title={titleOf(task)} about={about} onClose={close}>
@@ -47,6 +53,10 @@ export function FoodSheet({ task, onTask, day, about }: Props) {
         <Photo key={`${task.mode}${task.file.name}${task.file.lastModified}`} mode={task.mode} file={task.file} day={day} onTask={onTask} />
       ) : task?.kind === 'edit' ? (
         <Edit food={task.food} day={day} onDone={close} />
+      ) : task?.kind === 'barcode' ? (
+        <Scanned day={day} onTask={onTask} />
+      ) : task?.kind === 'meal' ? (
+        <MealForm key={task.meal?.id ?? 'new'} meal={task.meal} data={data} day={day} onDone={close} />
       ) : task?.kind === 'bank' ? (
         <AddFromBank food={task.food} day={day} onDone={close} />
       ) : task?.kind === 'bank-save' ? (
@@ -54,13 +64,13 @@ export function FoodSheet({ task, onTask, day, about }: Props) {
       ) : task?.kind === 'bank-remove' ? (
         <RemoveFromBank food={task.food} onDone={close} />
       ) : (
-        <New day={day} onTask={onTask} />
+        <New data={data} day={day} onTask={onTask} />
       )}
     </Sheet>
   )
 }
 
-function New({ day, onTask }: Pick<Props, 'day' | 'onTask'>) {
+function New({ data, day, onTask }: Pick<Props, 'data' | 'day' | 'onTask'>) {
   const [food, setFood] = useState<Food>(() => ({ id: newId(), name: '', amount: null, unit: 'g', nutrition: NOTHING, source: 'typed' }))
   const [problem, setProblem] = useState('')
   const [searching, setSearching] = useState(false)
@@ -75,7 +85,13 @@ function New({ day, onTask }: Pick<Props, 'day' | 'onTask'>) {
     <>
       {accountsConnected && <BankSearch onTyping={setSearching} onPick={(f) => onTask({ kind: 'bank', food: f })} onNew={(name) => onTask({ kind: 'bank-save', food: { name }, log: true })} />}
       <div hidden={searching}>
-        <PhotoTiles onPhoto={(mode, file) => onTask({ kind: 'photo', mode, file })} />
+        {data.saved.length > 0 && (
+          <div className="new-meals">
+            <h3>Saved meals</h3>
+            <MealRows meals={data.saved} day={day} onOpen={(meal) => onTask({ kind: 'meal', meal })} onAdded={() => onTask(null)} />
+          </div>
+        )}
+        <PhotoTiles onPhoto={(mode, file) => onTask({ kind: 'photo', mode, file })} onBarcode={() => onTask({ kind: 'barcode' })} />
       </div>
       <form className="food-form" onSubmit={submit} noValidate hidden={searching}>
         <h3>Or type it in just for you</h3>
@@ -229,7 +245,25 @@ function Photo({ mode, file, day, onTask }: { mode: PhotoMode; file: File } & Pi
   )
 }
 
-function Review({ mode, reading, example, day, onDone }: { mode: PhotoMode; reading: Reading; example: boolean; day: DateKey; onDone: () => void }) {
+// A barcode, and then the same check as a label photo
+function Scanned({ day, onTask }: Pick<Props, 'day' | 'onTask'>) {
+  const [found, setFound] = useState<{ reading: Reading; about: string } | null>(null)
+  if (!found) return <Barcode onTask={onTask} onFound={(reading, about) => setFound({ reading, about })} />
+  return (
+    <>
+      <Review mode="label" reading={found.reading} example={false} day={day} onDone={() => onTask(null)} about={found.about === 'missing' ? 'Nobody listed how big one serving is, so these numbers are for 100 g or ml. Change the amount to what you eat.' : 'Anyone can edit this data, so compare it with the package before you save.'} />
+      <p className="note">
+        From{' '}
+        <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+          Open Food Facts
+        </a>
+        , a free food database made by volunteers (ODbL).
+      </p>
+    </>
+  )
+}
+
+function Review({ mode, reading, example, day, onDone, about }: { mode: PhotoMode; reading: Reading; example: boolean; day: DateKey; onDone: () => void; about?: string }) {
   const [foods, setAll] = useState(reading.foods)
   const [open, setOpen] = useState<string | null>(foods.length === 1 ? foods[0].id : null)
   const kcal = total(foods.map((f) => checkFood(f.nutrition, f.amount).nutrition)).kcal
@@ -245,7 +279,7 @@ function Review({ mode, reading, example, day, onDone }: { mode: PhotoMode; read
     <>
       <p className="note">
         {example && <strong>This is a made-up example, not your photo. </strong>}
-        {mode === 'food' ? 'These are estimates. The amount is the hardest thing to see in a photo, so fix the grams if you know them.' : 'Check these against the label before you save.'}
+        {about ? about : mode === 'food' ? 'These are estimates. The amount is the hardest thing to see in a photo, so fix the grams if you know them.' : 'Check these against the label before you save.'}
       </p>
       <ul className="review">
         <AnimatePresence initial={false}>

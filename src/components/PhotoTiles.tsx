@@ -1,17 +1,25 @@
 import type { ReactNode } from 'react'
+import { isAdult } from '../lib/progress.ts'
 import type { PhotoMode } from '../lib/readFood.ts'
-import { CameraIcon, LabelIcon } from './Icons.tsx'
+import { useStore } from '../lib/store.ts'
+import { BarcodeIcon, CameraIcon, LabelIcon } from './Icons.tsx'
 import './PhotoTiles.css'
 
 type Pick = (mode: PhotoMode, file: File) => void
 
 // On a phone these open the camera or the photo library, on a laptop the file picker
-export function PhotoTiles({ onPhoto }: { onPhoto: Pick }) {
+export function PhotoTiles({ onPhoto, onBarcode }: { onPhoto: Pick; onBarcode: () => void }) {
+  const adult = isAdult(useStore().data)
   return (
     <div className="photo-tiles">
-      <Tile mode="food" name="Food photo" about="Estimate what’s on the plate" icon={<CameraIcon />} onPhoto={onPhoto} />
-      <Tile mode="label" name="Nutrition label" about="Read it off the package" icon={<LabelIcon />} onPhoto={onPhoto} />
-      <p>Photos are sent to Google to be read, so keep people and private things out of the shot.</p>
+      {adult && <Tile mode="food" name="Food photo" about="Estimate what’s on the plate" icon={<CameraIcon />} onPhoto={onPhoto} />}
+      {adult && <Tile mode="label" name="Nutrition label" about="Read it off the package" icon={<LabelIcon />} onPhoto={onPhoto} />}
+      <button type="button" className="photo-tile wide" onClick={onBarcode}>
+        <BarcodeIcon />
+        <b>Barcode</b>
+        <span>Scan packaged food</span>
+      </button>
+      {adult && <p>Photos are sent to Google to be read, so keep people and private things out of the shot.</p>}
     </div>
   )
 }

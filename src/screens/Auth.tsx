@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useId, useState, type FormEvent } from 'react'
 import { Dots } from '../components/Dots.tsx'
 import { Eye } from '../components/Icons.tsx'
+import { Privacy } from '../components/Privacy.tsx'
 import { Segmented } from '../components/Segmented.tsx'
+import { Sheet } from '../components/Sheet.tsx'
 import { Wave } from '../components/Wave.tsx'
 import { accountsConnected, changePassword, logIn, sendReset, signUp } from '../lib/auth.ts'
 import { call } from '../lib/api.ts'
@@ -36,6 +38,7 @@ export function Auth({ resetting, onReset, onLookAround }: { resetting: boolean;
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [sent, setSent] = useState<string | null>(null)
+  const [privacy, setPrivacy] = useState(false)
   const problemId = useId()
 
   const go = (next: Mode) => {
@@ -193,6 +196,11 @@ export function Auth({ resetting, onReset, onLookAround }: { resetting: boolean;
                   Forgot password?
                 </button>
               )}
+              {mode === 'signup' && (
+                <button type="button" className="link" onClick={() => setPrivacy(true)}>
+                  What Lin saves about you
+                </button>
+              )}
               {mode === 'forgot' && (
                 <button type="button" className="link" onClick={() => go('login')}>
                   Back to log in
@@ -207,6 +215,9 @@ export function Auth({ resetting, onReset, onLookAround }: { resetting: boolean;
           </form>
         )}
       </div>
+      <Sheet open={privacy} title="Privacy" onClose={() => setPrivacy(false)}>
+        <Privacy />
+      </Sheet>
     </main>
   )
 }

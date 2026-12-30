@@ -1,6 +1,6 @@
 import { MUSCLES } from '../engine/exercises.ts'
 import { calm, project } from '../lib/motion.ts'
-import { BodyView, type Model } from './view.ts'
+import { BodyView, NOTHING_CHOSEN, type Choice, type Model } from './view.ts'
 
 // Each number moves like a spring without bounce, so it can change direction halfway without a jump
 type Spring = { at: number; to: number; speed: number }
@@ -13,7 +13,7 @@ function move(s: Spring, dt: number, pull: number): boolean {
 }
 
 const HALF = Math.PI // half a turn
-export type Goal = { shape: number; tall: number; heat: number[]; grow: number[]; focus: number | null; back: boolean }
+export type Goal = { shape: number; tall: number; heat: number[]; grow: number[]; chosen: Choice; back: boolean }
 
 // Moves the 3D body smoothly to wherever it should be, and only draws while something is moving
 export class Mover {
@@ -23,7 +23,9 @@ export class Mover {
   private tall: Spring
   private heat = MUSCLES.map(() => spring(0))
   private grow = MUSCLES.map(() => spring(0))
-  private focus: number | null = null
+  private now = NOTHING_CHOSEN
+  private old = NOTHING_CHOSEN
+  private turn = spring(1) // from the old choice to the new one
   private frame = 0
   private last = 0
   private drawn = NaN
@@ -53,7 +55,11 @@ export class Mover {
     this.tall.to = goal.tall
     this.heat.forEach((s, i) => (s.to = goal.heat[i]))
     this.grow.forEach((s, i) => (s.to = goal.grow[i]))
-    this.focus = goal.focus
+    if (goal.chosen.some((n, i) => n !== this.now[i])) {
+      if (this.turn.at > 0.5) this.old = this.now // halfway there, so that's what it fades from
+      this.now = goal.chosen
+      this.turn = spring(0, 1)
+    }
     // The shortest way round to the front or the back
     const side = goal.back ? HALF : 0
     this.angle.to = side + Math.round((this.angle.to - side) / (2 * HALF)) * 2 * HALF
@@ -69,13 +75,13 @@ export class Mover {
     const dt = Math.min(0.032, (now - this.last) / 1000) // the first frame, and one after a pause, count as 32 ms
     this.last = now
     let busy = false
-    for (const s of [this.angle, this.shape, this.tall, ...this.heat, ...this.grow]) {
+    for (const s of [this.angle, this.shape, this.tall, this.turn, ...this.heat, ...this.grow]) {
       if (s === this.angle && this.drag) continue
       if (calm()) [s.at, s.speed] = [s.to, 0]
-      else if (move(s, dt, s === this.angle ? 9 : 6)) busy = true
+      else if (move(s, dt, s === this.angle ? 9 : s === this.turn ? 16 : 6)) busy = true
     }
     if (this.drawn !== this.shape.at) this.view?.setShape((this.drawn = this.shape.at))
-    this.view?.draw({ angle: this.angle.at, tall: this.tall.at, heat: this.heat.map((s) => s.at), grow: this.grow.map((s) => s.at), focus: this.focus })
+    this.view?.draw({ angle: this.angle.at, tall: this.tall.at, heat: this.heat.map((s) => s.at), grow: this.grow.map((s) => s.at), now: this.now, old: this.old, turn: this.turn.at })
     this.frame = busy ? requestAnimationFrame(this.step) : 0
   }
 
@@ -107,7 +113,7 @@ export class Mover {
     this.run()
     return { back: Math.abs(rest) % 2 === 1 }
   }
-  pick(x: number, y: number): number | null {
+  pick(x: number, y: number): Choice | null {
     const hit = this.view?.pick(x, y) ?? null
     this.run()
     return hit

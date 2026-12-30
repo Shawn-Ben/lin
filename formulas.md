@@ -215,7 +215,7 @@ The paper does not give the age, height or body fat behind the last two rows, so
 - **The three tiers were only a trend (P = 0.074).** Treat them as guidance, not pass or fail.
 - Suggested range: beginners 10–15, trained 10–20 [P: S13]. Above 20, show a recovery warning.
 - Count a set only if RPE ≥ 7: **1 for the main muscle, 0.5 for each helper muscle** [A].
-- Helpers count toward the tracked muscle they belong to: front or rear shoulders → shoulders, middle back → back. Lower back and inner thighs are not tracked, so they add nothing [A].
+- Helpers count toward the tracked muscle they belong to: front or rear shoulders → shoulders, middle back and lower back → back. Inner thighs are not tracked, so they add nothing [A].
 - One set never counts twice for the same muscle. If a muscle is both main and helper, use 1.
 - Example: 10 pulldown sets and 4 curl sets give back **10** and biceps 4 + 10 × 0.5 = **9**.
 - Add at most 2 sets per muscle per week [A].
@@ -838,7 +838,26 @@ iPhone app → Supabase Edge Function "food-lookup" → saved copy → outside s
 | `metCode` | 02052 |
 | `cues` | The six parts in 11.5 |
 
-The starter list has 28 exercises. Their region and position tags come from general anatomy, **not from your papers** [A].
+The starter list has 34 exercises. Their region and position tags come from general anatomy, **not from your papers** [A].
+
+**The specific muscles in each group** (approved on 2026-12-30) are those regions with a name:
+
+| Group | Specific muscles |
+|---|---|
+| Chest | Upper chest, middle chest, lower chest |
+| Back | Lats, middle back, upper traps, lower back |
+| Shoulders | Front delts, side delts, rear delts |
+| Biceps | Long head, short head, brachialis |
+| Triceps | Long head, side head |
+| Quads | Rectus femoris, vastus muscles |
+| Hamstrings | Upper hamstrings, lower hamstrings |
+| Glutes | Gluteus maximus, gluteus medius |
+| Calves | Gastrocnemius, soleus |
+| Core | Front abs, obliques, deep core |
+
+- They only show where a group's sets went. Levels, XP and the 10-set goal stay per group.
+- A set counts **1** for the exercise's own part and **0.5** for a helping part, when the list names one (front, side or rear shoulders, middle or lower back). Other helping sets count for the group only.
+- An exercise is listed under the part it works most. It still works the others.
 
 ### 11.2 Stretched position: a tiebreaker, not a priority
 
@@ -947,6 +966,8 @@ Every exercise card has the same six parts:
 
 Section 3.1 used to count **0 sets** for helper muscles. It now counts **0.5**, approved on 2026-12-29. S27 found that pulldowns grew the biceps as much as curls did in beginners, so 0 probably undercounted arms. The paper does not give a number; the 0.5 is an assumption [A].
 
+Lower back used to count for nothing. Since 2026-12-30 it counts toward back, so a Romanian deadlift now gives back 0.5 a set. Sets logged before that keep what they counted for.
+
 ---
 
 ## 13. How the app uses these rules (30 December 2026)
@@ -959,7 +980,7 @@ Everything here is an assumption [A], added while building. The approved rules a
 - The first set at the heaviest weight of the last workout counts.
 - **Plate step:** 2.5 kg, or 1 kg under 20 kg.
 - **Small change to 3.4:** with light weights one step is more than 5%, so rounding down would keep the weight the same forever. The app takes one step once the extra reps cover it: `2.89% × surplus ≥ step ÷ load`.
-- Bodyweight adds a rep. A plank adds 5 seconds.
+- Bodyweight adds a rep. A plank or side plank adds 5 seconds.
 - "Beginner" = the first workout was logged less than half a year ago.
 - After "It hurt", the app leaves that exercise out for 2 weeks.
 
@@ -993,3 +1014,40 @@ Everything here is an assumption [A], added while building. The approved rules a
 - "Most days for 2 weeks" = 9 of the last 14 days.
 - Close to bedtime the only tip is to sleep. No coffee tip for people under 18, or who ticked a health reason.
 
+### 13.6 Rest timer (3.2)
+
+- After a set is ticked off, Lin counts down 2:00 for exercises that work several joints and 1:30 for the rest. The person can change both, or turn it off.
+- These lengths are common gym habits, **not from your papers**.
+
+### 13.7 Progress for each exercise (3.3)
+
+- The best set of a workout is the heaviest one, and with the same weight the one with the most reps. Without weight it is the most reps, and for planks the longest time.
+- The estimated one-rep max uses the 2.89% per rep from 3.3. It only counts sets at RPE 7 or higher where the person could have done at most 10 reps in total, because the estimate gets worse above that.
+- "New best" needs an earlier workout to beat, so the first one never counts.
+
+### 13.8 Cardio
+
+- Runs and rides count as a workout for the week. Walks only add exercise minutes.
+- No calories are shown, because the maintenance calories in section 2 already include how active someone is. Adding them again would count them twice.
+- Cardio gives no XP, because the levels are about muscles.
+- Speeds above 25 km/h for a run, 10 for a walk and 60 for a ride are asked about, because they are probably typos. A "fastest" needs at least 1 km.
+
+### 13.9 Streak warning
+
+- Sent once, at 20:00 unless the person picks another time. Only when yesterday had a finished goal and today has none yet.
+- Never sent to people who ticked a health reason, or who said a big meal felt out of control (6, 9.2).
+
+### 13.10 Barcodes
+
+- Numbers come from Open Food Facts, which anyone can edit, so the person always checks them before saving. A number that isn't there stays empty and is never guessed.
+- Everyone shares one limit there, so Lin asks at most 12 times a minute. A found product is kept for 30 days, and an unknown one is asked again after a day.
+
+### 13.11 Supplements (9.4)
+
+- The guide asks about medicine and about heart or kidney conditions every time, and doesn't save the answer. A yes, being under 18, or a health reason in the questions leads to "ask your doctor first" instead of a list.
+- The protein gap is the goal minus the average of the last 7 days, using only days with food. It needs 3 of those days, and a gap of 5 g or less counts as none.
+- The caffeine tip is 3 mg per kg, at most 400 mg a day, and not in the last 8 hours before bedtime.
+
+### 13.12 Your own exercises
+
+- Up to 50. The person picks the muscle it trains and the helpers, and it counts exactly like the ones on the list.

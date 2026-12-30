@@ -1,12 +1,15 @@
-import { EXERCISES } from '../engine/exercises.ts'
-import { show } from '../lib/number.ts'
+import { PARTS, type Muscle } from '../engine/exercises.ts'
 import type { Next } from '../engine/training.ts'
+import { isTimed } from '../lib/exercises.ts'
+import { show } from '../lib/number.ts'
 import type { DoneSet } from '../lib/store.ts'
 
-export const exerciseOf = (id: string) => EXERCISES.find((e) => e.id === id)
 export const title = (word: string) => word[0].toUpperCase() + word.slice(1)
 export const list = (words: string[]) => new Intl.ListFormat('en', { style: 'long' }).format(words)
-export const isTimed = (id: string) => id === 'plank' // counted in seconds instead of reps
+
+export const partName = (group: Muscle, part: string) => PARTS[group].find((p) => p.id === part)!.name.toLowerCase()
+// On its own, "long head" doesn't say of what
+export const fullPart = (group: Muscle, part: string) => title(partName(group, part).endsWith(' head') ? `${group} ${partName(group, part)}` : partName(group, part))
 
 // "50 kg × 10, 10, 9", then "45 kg × 8" when the weight changes
 export function describeSets(exercise: string, sets: DoneSet[]): string {

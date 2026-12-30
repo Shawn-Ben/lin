@@ -19,4 +19,4 @@ export const WARNING: Record<FoodProblem, string> = {
   incomplete: 'Some numbers are missing. Fill them in if you know them, or save and they’ll show as not listed.',
 }
 
-export const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank' }
+export const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank', barcode: 'from Open Food Facts' }

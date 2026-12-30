@@ -4,7 +4,7 @@ import { bmi, type Sex } from '../engine/plan.ts'
 import { HARD_SET_MIN_RPE } from '../engine/volume.ts'
 import type { Answers } from './answers.ts'
 import { addDays, fromKey, weekday, weekOf, type DateKey } from './dates.ts'
-import { dayOf, latestWeight, type Data, type DoneSet } from './store.ts'
+import { dayOf, isWorkout, latestWeight, type Data, type DoneSet } from './store.ts'
 
 export type Levels = { overall: Level; of: Record<Muscle, Level>; heat: number[] }
 
@@ -35,7 +35,7 @@ export const isRested = (ago: number | null) => ago === null || ago >= RESTED
 
 // ---- the weekly workout goal ----
 export function trainedDays(data: Data, today: DateKey): DateKey[] {
-  return weekOf(today).filter((d) => dayOf(data, d).sets.length > 0)
+  return weekOf(today).filter((d) => isWorkout(dayOf(data, d)))
 }
 export function weekStreaks(data: Data, today: DateKey): { now: number; best: number } {
   const monday = weekOf(today)[0]
@@ -55,6 +55,8 @@ export function weekStreaks(data: Data, today: DateKey): { now: number; best: nu
 
 // ---- the 3D body ----
 export const answersOf = (data: Data): Answers | null => (typeof data.answers === 'object' ? data.answers : null)
+// Google's AI is for adults only, so photos and typed foods of younger people are never sent there
+export const isAdult = (data: Data) => (answersOf(data)?.age ?? 18) >= 18
 // Someone who is pregnant, or has or had an eating disorder, is never shown a body shaped by weight or asked to weigh in
 export const usesWeight = (data: Data) => !answersOf(data)?.care
 

@@ -1,0 +1,35 @@
+.cardio .section-top p {
+  color: var(--ink-soft);
+}
+.cardio .section-top b {
+  color: #fff;
+  font-weight: 600;
+}
+.cardio .key {
+  margin-top: 14px;
+}
+.cardio .tips {
+  margin-top: 14px;
+}
+.cardio .bests {
+  margin: 0;
+}
+.cardio .bests + .bests {
+  border-top: 1px solid rgb(255 255 255 / 0.11);
+}
+.two-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pace strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.pace small {
+  display: block;
+  color: #ffab7d;
+  font-size: 0.9375rem;
+}

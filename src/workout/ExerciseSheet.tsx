@@ -1,21 +1,28 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useState, type FormEvent } from 'react'
-import { Close, Plus } from '../components/Icons.tsx'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Check, ChevronRight, Close, Plus } from '../components/Icons.tsx'
 import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Sheet } from '../components/Sheet.tsx'
-import { EXERCISES, MUSCLES } from '../engine/exercises.ts'
+import { MUSCLES, PARTS, type Exercise } from '../engine/exercises.ts'
+import { DETAILS } from '../engine/training.ts'
+import type { DateKey } from '../lib/dates.ts'
+import { allExercises, exerciseOf, isTimed, MOST_OWN, ownExercise } from '../lib/exercises.ts'
+import { isNewBest } from '../lib/history.ts'
 import { newId } from '../lib/id.ts'
 import { settle } from '../lib/motion.ts'
-import { describeDay } from '../lib/repeat.ts'
-import type { DateKey } from '../lib/dates.ts'
 import { levelsOf } from '../lib/progress.ts'
+import { describeDay } from '../lib/repeat.ts'
+import { minutes, startRest } from '../lib/restTimer.ts'
 import { dayOf, getState, lastTime, saveSets, setData, type Data, type DoneSet } from '../lib/store.ts'
 import { hurts, nextFor } from '../lib/suggest.ts'
 import { showToast } from '../lib/toast.ts'
 import { FORM, STOP } from './form.ts'
+import { OwnForm } from './OwnForm.tsx'
+import { ExerciseProgress } from './Progress.tsx'
 import { rankUpBetween, type RankUp } from './rankUp.ts'
-import { describeNext, describeSets, exerciseOf, isTimed, title } from './words.ts'
+import { RestBar } from './RestBar.tsx'
+import { amountOf, describeNext, describeSets, list, partName, title } from './words.ts'
 import './workout.css'
 
 const EFFORT = { easy: 5, hard: 8, max: 10 } // RPE. Only 7 and up counts as a hard set (spec section 3.1)
@@ -27,46 +34,71 @@ export type WorkoutTask = { exercise: string | null; pick?: string; sets?: numbe
 // `about` names the day when it isn't today
 type Props = { data: Data; day: DateKey; about?: string; onClose: () => void; onRankUp: (up: RankUp) => void }
 
+// What the sheet shows on top of the sets: making or changing your own exercise, or how one went so far
+type Side = { show: 'own'; id: string | null } | { show: 'progress'; id: string } | null
+
 export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | null }) {
+  const [side, setSide] = useState<Side>(null)
+  const heading = !side ? (task?.exercise ? 'Edit exercise' : 'Add exercise') : side.show === 'progress' ? (exerciseOf(side.id)?.name ?? 'Progress') : side.id ? 'Change exercise' : 'Your own exercise'
+  const close = () => {
+    setSide(null)
+    props.onClose()
+  }
   return (
-    <Sheet open={task !== null} title={task?.exercise ? 'Edit exercise' : 'Add exercise'} about={props.about} onClose={props.onClose}>
-      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} {...props} />
+    <Sheet open={task !== null} title={heading} about={side ? undefined : props.about} onClose={close} onBack={side ? () => setSide(null) : undefined}>
+      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} {...props} onClose={close} side={side} onSide={setSide} />
     </Sheet>
   )
 }
 
-type Row = { id: string; kg: number | null; reps: number | null }
+type Row = { id: string; kg: number | null; reps: number | null; done?: boolean }
 const toRow = ({ kg, reps }: { kg: number | null; reps: number | null }): Row => ({ id: newId(), kg, reps })
 
-function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRankUp }: Props & { start: string | null; pick?: string; sets?: number }) {
+type FormProps = Props & { start: string | null; pick?: string; sets?: number; side: Side; onSide: (side: Side) => void }
+
+function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRankUp, side, onSide }: FormProps) {
   const doneOn = (id: string) => dayOf(data, day).sets.filter((s) => s.exercise === id)
   const rowsFor = (id: string): Row[] => {
     const done = doneOn(id)
-    if (done.length) return done.map(toRow)
+    if (done.length) return done.map((s) => ({ ...toRow(s), done: true }))
     const next = id === picked ? nextFor(data, id, day)?.next : null
     if (id === picked) return Array.from({ length: sets }, () => toRow({ kg: next?.kg ?? null, reps: next?.reps ?? null }))
     const before = lastTime(data, id, day)?.sets[0]
     return [toRow(before ?? { kg: null, reps: null })]
   }
 
-  const [id, setId] = useState(() => start ?? picked ?? (EXERCISES.find((e) => !doneOn(e.id).length) ?? EXERCISES[0]).id)
+  const all = allExercises(data)
+  const [id, setId] = useState(() => start ?? picked ?? (all.find((e) => !doneOn(e.id).length) ?? all[0]).id)
   const [rows, setRows] = useState(() => rowsFor(id))
+  const [before, setBefore] = useState(() => doneOn(id)) // the sets from before this form was opened
   const [touched, setTouched] = useState(false)
+  const [live, setLive] = useState(false) // sets are being ticked off while training, instead of filled in afterwards
   const [effort, setEffort] = useState<Effort>(() => effortOf(doneOn(id)[0]?.rpe ?? EFFORT.hard))
   const [problem, setProblem] = useState<number | null>(null)
   const [hurt, setHurt] = useState(() => data.pain[id] === day)
 
-  const { main, helpers, name } = exerciseOf(id)!
-  const before = doneOn(id)
+  // An exercise this device doesn't know yet still opens, with what its sets say about it
+  const found = exerciseOf(id)
+  const exercise: Exercise = found ?? { id, name: id, main: before[0]?.main ?? 'core', helpers: before[0]?.helpers ?? [], part: PARTS[before[0]?.main ?? 'core'][0].id }
+  const { main, helpers, name, part, helps } = exercise
   const last = lastTime(data, id, day)
   const next = before.length || about ? null : nextFor(data, id, day)?.next // no advice for a workout that is already over
   const sore = !about && hurts(data, id, day) && data.pain[id] < day
   const count = rows.length
+  const left = rows.filter((r) => !r.done)
+  // "lower back and biceps" for a barbell row, "triceps and shoulders (front delts)" for a bench press
+  const helping = [...(helps?.[main] ? [partName(main, helps[main])] : []), ...helpers.map((m) => (helps?.[m] ? `${m} (${partName(m, helps[m])})` : m))]
   const unit = isTimed(id) ? 'Seconds' : 'Reps'
+  const big = DETAILS[id]?.compound ?? helpers.length > 0
+  const pause = big ? data.rest.big : data.rest.small
+
+  const toSets = (list: Row[], how = effort) => list.map(({ kg, reps }): DoneSet => ({ exercise: id, main, helpers, rpe: EFFORT[how], kg: kg || null, reps }))
+  const usable = (list: Row[]) => list.filter((r) => r.done && r.reps)
 
   const pick = (next: string) => {
     const done = doneOn(next)
     setId(next)
+    setBefore(done)
     setProblem(null)
     setHurt(data.pain[next] === day)
     if (done.length) setEffort(effortOf(done[0].rpe))
@@ -74,12 +106,21 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
     if (done.length || !touched) {
       setRows(rowsFor(next))
       setTouched(false)
-    }
+    } else setRows((list) => list.map((r) => ({ ...r, done: false })))
   }
   const change = (row: Row) => {
-    setRows((all) => all.map((r) => (r.id === row.id ? row : r)))
+    setRows((list) => list.map((r) => (r.id === row.id ? row : r)))
     setTouched(true)
     setProblem(null)
+  }
+  // Finished sets are saved right away, so nothing is lost when the phone locks or the app closes between sets
+  const tick = (row: Row, i: number) => {
+    if (!row.done && !row.reps) return setProblem(i)
+    const list = rows.map((r) => (r.id === row.id ? { ...r, done: !r.done } : r))
+    change({ ...row, done: !row.done })
+    setLive(true)
+    saveSets(id, toSets(usable(list)), day)
+    if (!row.done && data.rest.on) startRest(pause)
   }
   const painBefore = data.pain[id]
   const setPain = (day: DateKey | undefined) =>
@@ -89,51 +130,117 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
     })
   // It hurt on a later day than this one: that stays
   const painful = (hurt || painBefore) && !(painBefore > day)
+  // Closing the form without saving keeps what was fixed after a set was ticked
+  const latest = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    latest.current = live
+      ? () => {
+          saveSets(id, toSets(usable(rows)), day)
+          if (hurt && painful) setPain(day)
+        }
+      : null
+  })
+  useEffect(() => () => latest.current?.(), [])
+
   const undo = () => {
     saveSets(id, before, day)
     if (painful) setPain(painBefore)
   }
-  const save = (e: FormEvent) => {
-    e.preventDefault()
-    const missing = rows.findIndex((r) => !r.reps)
-    if (missing >= 0) return setProblem(missing)
-    const was = levelsOf(data)
-    saveSets(id, rows.map(({ kg, reps }): DoneSet => ({ exercise: id, main, helpers, rpe: EFFORT[effort], kg: kg || null, reps })), day)
-    if (painful) setPain(hurt ? day : undefined)
-    const now = levelsOf(getState().data)
-    const xp = now.of[main].xp - was.of[main].xp
-    const gained = now.of[main].level > was.of[main].level ? `. ${title(main)} is now level ${now.of[main].level}` : xp > 0 ? `. ${title(main)} +${xp} XP` : ''
-    showToast(`Saved ${count} ${count === 1 ? 'set' : 'sets'} of ${name.toLowerCase()}${gained}`, undo)
+  const finish = () => {
+    latest.current = null
+    setLive(false)
     onClose()
+  }
+  const save = (list: Row[]) => {
+    const missing = rows.findIndex((r) => list.includes(r) && !r.reps)
+    if (missing >= 0) return setProblem(missing)
+    const today = dayOf(data, day)
+    const old: Data = { ...data, days: { ...data.days, [day]: { ...today, sets: [...today.sets.filter((s) => s.exercise !== id), ...before] } } }
+    const was = levelsOf(old)
+    saveSets(id, toSets(list), day)
+    if (painful) setPain(hurt ? day : undefined)
+    const after = getState().data
+    const now = levelsOf(after)
+    const xp = now.of[main].xp - was.of[main].xp
+    const top = list.reduce((a, b) => ((b.kg ?? 0) - (a.kg ?? 0) || b.reps! - a.reps!) > 0 ? b : a)
+    const best = isNewBest(after, id, day) && !isNewBest(old, id, day) ? `. New best: ${amountOf(id, { kg: top.kg, reps: top.reps! })}` : ''
+    const gained = now.of[main].level > was.of[main].level ? `. ${title(main)} is now level ${now.of[main].level}` : !best && xp > 0 ? `. ${title(main)} +${xp} XP` : ''
+    showToast(`Saved ${list.length} ${list.length === 1 ? 'set' : 'sets'} of ${name.toLowerCase()}${best}${gained}`, undo)
+    finish()
     const up = rankUpBetween(was, now)
     if (up) onRankUp(up)
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    save(live && left.length < count ? rows.filter((r) => r.done) : rows)
   }
   const remove = () => {
     saveSets(id, [], day)
     showToast(`Removed ${name.toLowerCase()}`, undo)
-    onClose()
+    finish()
   }
 
+  if (side?.show === 'progress') return <ExerciseProgress exercise={side.id} data={data} today={getState().today} />
+  if (side?.show === 'own')
+    return (
+      <OwnForm
+        id={side.id}
+        data={data}
+        onDone={(made) => {
+          onSide(null)
+          if (made !== id && start === null) pick(made ?? all.find((e) => e.id !== side.id)!.id)
+        }}
+      />
+    )
+
+  const training = live && left.length > 0 && left.length < count
   return (
-    <form className="sets-form" onSubmit={save} noValidate>
-      <label className="field">
-        <span>Exercise</span>
-        <select value={id} onChange={(e) => pick(e.target.value)} disabled={start !== null}>
-          {MUSCLES.map((m) => (
-            <optgroup key={m} label={m[0].toUpperCase() + m.slice(1)}>
-              {EXERCISES.filter((e) => e.main === m).map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+    <form className="sets-form" onSubmit={submit} noValidate>
+      <div className="exercise-pick">
+        <label className="field">
+          <span>Exercise</span>
+          <select value={id} onChange={(e) => pick(e.target.value)} disabled={start !== null || live}>
+            {MUSCLES.flatMap((m) =>
+              PARTS[m].map((p) => {
+                const fits = all.filter((e) => e.main === m && e.part === p.id)
+                if (exercise.main === m && exercise.part === p.id && !fits.some((e) => e.id === id)) fits.push(exercise) // one that was removed from the list
+                return (
+                  <optgroup key={m + p.id} label={`${title(m)}: ${p.name.toLowerCase()}`}>
+                    {fits.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )
+              }),
+            )}
+          </select>
+        </label>
+        {ownExercise(id) && !ownExercise(id)!.gone ? (
+          <button type="button" className="link" onClick={() => onSide({ show: 'own', id })}>
+            Change this exercise
+          </button>
+        ) : (
+          start === null &&
+          !live &&
+          data.own.length < MOST_OWN && (
+            <button type="button" className="link" onClick={() => onSide({ show: 'own', id: null })}>
+              Not in the list? Add your own
+            </button>
+          )
+        )}
+      </div>
       {last && (
-        <p className="note">
-          Last time, {describeDay(last.day, day)}: <strong>{describeSets(id, last.sets)}</strong>
-        </p>
+        <button type="button" className="last-time" onClick={() => onSide({ show: 'progress', id })}>
+          <span>
+            Last time, {describeDay(last.day, day)}
+            <strong>{describeSets(id, last.sets)}</strong>
+          </span>
+          <span className="last-more">
+            Progress <ChevronRight />
+          </span>
+        </button>
       )}
       {sore ? (
         <p className="note">
@@ -145,19 +252,19 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
             <p>
               Try <strong>{describeNext(id, next)}</strong>.
             </p>
-            {rows.some((r) => r.kg !== next.kg || r.reps !== next.reps) && (
-              <button type="button" className="key dark small" onClick={() => setRows((all) => all.map((r) => ({ ...r, kg: next.kg, reps: next.reps })))}>
+            {left.some((r) => r.kg !== next.kg || r.reps !== next.reps) && (
+              <button type="button" className="key dark small" onClick={() => setRows((list) => list.map((r) => (r.done ? r : { ...r, kg: next.kg, reps: next.reps })))}>
                 Fill in
               </button>
             )}
           </div>
         )
       )}
-      <Tips id={id} />
+      {FORM[id] && <Tips id={id} />}
 
       <div>
-        <div className="set-row set-head" aria-hidden="true">
-          <span>Set</span>
+        <div className={about ? 'set-row set-head' : 'set-row set-head live'} aria-hidden="true">
+          <span>{about ? 'Set' : 'Done'}</span>
           <span>Weight (kg)</span>
           <span>{unit}</span>
         </div>
@@ -165,11 +272,27 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
           <AnimatePresence initial={false}>
             {rows.map((r, i) => (
               <motion.li key={r.id} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={settle}>
-                <div className="set-row">
-                  <b aria-hidden="true">{i + 1}</b>
+                <div className={about ? 'set-row' : 'set-row live'}>
+                  {about ? (
+                    <b aria-hidden="true">{i + 1}</b>
+                  ) : (
+                    <button type="button" className="set-tick" aria-pressed={r.done ?? false} aria-label={`Set ${i + 1} done`} onClick={() => tick(r, i)}>
+                      {r.done ? <Check /> : i + 1}
+                    </button>
+                  )}
                   <NumberField hideLabel label={`Set ${i + 1} weight in kg, empty for bodyweight`} placeholder="Body" value={r.kg} max={500} onChange={(kg) => change({ ...r, kg })} />
                   <NumberField hideLabel whole label={`Set ${i + 1} ${unit.toLowerCase()}`} value={r.reps} max={isTimed(id) ? 3600 : 200} invalid={problem === i} onChange={(reps) => change({ ...r, reps })} />
-                  <button type="button" className="round" aria-label={`Remove set ${i + 1}`} disabled={count === 1} onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))}>
+                  <button
+                    type="button"
+                    className="round"
+                    aria-label={`Remove set ${i + 1}`}
+                    disabled={count === 1}
+                    onClick={() => {
+                      const list = rows.filter((x) => x.id !== r.id)
+                      setRows(list)
+                      if (live && r.done) saveSets(id, toSets(usable(list)), day)
+                    }}
+                  >
                     <Close />
                   </button>
                 </div>
@@ -192,6 +315,16 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
           <Plus /> Add set
         </button>
       </div>
+      {!about && (
+        <div className="rest-place">
+          <RestBar />
+          {!live && (
+            <p className="note">
+              {data.rest.on ? `Training now? Tap the number when a set is done. It’s saved, and a ${minutes(pause)} rest starts.` : 'Training now? Tap the number when a set is done, and it’s saved.'}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="field">
         <span>How hard were they?</span>
@@ -209,7 +342,7 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
       <p className="note">
         {effort === 'easy'
           ? 'Easy sets don’t count toward your weekly total. A hard set leaves you 3 reps or fewer from failure.'
-          : `Counts as ${count} for ${main}${helpers.length ? ` and ${count / 2} for ${helpers.join(' and ')}` : ''}.`}
+          : `Counts as ${count} for ${main} (${partName(main, part)})${helping.length ? `, and ${count / 2} for ${list(helping)}` : ''}.`}
       </p>
       <label className="ask-tick">
         <input type="checkbox" checked={hurt} onChange={(e) => setHurt(e.target.checked)} />
@@ -218,8 +351,13 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
       {hurt && <p className="note">Stop this one for now. Lin leaves it out of its suggestions for 2 weeks. If it hurts sharply or doesn’t go away, see a doctor or physio.</p>}
       <div className="food-actions">
         <button type="submit" className="key block">
-          Save exercise
+          {training ? `Save the ${count - left.length} finished ${count - left.length === 1 ? 'set' : 'sets'}` : 'Save exercise'}
         </button>
+        {training && (
+          <button type="button" className="key dark block" onClick={() => save(rows)}>
+            Save all {count} sets
+          </button>
+        )}
         {before.length > 0 && (
           <button type="button" className="link danger" onClick={remove}>
             Remove from {about ? 'this day' : 'today'}

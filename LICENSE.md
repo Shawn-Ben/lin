@@ -12,7 +12,7 @@ The muscles in `model/lin-body.blend`, `public/body-male.bin` and `public/body-f
 - **Z-Anatomy**, by Gauthier Kervyn and Kousaku Okubo, CC BY-SA 4.0. https://github.com/Z-Anatomy/Models-of-human-anatomy
 - **BodyParts3D**, by the Database Center for Life Science, CC BY 4.0. Z-Anatomy is based on it. https://lifesciencedb.jp/bp3d/
 
-Changes made for Lin (`model/take_parts.py` and `model/make_body.py`): only the muscles near the skin were kept, joined into one smooth body and split into ten groups. The head, hands and feet were made plain. Female, heavier and thinner shapes were added. The people who made the originals did not check or approve this version.
+Changes made for Lin (`model/take_parts.py` and `model/make_body.py`): only the muscles near the skin were kept, joined into one smooth body and sorted into ten groups and 25 single muscles. The head, hands and feet were made plain. Female, heavier and thinner shapes were added. The people who made the originals did not check or approve this version.
 
 ## Other parts
 

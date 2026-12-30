@@ -5,7 +5,7 @@ import { NOTHING } from '../engine/food.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { newId } from '../lib/id.ts'
 import { parseNumber, show } from '../lib/number.ts'
-import { dayOf, logOn, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
+import { cardioMinutes, dayOf, logOn, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { goalOn } from '../lib/treats.ts'
 import { infoOf } from './info.ts'
@@ -64,6 +64,7 @@ function Fix({ id, data, day, onClose }: Pick<Props, 'data' | 'day' | 'onClose'>
   const now = dayOf(data, day)
   if (!(id in TOTAL)) return null
   const key = id as TotalId
+  const least = key === 'workout' ? cardioMinutes(now) : 0 // the runs, walks and rides of that day are already in it
   const save = (value: number | null, said: string) => {
     const before = now[key]
     logOn(day, () => ({ [key]: value }))
@@ -71,7 +72,8 @@ function Fix({ id, data, day, onClose }: Pick<Props, 'data' | 'day' | 'onClose'>
     onClose()
   }
   return (
-    <Amounts fields={[{ name: key, start: now[key] ?? 0, ...TOTAL[key] }]} action="Save" onSubmit={([n]) => save(key === 'weight' || key === 'sleep' ? Math.round(n! * 10) / 10 : Math.round(n!), `${infoOf(id).name} saved`)}>
+    <Amounts fields={[{ name: key, start: now[key] ?? 0, ...TOTAL[key], ...(least ? { min: least } : {}) }]} action="Save" onSubmit={([n]) => save(key === 'weight' || key === 'sleep' ? Math.round(n! * 10) / 10 : Math.round(n!), `${infoOf(id).name} saved`)}>
+      {least > 0 && <p className="note">{least} of these are from your cardio. To change those, tap them under Workout.</p>}
       {key === 'weight' && now.weight !== null && (
         <button type="button" className="link danger" onClick={() => save(null, 'Weigh-in removed')}>
           Remove this weigh-in

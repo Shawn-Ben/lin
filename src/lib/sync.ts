@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { call } from './api.ts'
+import { clearIfGone } from './account.ts'
+import { call, NoConnection } from './api.ts'
 import { changed, firstTimes, flatten, unflatten } from './flat.ts'
 import { getState, recount, replaceData, watchEdits, type Data } from './store.ts'
 
@@ -7,7 +8,7 @@ import { getState, recount, replaceData, watchEdits, type Data } from './store.t
 // so the app never has to wait. When two devices changed the same thing, the newest change wins.
 
 // Raise this when flat.ts learns new things. An older version skips what it doesn't know, so after an update everything is read once more.
-const FORMAT = 3
+const FORMAT = 4
 
 type Meta = {
   format?: number
@@ -118,24 +119,40 @@ export function stopSync() {
   user = null
 }
 
-export const syncNow = (): Promise<void> => (running ??= run().finally(() => (running = null)))
+// Only one try at a time. When someone asks during a try that fails, like when the internet comes back, it tries once more right after.
+let asked = false
+export function syncNow(): Promise<void> {
+  if (running) asked = true
+  else running = keepTrying().finally(() => (running = null))
+  return running
+}
+async function keepTrying() {
+  do asked = false
+  while (!(await run()) && asked)
+}
 
-async function run() {
+// Returns false when it should be tried again
+async function run(): Promise<boolean> {
   const mine = user
-  if (!mine) return
+  if (!mine) return true
   try {
     for (;;) {
       const sending = Object.entries(meta.pending).slice(0, 400)
       const flat = sending.length ? flatten(getState().data) : {}
       const changes = sending.map(([path, at]) => ({ path, value: flat[path] ?? null, at })).filter((c) => new Blob([JSON.stringify(c.value)]).size < LONGEST)
       const answer = await call<Answer>('sync_entries', { changes, since: meta.since ?? 0 })
-      if (user !== mine) return
+      if (user !== mine) return true
+      // The numbers only go up, so a lower one means the logs are gone
+      if (answer.since < (meta.since ?? 0) && (await clearIfGone(mine))) return true
       receive(answer, sending)
       if (!answer.more && !Object.keys(meta.pending).length) break
     }
     publish({ status: 'ok', at: Date.now() })
-  } catch {
-    if (user === mine) publish({ status: 'failed' })
+    return true
+  } catch (e) {
+    if (user !== mine) return true
+    publish({ status: 'failed' })
+    return !(e instanceof NoConnection) && (await clearIfGone(mine)) // without internet there is nobody to ask
   }
 }
 

@@ -7,6 +7,7 @@ export type Model = {
   thin: Float32Array
   muscle: Uint8Array // 0-9 in the order of MUSCLES, 10 = a muscle that isn't trained on its own, 11 = tendon, head, hands and feet
   depth: Uint8Array // 0 on the border of a muscle, 255 well inside it
+  single: Uint8Array // the single muscle, in the order of SINGLES. 255 = none of them
   triangles: Uint16Array
 }
 
@@ -38,7 +39,9 @@ export function readModel(file: ArrayBuffer): Model {
   for (let i = 0; i < t * 3; i += 3) {
     triangles.set([half[i], half[i + 1], half[i + 2], same(half[i]), same(half[i + 2]), same(half[i + 1])], i * 2)
   }
-  return { usual, heavy: whole(8 + n * 6), thin: whole(8 + n * 12), muscle: twice(at), depth: twice(at + n), triangles }
+  const end = at + n * 2 + t * 6
+  const single = file.byteLength >= end + n ? twice(end) : new Uint8Array(n * 2).fill(255) // files from before that only had the groups
+  return { usual, heavy: whole(8 + n * 6), thin: whole(8 + n * 12), muscle: twice(at), depth: twice(at + n), single, triangles }
 }
 
 const cache = new Map<Sex, Promise<Model>>()
@@ -77,12 +80,20 @@ function normalsOf(points: Float32Array, triangles: Uint16Array): Float32Array {
 const VERTEX = `#version 300 es
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
-layout(location=2) in vec2 part; // muscle, depth
+layout(location=2) in vec3 part; // muscle, depth, single muscle
 uniform float angle, aspect, tall;
 uniform float heat[12];
 uniform float grow[12]; // trained muscles stand out a little more, up to 11 mm
-uniform float focus; // the chosen muscle, or -1
-out vec3 n; out vec3 toEye; out float glow; out float edge; out float dim; out float pale; flat out float id;
+uniform vec2 now, old; // the chosen muscle and single muscle, or -1. It fades from the old choice to the new one.
+uniform float turn;
+out vec3 n; out vec3 toEye; out float glow; out float edge; out float dim; out float pale; flat out vec2 id;
+// How bright and how dim this point is for one choice
+vec2 chosen(vec2 pick, float warm, float inside) {
+  if (pick.x < 0.) return vec2(warm, 0.);
+  if (pick.y >= 0. && abs(pick.y - part.z) < .5) return vec2(max(warm, .5 + .32 * inside), 0.);
+  if (abs(pick.x - part.x) > .5) return vec2(warm, 1.);
+  return pick.y < 0. ? vec2(max(warm, .55 * inside), 0.) : vec2(.13 * inside, .25); // the rest of its group steps back
+}
 void main() {
   float c = cos(angle), s = sin(angle);
   mat3 spin = mat3(c, s, 0., -s, c, 0., 0., 0., 1.);
@@ -93,10 +104,11 @@ void main() {
   n = spin * n;
   edge = part.y;
   pale = m == 11 ? 1. : 0.;
-  glow = m < 10 ? heat[m] * inside : 0.;
-  dim = focus < 0. || abs(focus - part.x) < .5 ? 0. : 1.;
-  if (focus >= 0. && dim < .5) glow = max(glow, .55 * inside);
-  id = part.x;
+  float warm = m < 10 ? heat[m] * inside : 0.;
+  vec2 look = mix(chosen(old, warm, inside), chosen(now, warm, inside), turn);
+  glow = look.x;
+  dim = look.y;
+  id = part.xz;
   vec3 eye = vec3(0., -4.2, 1.05);
   toEye = eye - p;
   float far = 1. + p.y / 4.2;
@@ -104,12 +116,12 @@ void main() {
 }`
 const PIXEL = `#version 300 es
 precision highp float;
-in vec3 n; in vec3 toEye; in float glow; in float edge; in float dim; in float pale; flat in float id;
+in vec3 n; in vec3 toEye; in float glow; in float edge; in float dim; in float pale; flat in vec2 id;
 uniform float picking;
 uniform float soft; // 1 = the heaviest body, where the lines fade under the skin
 out vec4 color;
 void main() {
-  if (picking > .5) { color = vec4((id + 1.) / 255., 0., 0., 1.); return; }
+  if (picking > .5) { color = vec4((id.x + 1.) / 255., id.y / 255., 0., 1.); return; }
   vec3 N = normalize(n), V = normalize(toEye);
   float key = max(dot(N, normalize(vec3(-.55, -.75, .65))), 0.);
   float fill = max(dot(N, normalize(vec3(.8, -.45, .1))), 0.);
@@ -127,7 +139,10 @@ void main() {
   color = vec4(pow(lit, vec3(.85)), 1.);
 }`
 
-export type Look = { heat: number[]; grow: number[]; focus: number | null; angle: number; tall: number }
+// A muscle and the single muscle in it, by number. -1 = nothing chosen
+export type Choice = [group: number, single: number]
+export const NOTHING_CHOSEN: Choice = [-1, -1]
+export type Look = { heat: number[]; grow: number[]; now: Choice; old: Choice; turn: number; angle: number; tall: number }
 
 export class BodyView {
   private gl: WebGL2RenderingContext | null = null
@@ -137,7 +152,7 @@ export class BodyView {
   private canvas: HTMLCanvasElement
   private model: Model
   private shape = 0
-  private look: Look = { heat: [], grow: [], focus: null, angle: 0, tall: 1 }
+  private look: Look = { heat: [], grow: [], now: NOTHING_CHOSEN, old: NOTHING_CHOSEN, turn: 1, angle: 0, tall: 1 }
 
   constructor(canvas: HTMLCanvasElement, model: Model) {
     this.canvas = canvas
@@ -165,7 +180,7 @@ export class BodyView {
     }
     gl.linkProgram(program)
     gl.useProgram(program)
-    for (const name of ['angle', 'aspect', 'tall', 'soft', 'picking', 'heat', 'grow', 'focus']) this.at[name] = gl.getUniformLocation(program, name)
+    for (const name of ['angle', 'aspect', 'tall', 'soft', 'picking', 'heat', 'grow', 'now', 'old', 'turn']) this.at[name] = gl.getUniformLocation(program, name)
 
     const buffer = (slot: number, data: Float32Array | null, wide: number) => {
       const b = gl.createBuffer()
@@ -177,10 +192,10 @@ export class BodyView {
     }
     this.points = buffer(0, null, 3)
     this.normals = buffer(1, null, 3)
-    const { muscle, depth, triangles } = this.model
-    const part = new Float32Array(muscle.length * 2)
-    muscle.forEach((m, i) => part.set([m, depth[i] / 255], i * 2))
-    buffer(2, part, 2)
+    const { muscle, depth, single, triangles } = this.model
+    const part = new Float32Array(muscle.length * 3)
+    muscle.forEach((m, i) => part.set([m, depth[i] / 255, single[i]], i * 3))
+    buffer(2, part, 3)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, triangles as Uint16Array<ArrayBuffer>, gl.STATIC_DRAW)
     gl.enable(gl.DEPTH_TEST)
@@ -211,7 +226,7 @@ export class BodyView {
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    const { heat, grow, focus, angle, tall } = this.look
+    const { heat, grow, now, old, turn, angle, tall } = this.look
     const list = (from: number[]) => Float32Array.from({ length: 12 }, (_, i) => from[i] ?? 0)
     gl.uniform1f(at.angle, angle)
     gl.uniform1f(at.aspect, w / h)
@@ -220,20 +235,31 @@ export class BodyView {
     gl.uniform1f(at.picking, picking ? 1 : 0)
     gl.uniform1fv(at.heat, list(heat))
     gl.uniform1fv(at.grow, list(grow))
-    gl.uniform1f(at.focus, focus ?? -1)
+    gl.uniform2fv(at.now, now)
+    gl.uniform2fv(at.old, old)
+    gl.uniform1f(at.turn, turn)
     gl.drawElements(gl.TRIANGLES, this.model.triangles.length, gl.UNSIGNED_SHORT, 0)
   }
 
   // Which muscle is under this spot of the page. null = not on the body, 10 and 11 = on it, but not a muscle that gets trained
-  pick(clientX: number, clientY: number): number | null {
+  pick(clientX: number, clientY: number): Choice | null {
     const { gl, canvas } = this
     if (!gl) return null
     const box = canvas.getBoundingClientRect()
     this.draw({}, true)
-    const pixel = new Uint8Array(4)
-    gl.readPixels(((clientX - box.left) / box.width) * canvas.width, (1 - (clientY - box.top) / box.height) * canvas.height, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    const x = Math.round(((clientX - box.left) / box.width) * canvas.width)
+    const y = Math.round((1 - (clientY - box.top) / box.height) * canvas.height)
+    // On a line between two muscles the colours mix into the number of a third one. So a few pixels vote.
+    const pixels = new Uint8Array(7 * 7 * 4)
+    gl.readPixels(x - 3, y - 3, 7, 7, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
     this.draw()
-    return pixel[3] < 255 || pixel[0] === 0 ? null : pixel[0] - 1
+    const votes = new Map<number, number>()
+    for (let i = 0; i < pixels.length; i += 4) {
+      const hit = pixels[i + 3] < 255 || pixels[i] === 0 ? -1 : (pixels[i] - 1) * 256 + pixels[i + 1]
+      votes.set(hit, (votes.get(hit) ?? 0) + 1)
+    }
+    const [most] = [...votes].reduce((a, b) => (b[1] > a[1] ? b : a))
+    return most < 0 ? null : [most >> 8, most & 255]
   }
 
   close() {

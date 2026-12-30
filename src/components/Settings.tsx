@@ -5,13 +5,17 @@ import { connectBukas, disconnectBukas, syncBukas, useBukas } from '../lib/bukas
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates.ts'
 import { blockedPeople, unblock, type Blocked } from '../lib/friends.ts'
 import { usesWeight } from '../lib/progress.ts'
-import { setData, type Alarm, type Data } from '../lib/store.ts'
+import { minutes } from '../lib/restTimer.ts'
+import { setData, type Alarm, type Data, type Rest } from '../lib/store.ts'
 import { syncNow, useSync } from '../lib/sync.ts'
 import { showToast } from '../lib/toast.ts'
-import { Ban, Bell, ChevronRight, Cloud, Info, ScaleIcon, Tasks } from './Icons.tsx'
-import { AlarmForm, Reminders } from './Reminders.tsx'
+import { Ban, Bell, ChevronRight, Cloud, Info, LockIcon, ScaleIcon, Tasks, TimerIcon } from './Icons.tsx'
+import { Privacy } from './Privacy.tsx'
+import { AlarmForm, Reminders, StreakForm } from './Reminders.tsx'
 import type { SettingsView } from './settingsViews.ts'
+import { Stepper } from './Stepper.tsx'
 import { SwitchRow } from './Switch.tsx'
+import { DeleteAccount, YourData } from './YourData.tsx'
 
 type Props = { view: SettingsView; onView: (view: SettingsView) => void; data: Data }
 
@@ -21,10 +25,15 @@ export function Settings({ view, onView, data }: Props) {
     setAlarm(alarm)
     onView('reminder')
   }
-  if (view === 'reminders') return <Reminders data={data} onOpen={open} />
+  if (view === 'reminders') return <Reminders data={data} onOpen={open} onStreak={() => onView('streak')} />
   if (view === 'reminder') return <AlarmForm alarm={alarm} full={data.alarms.length >= MOST_ALARMS} onDone={() => onView('reminders')} />
+  if (view === 'streak') return <StreakForm data={data} onDone={() => onView('reminders')} />
+  if (view === 'rest') return <RestSettings rest={data.rest} />
   if (view === 'bukas') return <Bukas data={data} />
   if (view === 'blocked') return <BlockedList />
+  if (view === 'data') return <YourData data={data} onView={onView} />
+  if (view === 'privacy') return <Privacy />
+  if (view === 'delete') return <DeleteAccount />
   if (view === 'model') return <Model />
   return <Main onView={onView} data={data} />
 }
@@ -33,29 +42,35 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
   const bukas = useBukas()
   return (
     <div className="profile">
-      {(accountsConnected || usesWeight(data)) && (
-        <div className="settings">
-          {accountsConnected && (
-            <button type="button" className="setting" onClick={() => onView('reminders')}>
-              <Bell />
-              <b>
-                Reminders
-                <small>Choose the time and the days</small>
-              </b>
-              <ChevronRight />
-            </button>
-          )}
-          {usesWeight(data) && (
-            <SwitchRow
-              icon={<ScaleIcon />}
-              name="Ask me every Saturday"
-              about="Shows a weigh-in card. You can still weigh in any day from the + button."
-              on={data.weighAsk}
-              onChange={(weighAsk) => setData((d) => ({ ...d, weighAsk }))}
-            />
-          )}
-        </div>
-      )}
+      <div className="settings">
+        {accountsConnected && (
+          <button type="button" className="setting" onClick={() => onView('reminders')}>
+            <Bell />
+            <b>
+              Reminders
+              <small>Choose the time and the days</small>
+            </b>
+            <ChevronRight />
+          </button>
+        )}
+        <button type="button" className="setting" onClick={() => onView('rest')}>
+          <TimerIcon />
+          <b>
+            Rest timer
+            <small>{data.rest.on ? `${minutes(data.rest.big)} after big lifts, ${minutes(data.rest.small)} after others` : 'Off'}</small>
+          </b>
+          <ChevronRight />
+        </button>
+        {usesWeight(data) && (
+          <SwitchRow
+            icon={<ScaleIcon />}
+            name="Ask me every Saturday"
+            about="Shows a weigh-in card. You can still weigh in any day from the + button."
+            on={data.weighAsk}
+            onChange={(weighAsk) => setData((d) => ({ ...d, weighAsk }))}
+          />
+        )}
+      </div>
       <div className="settings">
         {accountsConnected && <SyncRow />}
         {accountsConnected && (
@@ -75,12 +90,39 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
             <ChevronRight />
           </button>
         )}
+        <button type="button" className="setting" onClick={() => onView('data')}>
+          <LockIcon />
+          <b>
+            Your data
+            <small>Privacy, download, delete your account</small>
+          </b>
+          <ChevronRight />
+        </button>
         <button type="button" className="setting" onClick={() => onView('model')}>
           <Info />
           <b>About the 3D body</b>
           <ChevronRight />
         </button>
       </div>
+    </div>
+  )
+}
+
+const rest = (change: Partial<Rest>) => setData((d) => ({ ...d, rest: { ...d.rest, ...change } }))
+function RestSettings({ rest: { on, big, small } }: { rest: Rest }) {
+  return (
+    <div className="profile">
+      <div className="settings">
+        <SwitchRow icon={<TimerIcon />} name="Rest timer" about="Starts by itself when you tick a finished set." on={on} onChange={(on) => rest({ on })} />
+      </div>
+      {on && (
+        <>
+          <Stepper label="After big lifts" value={big} min={30} max={600} step={15} unit="sec" onChange={(big) => rest({ big })} />
+          <Stepper label="After smaller ones" value={small} min={30} max={600} step={15} unit="sec" onChange={(small) => rest({ small })} />
+          <p className="note">Big lifts use several muscles at once, like squats, presses and rows. They need a longer break than a curl or a calf raise.</p>
+          <p className="note">A website can’t ring while the phone is locked, so Lin keeps the screen on until the break is over.</p>
+        </>
+      )}
     </div>
   )
 }
@@ -280,7 +322,7 @@ function Model() {
       <p>
         Z-Anatomy is based on <Out to="https://lifesciencedb.jp/bp3d/">BodyParts3D</Out> by the Database Center for Life Science, shared under <Out to="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Out>.
       </p>
-      <p>Changes made for Lin: the muscles were joined into one smooth body in ten groups, the head, hands and feet were made plain, and a female, a heavier and a thinner shape were added. The people who made the original didn’t check or approve this version.</p>
+      <p>Changes made for Lin: the muscles were joined into one smooth body, sorted into ten groups and 25 single muscles, the head, hands and feet were made plain, and a female, a heavier and a thinner shape were added. The people who made the original didn’t check or approve this version.</p>
       <p>
         Lin’s own body model and code are shared under the same license on <Out to={CODE}>GitHub</Out>.
       </p>

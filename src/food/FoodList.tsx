@@ -2,17 +2,19 @@ import { AnimatePresence, motion } from 'motion/react'
 import { NUTRIENT, total } from '../engine/food.ts'
 import { settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
-import type { Day, Food } from '../lib/store.ts'
+import { isAdult } from '../lib/progress.ts'
+import { useStore, type Day, type Food } from '../lib/store.ts'
 import { macros, SOURCE } from './words.ts'
 import './food.css'
 
 export function FoodList({ day, past = false, onOpen }: { day: Day; past?: boolean; onOpen: (food: Food) => void }) {
+  const adult = isAdult(useStore().data) // only adults get the photo reader
   const sum = total(day.foods.map((f) => f.nutrition))
   const loose = { kcal: Math.round(day.kcal - (sum.kcal ?? 0)), protein: Math.round((day.protein - (sum.protein ?? 0)) * 10) / 10 }
   const extra = (['fiber', 'sugar', 'sodium'] as const).filter((k) => sum[k] !== null)
   return (
     <>
-      {day.foods.length === 0 && <p className="empty">{past ? 'No food logged on this day.' : 'Nothing logged today. Take a photo of your next meal, or type it in.'}</p>}
+      {day.foods.length === 0 && <p className="empty">{past ? 'No food logged on this day.' : adult ? 'Nothing logged today. Take a photo of your next meal, or type it in.' : 'Nothing logged today. Type in your next meal, or scan its barcode.'}</p>}
       <ul className="rows">
         <AnimatePresence initial={false}>
           {day.foods.map((food) => (
