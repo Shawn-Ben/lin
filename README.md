@@ -122,7 +122,7 @@ When Gemini is overloaded, the reader tries once more, then uses a smaller backu
 npx supabase functions deploy read-food --use-api
 ```
 
-## Ask AI and recipe ideas
+## LinAI and recipe ideas
 
 These use the same `GEMINI_API_KEY`, in their own function:
 
@@ -131,7 +131,7 @@ npx supabase db push
 npx supabase functions deploy ask --use-api
 ```
 
-- It uses other models than the photo reader (`MODEL` and `BACKUP` in `supabase/functions/ask/index.ts`), so a long chat doesn't use up the free photos.
+- It uses other models than the photo reader (`MODEL` and `BACKUP` in `supabase/functions/ask/models.ts`), so a long chat doesn't use up the free photos.
 - Everyone gets 30 questions a day. The number is in `ask_ai()` in `supabase/migrations`.
 - Google only gets the last 12 messages of the chat. Today's numbers go along only when someone turns that switch on. Questions and answers are not saved by Lin.
 - For a recipe, Gemini only picks ingredients and amounts. The calories are always worked out by Lin, with the numbers from the Food Bank.

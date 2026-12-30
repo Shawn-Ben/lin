@@ -101,7 +101,7 @@ export type Data = {
   glass: number // ml, what the + on the water card adds
   pages: Partial<Record<PageId, Arranged>> // how you arranged each page. Missing = the usual way
   looks: Preset[] // saved in the theme maker
-  askNumbers: boolean // whether Ask AI may see today's numbers
+  askNumbers: boolean // whether LinAI may see today's numbers
   rest: Rest
   streakRemind: boolean // a notification in the evening when a streak is about to end
   streakTime: string // "20:00"

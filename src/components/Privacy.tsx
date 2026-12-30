@@ -34,7 +34,7 @@ export function Privacy() {
             <b>Supabase</b> keeps the accounts and logs, and <b>Vercel</b> delivers the app. Like any website, they see your internet address.
           </li>
           <li>
-            <b>Google</b> reads your food photos, checks foods you type in the first questions, and answers when you use Ask AI or ask for recipe ideas. It gets what you type or tick there, and today’s numbers only if you turn that on. It doesn’t get your name. Google may use all of this to improve its products and people there may look at it, so keep faces and private things out. Lin doesn’t keep the photos or the chat. This part is only for people 18 and older. <Out to="https://ai.google.dev/gemini-api/terms">Google’s terms</Out>
+            <b>Google</b> reads your food photos, checks foods you type in the first questions, and answers when you use LinAI or ask for recipe ideas. It gets what you type or tick there, and today’s numbers only if you turn that on. It doesn’t get your name. Google may use all of this to improve its products and people there may look at it, so keep faces and private things out. Lin doesn’t keep the photos or the chat. This part is only for people 18 and older. <Out to="https://ai.google.dev/gemini-api/terms">Google’s terms</Out>
           </li>
           <li>
             <b>Open Food Facts</b> gets the number of a barcode you scan, but not who scanned it.

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ASK_PROBLEM, askAi, problemOf, type AskProblem } from '../lib/askAi.ts'
+import { ASK_PROBLEM, askAi, problemOf, usePoweredBy, type AskProblem } from '../lib/askAi.ts'
 import { goalOn } from '../lib/treats.ts'
 import { dayOf, setData, type Data } from '../lib/store.ts'
 import type { DateKey } from '../lib/dates.ts'
@@ -17,8 +17,9 @@ const IDEAS = ['What can I cook with eggs and leftover rice?', 'How do I start w
 let kept: Turn[] = []
 
 export function AskAi({ open, onClose, ...props }: { open: boolean; data: Data; today: DateKey; onClose: () => void }) {
+  const poweredBy = usePoweredBy()
   return (
-    <Sheet open={open} title="Ask AI" onClose={onClose}>
+    <Sheet open={open} title="Ask LinAI" about={poweredBy} onClose={onClose}>
       <Chat {...props} />
     </Sheet>
   )

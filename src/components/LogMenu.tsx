@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { usePoweredBy } from '../lib/askAi.ts'
 import { settle } from '../lib/motion.ts'
 import type { PhotoMode } from '../lib/readFood.ts'
 import type { WidgetId } from '../lib/store.ts'
@@ -60,6 +61,7 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, o
     setCame(part)
     setPart(to)
   }
+  const poweredBy = usePoweredBy()
   const page = document.documentElement.clientWidth
   const width = Math.min(WIDTH, page - EDGE * 2)
   const middle = from.left + from.width / 2
@@ -102,7 +104,7 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, o
             <div className="log-start">
               <Door part="activity" name={TITLE.activity} about="Workouts, cardio, steps, sleep" icon={<WorkoutIcon />} onClick={() => go('activity')} />
               <Door part="diet" name={TITLE.diet} about="Photo, barcode, search, water" icon={<DietIcon />} onClick={() => go('diet')} />
-              {onAsk && <Door name="Ask AI" about="Anything you want to know" icon={<AskIcon />} onClick={onAsk} />}
+              {onAsk && <Door name="Ask LinAI" about={poweredBy} icon={<AskIcon />} onClick={onAsk} />}
             </div>
           )}
           {part === 'diet' && <PhotoTiles onPhoto={onPhoto} onBarcode={onBarcode} />}

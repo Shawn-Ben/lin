@@ -3,10 +3,8 @@
 // and `store: false` asks Google not to keep the request in its history.
 import { withSupabase } from 'npm:@supabase/server@1'
 import { textOf, toQuestion } from './ask.ts'
+import { BACKUP, MODEL } from './models.ts'
 
-// Not the models that read photos, so a long chat never uses up today's free photos
-const MODEL = 'gemini-3.6-flash'
-const BACKUP = 'gemini-3.1-flash-lite' // used when MODEL is too busy or its free daily limit is used up
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const TOTAL_TIME = 54_000 // the app stops waiting after 60 seconds
 const MODEL_TIME = 25_000
@@ -41,10 +39,12 @@ async function answer(req: Request, { supabase }: { supabase: any }): Promise<Re
       return null // too slow, or Google can't be reached
     }
   }
-  let got = await ask(MODEL, MODEL_TIME)
+  let model = MODEL // the one that really answers, so the app can name it
+  let got = await ask(model, MODEL_TIME)
   if (!got || got.status === 429 || got.status >= 500) {
     console.warn(`${MODEL} can't answer now (${got?.status ?? 'no answer'}), using ${BACKUP}`)
-    got = await ask(BACKUP, TOTAL_TIME)
+    model = BACKUP
+    got = await ask(model, TOTAL_TIME)
     if (!got) return fail('busy', 503)
   }
 
@@ -62,12 +62,12 @@ async function answer(req: Request, { supabase }: { supabase: any }): Promise<Re
     console.error('Gemini gave no usable answer:', result?.status, result?.errors)
     return fail('failed', 502)
   }
-  if (question.kind === 'chat') return Response.json({ text })
+  if (question.kind === 'chat') return Response.json({ text, model })
   try {
     const { shows, recipes } = JSON.parse(text)
     if (shows === 'sexual') return fail('not_allowed', 422)
     if (shows === 'unrelated') return fail('not_food', 422)
-    return Response.json({ recipes })
+    return Response.json({ recipes, model })
   } catch {
     return fail('failed', 502)
   }
