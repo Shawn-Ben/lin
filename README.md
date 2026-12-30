@@ -24,7 +24,7 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | `src/screens` | The login page, the 6 first-time questions, and the pages: Home, Workout, Diet, Food Bank, Friends. `Shell.tsx` holds the bottom bar, the + menu and the sheets. |
 | `src/widgets` | The cards on Home |
 | `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy |
-| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals), exercises and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in |
+| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals), exercises and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
 | `src/body` | Draws the 3D body |
 | `model` | The Blender file of the body, and the two scripts that make it from Z-Anatomy |
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |

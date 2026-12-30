@@ -7,14 +7,17 @@ import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Ticks } from '../components/Ticks.tsx'
 import { MUSCLES } from '../engine/exercises.ts'
+import { AIM_RULES, builds } from '../engine/aims.ts'
 import { bmi, kgAt, LOWEST_BMI, type Activity, type Plan } from '../engine/plan.ts'
-import { AIMS, aimFits, canPlan, checkFoods, deadline, dreamProblem, FOODS, LONGEST_FOOD_TEXT, monthAfter, planFor, rangeOf, type Aim, type Answers, type Range } from '../lib/answers.ts'
+import { AIMS, aimFits, canPlan, checkFoods, deadline, dreamProblem, FOODS, LONGEST_FOOD_TEXT, planFor, rangeOf, type Aim, type Answers, type Range } from '../lib/answers.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { WEEKDAYS, type DateKey } from '../lib/dates.ts'
 import { settle } from '../lib/motion.ts'
+import { numbersOf, takePlan, type Change } from '../lib/newPlan.ts'
 import { show } from '../lib/number.ts'
-import { latestWeight, logToday, setData, setTarget, type Data } from '../lib/store.ts'
+import { latestWeight, logToday, setData, type Data } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { story } from '../workout/planWords.ts'
 import './Questions.css'
 
 const STEPS = ['body', 'bmi', 'days', 'diet', 'dream', 'build', 'aim', 'plan'] as const
@@ -91,24 +94,26 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
   const scale = old && old.activity === draft.activity ? (data.tuned?.scale ?? 1) : 1
   const plan = useMemo(() => (step === 'plan' ? planFor(draft as Answers, today, scale) : null), [step, draft, today, scale])
 
+  // Steps and workouts follow the goal too, unless they were set by hand
+  const numbers = plan && numbersOf(data, draft as Answers, plan)
+
   const next = (e: FormEvent) => {
     e.preventDefault()
     const wrong = missing(step, draft)
     if (wrong) return setProblem(wrong)
     if (step === 'dream' && draft.aim && !aimFits(draft.aim, draft.kg!, draft.dreamKg)) set({ aim: null }) // the goal picked earlier no longer matches
     if (step !== 'plan') return go(1)
-    finish(plan)
+    finish(plan !== null)
   }
-  const finish = (use: Plan | null) => {
+  // `use` = take the calories and protein that Lin worked out
+  const finish = (use: boolean) => {
     const kg = draft.kg!
-    const tuned = use && scale !== 1 ? { day: today, from: use.kcal, to: use.kcal, scale, seen: true } : null
-    setData((d) => ({ ...d, tuned, answers: { ...(draft as Answers), dreamKg: plans ? draft.dreamKg : null, day: today, planned: use !== null } }))
+    const tuned = use && plan && scale !== 1 ? { day: today, from: plan.kcal, to: plan.kcal, scale, seen: true } : null
+    const answers: Answers = { ...(draft as Answers), dreamKg: plans ? draft.dreamKg : null, day: today, planned: use }
+    setData((d) => ({ ...d, tuned, answers }))
     if (kg !== startKg) logToday(() => ({ weight: kg }))
-    if (use) {
-      setTarget('kcal', use.kcal)
-      setTarget('protein', use.protein)
-      showToast(`Daily goals set: ${show(use.kcal, 0)} kcal and ${use.protein} g of protein`)
-    }
+    if (numbers) takePlan({ answers, changes: numbers.map((c) => (c.id === 'kcal' || c.id === 'protein' ? { ...c, own: !use } : c)) })
+    if (use && plan) showToast(`Daily goals set: ${show(plan.kcal, 0)} kcal and ${plan.protein} g of protein`)
     onDone()
   }
   const leave = () => {
@@ -155,7 +160,7 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
             {step === 'dream' && <DreamStep draft={draft} set={set} heading={heading} plans={plans} />}
             {step === 'build' && <BuildStep draft={draft} set={set} heading={heading} />}
             {step === 'aim' && <AimStep draft={draft} set={set} heading={heading} plans={plans} year={year} />}
-            {step === 'plan' && <PlanStep draft={draft} plan={plan} heading={heading} today={today} year={year} />}
+            {step === 'plan' && <PlanStep draft={draft} plan={plan} numbers={numbers} heading={heading} today={today} />}
           </motion.section>
         </AnimatePresence>
         <div className="ask-bottom">
@@ -166,7 +171,7 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
             {step === 'plan' ? (plan ? 'Use these goals' : 'Start using Lin') : optional ? 'Skip this one' : 'Next'}
           </button>
           {step === 'plan' && plan && (
-            <button type="button" className="link" onClick={() => finish(null)}>
+            <button type="button" className="link" onClick={() => finish(false)}>
               Keep {show(data.targets.kcal, 0)} kcal and {data.targets.protein} g instead
             </button>
           )}
@@ -448,14 +453,14 @@ function AimStep({ draft, set, heading, plans, year }: EditProps & { plans: bool
   )
 }
 
-function PlanStep({ draft, plan, heading, today, year }: StepProps & { plan: Plan | null; today: DateKey; year: number }) {
-  if (!plan)
+function PlanStep({ draft, plan, numbers, heading, today }: StepProps & { plan: Plan | null; numbers: Change[] | null; today: DateKey }) {
+  if (!plan || !numbers)
     return (
       <Title heading={heading} note="Your answers are saved. You can change them any time: tap your photo at the top right, then “Your goal and answers”.">
         You’re all set
       </Title>
     )
-  const builds = draft.aim === 'build' || draft.aim === 'gain_build' || draft.aim === 'lose_build'
+  const get = (id: Change['id']) => numbers.flatMap((c) => (c.id === id ? [c.own ? c.from : c.to] : []))[0]
   return (
     <>
       <Title heading={heading}>Your daily goals</Title>
@@ -470,20 +475,13 @@ function PlanStep({ draft, plan, heading, today, year }: StepProps & { plan: Pla
           g of protein
         </p>
       </div>
-      <p>{story(draft, plan, today, year)}</p>
-      {builds && <p>Muscle only grows when you train, so aim for 3 or more lifting sessions a week.</p>}
+      <p>{story(draft as Answers, plan, today)}</p>
+      <p>
+        It also means {show(get('steps'), 0)} steps a day, {get('trainDays')} workouts a week and {AIM_RULES[draft.aim!].cardio} minutes of cardio a week.
+      </p>
+      {builds(draft.aim!) && <p>Muscle only grows when you train, so the workouts matter as much as the food.</p>}
       {plan.flags.includes('PROJECTED_VERY_LEAN') && <p>At your dream weight, your body fat would be very low. You may feel and train better a few kilos above it.</p>}
       <p className="ask-note">You burn about {show(plan.maintenance, 0)} kcal a day. These formulas are for healthy adults and can be off by 5% or more. This is general fitness information, not medical advice.</p>
     </>
   )
-}
-
-function story(draft: Draft, plan: Plan, today: DateKey, year: number): string {
-  const goal = `${show(draft.dreamKg!)} kg`
-  if (plan.weeks === 0) return 'This is about what you burn in a day, so your weight should stay about the same.'
-  if (!plan.flags.some((f) => f !== 'PROJECTED_VERY_LEAN')) return `Eating this much gets you to ${goal} by the end of ${year}.`
-  const losing = draft.dreamKg! < draft.kg!
-  const asked = losing ? (plan.asked < 800 ? 'eating far too little to be safe' : `eating only ${show(plan.asked, 0)} kcal a day, which is ${plan.asked < 1200 ? 'too little' : 'too fast'} to be safe`) : `eating ${show(plan.asked, 0)} kcal a day, and most of the extra would turn into fat`
-  const instead = plan.weeks === null ? `At a safe pace that takes more than two years, so your first stop is ${show(plan.kgInAYear, 0)} kg a year from now.` : `This safer pace gets you there around ${monthAfter(today, plan.weeks)}.`
-  return `Reaching ${goal} by the end of ${year} would mean ${asked}. ${instead}`
 }

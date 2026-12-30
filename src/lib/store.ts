@@ -47,6 +47,8 @@ export type Feel = { id: string; feeling: Feeling; at: string } // at = "15:30"
 export type Gear = 'gym' | 'dumbbells' | 'none'
 export type Treat = { kcal: number; from: DateKey } // a planned big meal. `from` = first of the 7 days that share its calories
 export type Tuned = { day: DateKey; from: number; to: number; scale: number; seen: boolean } // the last time the scale corrected the calorie goal
+export type AutoId = 'kcal' | 'protein' | 'steps' | 'trainDays'
+export type Auto = Partial<Record<AutoId, number>>
 export type Schedule = { days: number[]; time: string } // workout days to put in Bukas. Monday = 0
 
 // An exercise you made yourself. `gone` = removed from the list; it stays saved, so older workouts keep its name.
@@ -81,6 +83,7 @@ export type Data = {
   bedtime: string // "23:00"
   treats: Record<DateKey, Treat>
   tuned: Tuned | null
+  auto: Auto | null // the numbers Lin worked out itself; null = from before this was saved
   diabetes: boolean | null // takes diabetes medicine; null = not asked yet
   eatingAsked: DateKey | null // when the private question about big meals was last answered
   schedule: Schedule | null
@@ -133,6 +136,7 @@ export function emptyData(): Data {
     bedtime: '23:00',
     treats: {},
     tuned: null,
+    auto: null,
     diabetes: null,
     eatingAsked: null,
     schedule: null,
@@ -304,8 +308,10 @@ function withDay(data: Data, key: DateKey, change: Partial<Day>): Data {
   day.closed = [...reached(data, key, day), ...day.closed.filter((c) => c.startsWith('goal:'))]
   const next = { ...data, days: { ...data.days, [key]: day } }
   const week = weekOf(key)
-  if (week.includes(state.today)) return withWeek(next, key)
-  return tickWeek(next, week[0], stillCounts(week[0], trained(data, week), data.trainWeeks.includes(week[0]), trained(next, week), data.trainDays))
+  const [before, now, counted] = [trained(data, week), trained(next, week), data.trainWeeks.includes(week[0])]
+  // This week keeps its tick when a new plan asks for more, until there is less training in it
+  if (week.includes(state.today)) return tickWeek(next, week[0], now >= data.trainDays || (counted && now >= before))
+  return tickWeek(next, week[0], stillCounts(week[0], before, counted, now, data.trainDays))
 }
 
 // A run or a ride is a workout too. A walk only counts for the minutes.
@@ -374,6 +380,21 @@ export function saveSets(exercise: string, sets: DoneSet[], on = state.today) {
 
 export function setTarget(id: TargetId, value: number) {
   setData((data) => withDay({ ...data, targets: { ...data.targets, [id]: value } }, state.today, {}))
+}
+
+// Several goals at once, after a weigh-in. A day or week that was already reached stays reached, even when the new goal is higher.
+const BEFORE = 'goal:before-new-plan'
+export type Reached = { closed: string[]; weeks: DateKey[] }
+export function changePlan(change: (data: Data) => Pick<Data, 'answers' | 'auto' | 'tuned'> & { numbers: Auto }, reached?: Reached) {
+  setData((data) => {
+    const { numbers, ...rest } = change(data)
+    const { trainDays = data.trainDays, ...targets } = numbers
+    const was = reached?.closed ?? dayOf(data, state.today).closed
+    const next = withDay({ ...data, ...rest, trainDays, trainWeeks: reached?.weeks ?? data.trainWeeks, targets: { ...data.targets, ...targets } }, state.today, { closed: was.filter((c) => c !== BEFORE) })
+    const day = next.days[state.today]
+    if (was.length && !day.closed.length) next.days = { ...next.days, [state.today]: { ...day, closed: [BEFORE] } }
+    return next
+  })
 }
 
 export function toggleGoal(goal: Goal, on = state.today) {

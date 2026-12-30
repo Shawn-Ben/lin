@@ -2,6 +2,7 @@ import { scaleFrom } from '../engine/plan.ts'
 import { canPlan, planFor } from './answers.ts'
 import { addDays, fromKey, type DateKey } from './dates.ts'
 import { answersOf, weighIns } from './progress.ts'
+import { autoOf } from './newPlan.ts'
 import { setData, setTarget, type Data, type Tuned } from './store.ts'
 
 // The calorie goal corrects itself from the scale: formulas.md section 5.4.
@@ -23,7 +24,7 @@ export function checkGoal(data: Data, today: DateKey): Check {
   const a = answersOf(data)
   if (!a?.planned || !canPlan(a)) return null
   const scale = data.tuned?.scale ?? 1
-  if (data.targets.kcal !== (data.tuned?.to ?? planFor(a, a.day)?.kcal)) return null
+  if (data.targets.kcal !== data.tuned?.to && data.targets.kcal !== autoOf(data).kcal) return null
 
   // Creatine adds water weight for about two weeks, which isn't food
   const creatine = Object.keys(data.days).filter((d) => data.days[d].foods.some((f) => /creatine/i.test(f.name))).sort()[0]
@@ -57,11 +58,11 @@ export function fixFor(data: Data, today: DateKey): Tuned | null {
 
 export function applyFix(fix: Tuned) {
   // Nothing worth changing: remember what was learned and look again in 4 weeks
-  setData((d) => ({ ...d, tuned: { ...fix, seen: fix.to === fix.from } }))
+  setData((d) => ({ ...d, auto: { ...autoOf(d), kcal: fix.to }, tuned: { ...fix, seen: fix.to === fix.from } }))
   if (fix.to !== fix.from) setTarget('kcal', fix.to)
 }
 export const closeFix = () => setData((d) => ({ ...d, tuned: d.tuned && { ...d.tuned, seen: true } }))
 export function undoFix(fix: Tuned) {
   setTarget('kcal', fix.from)
-  setData((d) => ({ ...d, tuned: d.tuned && { ...d.tuned, to: fix.from, scale: 1, seen: true } }))
+  setData((d) => ({ ...d, auto: { ...autoOf(d), kcal: fix.from }, tuned: d.tuned && { ...d.tuned, to: fix.from, scale: 1, seen: true } }))
 }

@@ -82,4 +82,3 @@ export const TIMED = ['plank', 'side_plank'] // counted in seconds instead of re
 
 export const WEEKLY_AIM = 10 // hard sets per muscle (section 3.1)
 export const WANTED_AIM = 14 // for a muscle someone wants to build
-export const MOST_EXERCISES = 5 // about 45 minutes with 3 sets each (section 11.3)

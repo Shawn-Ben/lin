@@ -1,3 +1,4 @@
+import { gains, loses, type Aim } from '../engine/aims.ts'
 import { scale, tidy, total, type Nutrition } from '../engine/food.ts'
 import type { BankFood, FoodType } from './foodBank.ts'
 
@@ -5,7 +6,7 @@ import type { BankFood, FoodType } from './foodBank.ts'
 export type Part = { food: BankFood; servings: number }
 export type Idea = { name: string; parts: Part[]; nutrition: Nutrition }
 export type Slot = 'breakfast' | 'main' | 'snack'
-export type Wish = { slot: Slot; kcal: number; protein: number; likes: string[]; turn: number }
+export type Wish = { slot: Slot; kcal: number; protein: number; likes: string[]; turn: number; aim?: Aim }
 
 type Role = { types: FoodType[]; servings: number[] }
 const PLATE: Record<Slot, Role[]> = {
@@ -45,6 +46,12 @@ const LIKES: Record<string, (f: BankFood) => boolean> = {
 const likes = (like: string, f: BankFood) => (LIKES[like] ? LIKES[like](f) : like.length > 2 && f.name.toLowerCase().includes(like.toLowerCase()))
 const ANIMAL_OR_BEAN = ['Pork', 'Chicken', 'Beef', 'Seafood', 'Eggs', 'Dairy', 'Beans']
 
+// Eating less is easier with a full plate: the bigger serving of vegetables, and not most of the calories from fat (formulas.md section 13.13)
+const filling = (sum: Nutrition, greens: number, servings: number[]) => 0.12 * (Math.max(...servings) - greens) + 0.5 * Math.max(0, (9 * (sum.fat ?? 0)) / sum.kcal! - 0.35)
+
+// Eating more is easier with less on the plate: fewer grams (or ml) for the same calories
+const heavy = (parts: Part[], sum: Nutrition) => (0.15 * parts.reduce((n, p) => n + p.food.amount! * p.servings, 0)) / sum.kcal!
+
 const short = (f: BankFood) => f.name.split(',')[0]
 const listed = (names: string[]) => names.map((n, i) => (i ? n[0].toLowerCase() + n.slice(1) : n)).join(', ').replace(/, ([^,]*)$/, ' and $1')
 
@@ -72,7 +79,9 @@ export function mealIdeas(foods: BankFood[], wish: Wish): Idea[] {
     const theirs = all.filter((f) => wish.likes.some((l) => likes(l, f)))
     return theirs.length > 1 ? theirs : all
   }
-  const [mains, ...sides] = PLATE[wish.slot].map((role, i) => ({ ...role, foods: pick(role, i === 0) }))
+  const light = wish.aim !== undefined && loses(wish.aim)
+  const more = wish.aim !== undefined && gains(wish.aim)
+  const [mains, ...sides] = PLATE[wish.slot].map((role, i) => ({ ...role, servings: more && i === 1 ? [...role.servings, 2.5] : role.servings, foods: pick(role, i === 0) }))
   if (!mains.foods.length || sides.some((s) => !s.foods.length)) return []
 
   const found = mains.foods.map((main, i) => {
@@ -84,7 +93,7 @@ export function mealIdeas(foods: BankFood[], wish: Wish): Idea[] {
           const parts = [{ food: main, servings: m }, { food: a, servings: x }, ...(b ? [{ food: b, servings: y }] : [])]
           const sum = total(parts.map((p) => scale(p.food, p.servings)))
           const over = sum.kcal! / wish.kcal - 1
-          const off = (over > 0 ? 1.6 * over : -over) + 0.8 * Math.max(0, 1 - sum.protein! / wish.protein) + 0.4 * Math.max(0, sum.protein! / wish.protein - 1.4) + 0.05 * (m + x)
+          const off = (over > 0 ? 1.6 * over : -over) + 0.8 * Math.max(0, 1 - sum.protein! / wish.protein) + 0.4 * Math.max(0, sum.protein! / wish.protein - 1.4) + 0.05 * (m + x) + (light ? filling(sum, y, sides.length > 1 ? sides[1].servings : [0]) : 0) + (more ? heavy(parts, sum) : 0)
           if (!best || off < best.off) best = { parts, nutrition: tidy(sum), off }
         }
     return { name: listed(best!.parts.map((p) => short(p.food))), ...best! }

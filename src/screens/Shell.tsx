@@ -201,13 +201,26 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
           setWidget(null)
           setFood({ kind: 'new' })
         }}
+        onWeighed={() => {
+          setWidget(null)
+          setWeigh('aim')
+        }}
       />
       <FoodSheet task={food} onTask={setFood} data={data} day={day} about={about} />
       <ExerciseSheet task={workout} data={data} day={day} about={about} onClose={() => setWorkout(null)} onRankUp={setRankUp} />
       <CardioSheet task={cardio} data={data} day={day} about={about} onClose={() => setCardio(null)} />
       <ProgressSheet exercise={progress} data={data} today={today} onClose={() => setProgress(null)} />
       <RankSheet open={ranks} data={data} onClose={() => setRanks(false)} />
-      <WeighInSheet task={weigh} onTask={setWeigh} data={data} today={today} />
+      <WeighInSheet
+        task={weigh}
+        onTask={setWeigh}
+        onAnswers={() => {
+          setWeigh(null)
+          setAgain(true)
+        }}
+        data={data}
+        today={today}
+      />
       <FeelSheet task={feel} onTask={setFeel} data={data} today={today} />
       <RankUpCard up={rankUp} data={data} onClose={() => setRankUp(null)} />
       <ProfileSheet

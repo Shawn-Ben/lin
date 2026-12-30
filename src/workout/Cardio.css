@@ -33,3 +33,8 @@
   color: #ffab7d;
   font-size: 0.9375rem;
 }
+.cardio-goal {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0 4px;
+}

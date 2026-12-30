@@ -3,11 +3,14 @@ import { BodyFigure } from '../body/BodyFigure.tsx'
 import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Sheet } from '../components/Sheet.tsx'
+import { loses } from '../engine/aims.ts'
 import type { DateKey } from '../lib/dates.ts'
+import { asksGoal } from '../lib/newPlan.ts'
 import { show } from '../lib/number.ts'
 import { answersOf, comparisons, figureOf, levelsOf, nextSaturday, usesWeight, weighInDue, type WeighIn } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { dayOf, latestWeight, logToday, setData, type Data } from '../lib/store.ts'
+import { AimForm, PlanChanged, type Changed } from './GoalCheck.tsx'
 import './levels.css'
 
 // Shown on Home and Workout from Saturday until it's done, skipped, or Monday
@@ -30,15 +33,30 @@ export function WeighInCard({ data, today, onWeigh }: { data: Data; today: DateK
   )
 }
 
-export type WeighTask = 'log' | 'compare'
+export type WeighTask = 'log' | 'aim' | 'plan' | 'compare'
+const TITLES: Record<WeighTask, string> = { log: 'Weigh in', aim: 'Do you want to…', plan: 'Your plan', compare: 'Before and now' }
 type Props = { data: Data; today: DateKey }
 
-export function WeighInSheet({ task, onTask, ...props }: Props & { task: WeighTask | null; onTask: (task: WeighTask | null) => void }) {
+// Weigh in, then what you want now, then what that changes
+export function WeighInSheet({ task, onTask, onAnswers, ...props }: Props & { task: WeighTask | null; onTask: (task: WeighTask | null) => void; onAnswers: () => void }) {
   const [shown, setShown] = useState<WeighTask>('log') // keeps its content while it slides away
+  const [changed, setChanged] = useState<Changed | null>(null)
   if (task && task !== shown) setShown(task)
   return (
-    <Sheet open={task !== null} title={shown === 'log' ? 'Weigh in' : 'Before and now'} onClose={() => onTask(null)}>
-      {shown === 'log' ? <LogForm {...props} onDone={() => onTask('compare')} /> : <Compare {...props} onDone={() => onTask(null)} />}
+    <Sheet open={task !== null} title={TITLES[shown]} onClose={() => onTask(null)}>
+      {shown === 'log' && <LogForm {...props} onDone={() => onTask(asksGoal(props.data) ? 'aim' : 'compare')} />}
+      {shown === 'aim' && (
+        <AimForm
+          {...props}
+          onSkip={() => onTask('compare')}
+          onDone={(c) => {
+            setChanged(c)
+            onTask('plan')
+          }}
+        />
+      )}
+      {shown === 'plan' && changed && <PlanChanged changed={changed} today={props.today} onChange={setChanged} onAgain={() => onTask('aim')} onCompare={() => onTask('compare')} onDone={() => onTask(null)} />}
+      {shown === 'compare' && <Compare {...props} onDone={() => onTask(null)} onAnswers={onAnswers} />}
     </Sheet>
   )
 }
@@ -78,11 +96,16 @@ function LogForm({ data, today, onDone }: Props & { onDone: () => void }) {
 }
 
 type Since = 'first' | 'last'
-function Compare({ data, today, onDone }: Props & { onDone: () => void }) {
+function Compare({ data, today, onDone, onAnswers }: Props & { onDone: () => void; onAnswers: () => void }) {
   const found = useMemo(() => (usesWeight(data) ? comparisons(data, today) : null), [data, today])
   const [since, setSince] = useState<Since>('first')
   const [back, setBack] = useState(false)
   const both = found?.first && found.last && found.first.day !== found.last.day
+  const invite = asksGoal(data) === null && (
+    <button type="button" className="link" onClick={onAnswers}>
+      Answer 6 questions, and your food and training follow your weight
+    </button>
+  )
   const before = (both ? found[since] : (found?.first ?? found?.last)) ?? null
 
   if (!found || !before)
@@ -96,6 +119,7 @@ function Compare({ data, today, onDone }: Props & { onDone: () => void }) {
         <button type="button" className="key block" onClick={onDone}>
           Done
         </button>
+        {invite}
       </>
     )
   const change = Math.round((found.now.kg - before.kg) * 10) / 10
@@ -133,6 +157,7 @@ function Compare({ data, today, onDone }: Props & { onDone: () => void }) {
       <button type="button" className="key block" onClick={onDone}>
         Done
       </button>
+      {invite}
     </>
   )
 }
@@ -157,6 +182,6 @@ function Dream({ data, now }: { data: Data; now: number }) {
   const a = answersOf(data)
   if (!a?.dreamKg || a.aim === 'keep') return null
   const left = Math.round(Math.abs(a.dreamKg - now) * 10) / 10
-  const there = left < 0.3 || (a.dreamKg < a.kg ? now < a.dreamKg : now > a.dreamKg)
+  const there = left < 0.3 || (a.aim === 'build' ? false : loses(a.aim) ? now < a.dreamKg : now > a.dreamKg)
   return <p className="note">{there ? `You’ve reached your dream weight of ${show(a.dreamKg)} kg.` : `${show(left)} kg to go to your dream weight of ${show(a.dreamKg)} kg.`}</p>
 }

@@ -1,14 +1,15 @@
 import { MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
-import { DETAILS, MOST_EXERCISES, nextLoad, WANTED_AIM, WEEKLY_AIM, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
+import { DETAILS, nextLoad, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
 import { HARD_SET_MIN_RPE, HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
 import { addDays, weekOf, type DateKey } from './dates.ts'
 import { allExercises, isTimed } from './exercises.ts'
+import { trainingOf } from './newPlan.ts'
 import { answersOf, isRested, restOf } from './progress.ts'
 import { dayOf, exercisesOf, setsThisWeek, type Data, type DoneSet } from './store.ts'
 
-// What to train today: formulas.md section 11.3. Rested muscles only, the ones with the fewest sets this week first.
+// What to train today: formulas.md sections 11.3 and 13.13. Rested muscles only, the ones with the fewest sets this week first.
 export type Pick = { exercise: Exercise; sets: number; next: Next | null; last: Session | null }
-export type Suggested = { picks: Pick[]; muscles: Muscle[]; done: number; resting: boolean } // resting = every muscle still needs a break
+export type Suggested = { picks: Pick[]; muscles: Muscle[]; done: number; most: number; resting: boolean } // resting = every muscle still needs a break
 
 const SETS = 3
 const KEEP = 42 // days. Six weeks with the same exercise makes progress easy to see.
@@ -44,6 +45,7 @@ export function nextFor(data: Data, exercise: string, today: DateKey): { next: N
 
 export function suggest(data: Data, today: DateKey): Suggested {
   const wanted = answersOf(data)?.muscles ?? []
+  const goal = trainingOf(data)
   const before = Object.fromEntries(Object.entries(data.days).filter(([d]) => d < today))
   const rest = restOf({ ...data, days: before }, today)
   const doneToday = exercisesOf(dayOf(data, today)).map((e) => e.exercise)
@@ -67,7 +69,7 @@ export function suggest(data: Data, today: DateKey): Suggested {
   const picked: Exercise[] = []
   const free = MUSCLES.filter((m) => isRested(rest[m]))
   const needOf = (m: Muscle) => {
-    const aim = wanted.includes(m) ? WANTED_AIM : WEEKLY_AIM
+    const aim = wanted.includes(m) ? goal.wanted : goal.sets
     return (aim - sets[m]) / aim + (wanted.includes(m) ? 0.3 : SECOND.includes(m) ? -0.2 : 0) - (sets[m] >= aim ? 9 : 0)
   }
   const worth = (e: Exercise) => {
@@ -75,7 +77,7 @@ export function suggest(data: Data, today: DateKey): Suggested {
     const covered = [...thisWeek, ...picked.map((p) => p.id)].some((id) => all.some((x) => x.id === id && x.main === e.main && x.part === e.part))
     return (recent.has(e.id) ? 3 : 0) + (covered ? 0 : 2) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0)
   }
-  while (picked.length < MOST_EXERCISES - doneToday.length) {
+  while (picked.length < goal.exercises - doneToday.length) {
     const options = free
       .filter((m) => needOf(m) > -0.2 && picked.filter((p) => p.main === m).length < 2)
       .sort((a, b) => needOf(b) - needOf(a))
@@ -88,13 +90,16 @@ export function suggest(data: Data, today: DateKey): Suggested {
   }
   // Big lifts first, while you are fresh
   picked.sort((a, b) => Number(detailOf(b).compound) - Number(detailOf(a).compound))
+  // Big lifts that were already done today used up some of the 4th sets
+  const extra = goal.extra - doneToday.filter((id) => dayOf(data, today).sets.filter((s) => s.exercise === id).length > SETS).length
   return {
-    picks: picked.map((exercise) => {
+    picks: picked.map((exercise, i) => {
       const known = nextFor(data, exercise.id, today)
-      return { exercise, sets: SETS, next: known?.next ?? null, last: known?.last ?? null }
+      return { exercise, sets: SETS + (i < extra && detailOf(exercise).compound && !isTimed(exercise.id) ? 1 : 0), next: known?.next ?? null, last: known?.last ?? null }
     }),
     muscles: [...new Set(picked.map((e) => e.main))],
     done: doneToday.length,
+    most: goal.exercises,
     resting: free.length === 0,
   }
 }

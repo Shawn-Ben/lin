@@ -92,12 +92,17 @@ export function profileOf(b: Body): Profile {
   return fat <= lean ? 'lean' : b.age >= 60 ? 'older' : fat >= high ? 'novice_high_bf' : 'novice'
 }
 
+// Losing weight and building muscle at once needs a smaller cut: about the middle of the ranges in section 4.5, and never over 500 kcal a day
+const BUILD_CUT: Record<Profile, number> = { lean: 0.05, older: 0.1, novice_high_bf: 0.2, novice: 0.15 }
+const MOST_BUILD_CUT = 500
+const BUILD_PROTEIN = 2 // g per kg, the top of the range when not eating less (section 4.2)
+
 const FLOOR = 1200 // kcal a day
 const MOST_SURPLUS = 0.1
 const MOST_GAIN = 0.5 // % a week
 const LONGEST = 104 // weeks
 
-export type Flag = 'INTAKE_BELOW_FLOOR' | 'DEFICIT_OVER_CAP' | 'RATE_OVER_CAP' | 'SURPLUS_OVER_CAP' | 'TARGET_BEYOND_104_WEEKS' | 'PROJECTED_VERY_LEAN'
+export type Flag = 'INTAKE_BELOW_FLOOR' | 'DEFICIT_OVER_CAP' | 'CUT_TOO_BIG_TO_BUILD' | 'RATE_OVER_CAP' | 'SURPLUS_OVER_CAP' | 'TARGET_BEYOND_104_WEEKS' | 'PROJECTED_VERY_LEAN'
 export type Plan = {
   maintenance: number
   kcal: number
@@ -110,23 +115,28 @@ export type Plan = {
 
 const ten = (n: number) => Math.round(n / 10) * 10
 
-export function stayPlan(b: Body, scale = 1): Plan {
+const leanOf = (b: Body) => b.kg * (1 - bodyFat(b) / 100)
+
+// `building` = gaining muscle is part of the goal
+export function stayPlan(b: Body, scale = 1, building = false): Plan {
   const kcal = ten(maintenance(b) * scale)
-  return { maintenance: kcal, kcal, protein: Math.round(1.6 * b.kg), asked: kcal, weeks: 0, kgInAYear: b.kg, flags: [] }
+  return { maintenance: kcal, kcal, protein: Math.round(building ? Math.min(BUILD_PROTEIN * b.kg, 3.1 * leanOf(b)) : 1.6 * b.kg), asked: kcal, weeks: 0, kgInAYear: b.kg, flags: [] }
 }
 
 // Calories to go from today's weight to `goal`, never faster than the safe limits allow
-export function weightPlan(b: Body, goal: number, weeks: number, scale = 1): Plan {
+export function weightPlan(b: Body, goal: number, weeks: number, scale = 1, building = false): Plan {
   const tdee = maintenance(b) * scale
   const losing = goal < b.kg
   const limits = LIMITS[profileOf(b)]
   const cap = losing ? limits.perWeek : MOST_GAIN
+  const cut = losing && building ? Math.min(BUILD_CUT[profileOf(b)], MOST_BUILD_CUT / tdee) : limits.deficit
   const { low, high } = border(tdee - 6000, tdee + 6000, 45, (kcal) => forecast(b, kcal, weeks * 7, scale).at(-1)!.kg > goal)
   const asked = (low + high) / 2
 
   const flags: Flag[] = []
   if (losing && asked < FLOOR) flags.push('INTAKE_BELOW_FLOOR')
   if ((tdee - asked) / tdee > limits.deficit + 1e-9) flags.push('DEFICIT_OVER_CAP')
+  else if (losing && (tdee - asked) / tdee > cut + 1e-9) flags.push('CUT_TOO_BIG_TO_BUILD')
   if ((asked - tdee) / tdee > MOST_SURPLUS + 1e-9) flags.push('SURPLUS_OVER_CAP')
   if (fastestWeek(forecast(b, asked, weeks * 7, scale)) > cap) flags.push('RATE_OVER_CAP')
 
@@ -135,7 +145,7 @@ export function weightPlan(b: Body, goal: number, weeks: number, scale = 1): Pla
   let reached: number | null = weeks
   if (rushed) {
     // Everything on tdee's side of `edge` is within the limits
-    const edge = losing ? Math.max(FLOOR, tdee * (1 - limits.deficit)) : tdee * (1 + MOST_SURPLUS)
+    const edge = losing ? Math.max(FLOOR, tdee * (1 - cut)) : tdee * (1 + MOST_SURPLUS)
     const tooFast = (k: number) => fastestWeek(forecast(b, k, 182, scale)) > cap
     let safe = edge
     if (tooFast(edge)) safe = losing ? border(edge, tdee, 25, (k) => !tooFast(k)).high : border(tdee, edge, 25, tooFast).low
@@ -149,8 +159,8 @@ export function weightPlan(b: Body, goal: number, weeks: number, scale = 1): Pla
   const end = path[(reached ?? LONGEST) * 7]
   if (losing && (end.fat / end.kg) * 100 < (b.sex === 'male' ? 12 : 22)) flags.push('PROJECTED_VERY_LEAN')
 
-  const leanKg = b.kg * (1 - bodyFat(b) / 100)
-  const perKg = !losing ? 1.6 : rushed || (tdee - asked) / tdee > 0.15 ? limits.proteinHigh : limits.protein
+  const leanKg = leanOf(b)
+  const perKg = !losing ? (building ? BUILD_PROTEIN : 1.6) : building || rushed || (tdee - asked) / tdee > 0.15 ? limits.proteinHigh : limits.protein
   const protein = Math.round(Math.min(perKg * (losing && profileOf(b) === 'lean' ? leanKg : b.kg), 3.1 * leanKg))
   return { maintenance: ten(tdee), kcal, protein, asked, weeks: reached, kgInAYear: path[365].kg, flags }
 }

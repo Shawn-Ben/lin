@@ -34,7 +34,7 @@ export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh, onPr
     <>
       <WeighInCard data={data} today={today} onWeigh={() => onWeigh('log')} />
       <LevelCard data={data} today={today} onRanks={onRanks} onCompare={() => onWeigh('compare')} onWeigh={usesWeight(data) ? () => onWeigh('log') : null}>
-        <TrainToday data={data} today={today} onExercise={onExercise} />
+        <TrainToday data={data} today={today} onExercise={onExercise} onCardio={onCardio} />
         <section className="section" aria-labelledby="today-title">
           <h2 id="today-title">Today</h2>
           {done.length === 0 && <p className="empty">No exercises yet. Add the first one and it stays here while you train.</p>}

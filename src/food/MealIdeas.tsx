@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { gains, loses } from '../engine/aims.ts'
 import { Refresh } from '../components/Icons.tsx'
 import { weekday, type DateKey } from '../lib/dates.ts'
 import { useFoodBank } from '../lib/foodBank.ts'
@@ -26,17 +27,18 @@ export function MealIdeas({ data, today }: { data: Data; today: DateKey }) {
   const last = Math.max(0, ...day.foods.map(loggedAt))
   const justAte = now.getTime() - last < 3_600_000
   const meals = mealsLeft(hour, data.meals, justAte)
+  const aim = numbers ? answersOf(data)?.aim : undefined
 
   const ideas = useMemo(() => {
     if (!foods) return []
     const usual = USUAL[slot]
     // A skipped or unlogged meal doesn't turn the next one into a feast
-    const most = slot === 'snack' ? 300 : Math.min(900, 1.15 * (data.targets.kcal / data.meals))
+    const most = slot === 'snack' ? 300 : Math.min(aim && gains(aim) ? 1000 : 900, 1.15 * (data.targets.kcal / data.meals))
     const kcal = numbers ? Math.min(most, Math.max(LEAST, left / meals)) : usual.kcal
     // An even share of the protein that is left, inside the range one meal can use (section 9.3)
     const protein = numbers ? Math.min(slot === 'snack' ? 25 : 45, Math.max(slot === 'snack' ? 10 : 20, (data.targets.protein - day.protein) / meals)) : usual.protein
-    return mealIdeas(foods, { slot, kcal, protein, likes: answersOf(data)?.foods ?? [], turn: turn + weekday(today) })
-  }, [foods, slot, numbers, left, meals, data, day.protein, turn, today])
+    return mealIdeas(foods, { slot, kcal, protein, likes: answersOf(data)?.foods ?? [], turn: turn + weekday(today), aim })
+  }, [foods, slot, numbers, left, meals, data, day.protein, turn, today, aim])
   if (ideas.length === 0) return null
 
   const full = numbers && left < LEAST
@@ -59,7 +61,7 @@ export function MealIdeas({ data, today }: { data: Data; today: DateKey }) {
               <Row key={idea.name} idea={idea} numbers={numbers} />
             ))}
           </ul>
-          <p className="note">{numbers ? 'Sized to the calories and protein you have left today. ' : ''}Lin doesn’t know your allergies, so check the foods first.</p>
+          <p className="note">{numbers ? `Sized to the calories and protein you have left today${aim && loses(aim) ? ', with extra vegetables so you stay full' : aim && gains(aim) ? ', with more calories in less food' : ''}. ` : ''}Lin doesn’t know your allergies, so check the foods first.</p>
         </>
       )}
     </section>

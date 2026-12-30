@@ -426,3 +426,93 @@
   font-size: 1.125rem;
   font-weight: 600;
 }
+
+/* The question after a weigh-in, and what the answer changes */
+.goal-step,
+.goal-form-steps {
+  display: grid;
+  gap: 18px;
+  outline: none;
+}
+.goal-form-steps .problem:empty {
+  display: none;
+}
+.goal-form-steps > .link {
+  justify-self: center;
+}
+.aim-list {
+  display: grid;
+  gap: 10px;
+}
+.aim-list .key {
+  min-height: 54px;
+}
+.aim-list .key:disabled {
+  opacity: 0.4;
+}
+.aim-dream {
+  margin: 0 -5px;
+  padding: 0 5px;
+  overflow: hidden;
+}
+.aim-dream > div {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 5px;
+}
+.plan-goal {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.plan-rows {
+  margin: 0;
+}
+.plan-rows > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 60px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2c2521;
+}
+.plan-rows dt small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.plan-rows dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.plan-rows dd small {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.plan-rows .changed dd {
+  color: #ffab7d;
+}
+.plan-own {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.plan-own .key {
+  flex: none;
+}
+.plan-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+}

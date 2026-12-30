@@ -4,10 +4,12 @@ import { Plus } from '../components/Icons.tsx'
 import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Sheet } from '../components/Sheet.tsx'
+import { Ticks } from '../components/Ticks.tsx'
 import { beaten, CARDIO, cardioBests, clock, describe, entries, hours, KINDS, kmPerHour, speedOf, weekTotals } from '../lib/cardio.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { newId } from '../lib/id.ts'
 import { settle } from '../lib/motion.ts'
+import { cardioWeek, type Move } from '../lib/move.ts'
 import { show } from '../lib/number.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { dayOf, setCardio, type Cardio, type CardioKind, type Data } from '../lib/store.ts'
@@ -15,7 +17,7 @@ import { showToast } from '../lib/toast.ts'
 import './Progress.css'
 import './Cardio.css'
 
-export type CardioTask = { id: string | null } // null = a new one
+export type CardioTask = { id: string | null; start?: Move } // null = a new one, that can start with what Lin suggested
 
 // The runs, walks and rides of one day
 export function CardioRows({ data, day, onOpen }: { data: Data; day: DateKey; onOpen: (task: CardioTask) => void }) {
@@ -41,6 +43,7 @@ export function CardioRows({ data, day, onOpen }: { data: Data; day: DateKey; on
 export function CardioSection({ data, today, onOpen }: { data: Data; today: DateKey; onOpen: (task: CardioTask) => void }) {
   const week = weekTotals(data, today)
   const bests = cardioBests(entries(data, today))
+  const goal = cardioWeek(data, today)
   const on = (day: DateKey) => describeDay(day, today)
   return (
     <section className="section cardio" aria-labelledby="cardio-title">
@@ -52,7 +55,13 @@ export function CardioSection({ data, today, onOpen }: { data: Data; today: Date
           </p>
         )}
       </div>
-      {!dayOf(data, today).cardio?.length && <p className="empty">Nothing today. Runs and rides count as a workout, and walks add to your exercise minutes.</p>}
+      {goal && (
+        <div className="cardio-goal">
+          <p>{goal.done >= goal.goal ? `${show(goal.done, 0)} minutes this week. You reached your ${goal.goal}.` : `${show(goal.done, 0)} of ${goal.goal} minutes this week`}</p>
+          <Ticks count={36} value={goal.done / goal.goal} />
+        </div>
+      )}
+      {!dayOf(data, today).cardio?.length && <p className="empty">Nothing today. Runs and rides count as a workout, and walks add to your exercise minutes.{goal && ' A minute of running counts as two here.'}</p>}
       <CardioRows data={data} day={today} onOpen={onOpen} />
       <button type="button" className="key dark block" onClick={() => onOpen({ id: null })}>
         <Plus /> Add a run, walk or ride
@@ -95,17 +104,17 @@ export function CardioSheet({ task, ...props }: Props & { task: CardioTask | nul
   if (task && task !== shown) setShown(task)
   return (
     <Sheet open={task !== null} title={shown?.id ? 'Edit cardio' : 'Add cardio'} about={props.about} onClose={props.onClose}>
-      {shown && <Form key={`${props.day} ${shown.id}`} id={shown.id} {...props} />}
+      {shown && <Form key={`${props.day} ${shown.id}`} id={shown.id} start={shown.start} {...props} />}
     </Sheet>
   )
 }
 
-function Form({ id, data, day, about, onClose }: Props & { id: string | null }) {
+function Form({ id, start, data, day, about, onClose }: Props & CardioTask) {
   const before = id ? dayOf(data, day).cardio?.find((c) => c.id === id) : undefined
   const last = entries(data, day).at(-1)
-  const [kind, setKind] = useState<CardioKind>(before?.kind ?? last?.kind ?? 'run')
+  const [kind, setKind] = useState<CardioKind>(before?.kind ?? start?.kind ?? last?.kind ?? 'run')
   const [km, setKm] = useState(before?.km ?? null)
-  const [minutes, setMinutes] = useState(before ? Math.floor(before.seconds / 60) : null)
+  const [minutes, setMinutes] = useState(before ? Math.floor(before.seconds / 60) : (start?.minutes ?? null))
   const [seconds, setSeconds] = useState(before ? before.seconds % 60 || null : null)
   const [problem, setProblem] = useState('')
   const time = (minutes ?? 0) * 60 + (seconds ?? 0)

@@ -58,7 +58,7 @@ test('after a correction it waits for four more weeks', () => {
 })
 
 test('training: at most 5 exercises, big lifts first, nothing that hurt', () => {
-  const data = { ...emptyData(), answers: a }
+  const data = { ...emptyData(), answers: { ...a, aim: 'lose_build' as const } } // losing weight alone gets a shorter one
   const { picks } = suggest(data, a.day)
   expect(picks).toHaveLength(5)
   expect(picks.map((p) => p.exercise.main).filter((m) => ['biceps', 'triceps', 'calves', 'core'].includes(m))).toEqual([])

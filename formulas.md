@@ -48,6 +48,10 @@ The most important **[A]** items are listed in [section 8](#8-approved-decisions
 | S27 | Gentil 2015 (single vs multi-joint), PMC4592763 | Full text |
 | S28 | Brigatto 2020 (single vs multi-joint), PMC7745915 | Abstract only |
 | S29 | Lifting technique review 2024, PMC10801605 | Full text |
+| S30 | WHO 2020 guidelines on physical activity, PMC7719906 | Search summary only |
+| S31 | ACSM 2009 (activity for weight loss), PMID 19127177 | Abstract only |
+| S32 | Paluch 2022 (steps a day), PMC9289978 | Search summary only |
+| S33 | Murphy and Koehler 2022 (eating less and muscle), PMID 34623696 | Abstract only |
 
 Food data: [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/), [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide), [DOST-FNRI PhilFCT](https://i.fnri.dost.gov.ph/fct/library).
 
@@ -986,7 +990,7 @@ Everything here is an assumption [A], added while building. The approved rules a
 
 ### 13.2 What to train today (11.3)
 
-- Only muscles without a hard set in the last 2 days. At most 5 exercises of 3 sets, which stays under 45 minutes.
+- Only muscles without a hard set in the last 2 days. At most 5 exercises of 3 sets, which stays under 45 minutes. The goal can change these numbers: see 13.13.
 - Muscles with the fewest sets this week come first. The aim is 10 sets, or 14 for a muscle the person wants to build. Biceps, triceps, calves and core come a little later, because the big lifts already work the arms.
 - An exercise done in the last 6 weeks is kept (11.4). After that: a region that is still missing, a compound lift, then the stretched position as a tiebreak.
 
@@ -1051,3 +1055,42 @@ Everything here is an assumption [A], added while building. The approved rules a
 ### 13.12 Your own exercises
 
 - Up to 50. The person picks the muscle it trains and the helpers, and it counts exactly like the ones on the list.
+
+### 13.13 The question after each weigh-in
+
+After a weigh-in Lin asks "Do you want to…" with six goals. The last answer is already picked. The answer sets calories, protein, steps, workouts, cardio, what to train and the meal ideas.
+
+| Goal | Calories | Protein | Sets a week per muscle (one to build) | Exercises | Workouts a week | Cardio a week | Steps a day |
+|---|---|---|---|---|---|---|---|
+| Lose weight | cut from 4 | 4.2 | 8 (12) | 4 | 3 | 250 min | 10,000 |
+| Lose weight and gain muscle | smaller cut | top of 4.2 | 10 (14) | 5 | 3 | 150 min | 10,000 |
+| Maintain weight | what you burn | 1.6 g/kg | 10 (14) | 4 | 3 | 150 min | 8,000 |
+| Gain weight | surplus from 4.6 | 1.6 g/kg | 10 (14) | 5 | 3 | 150 min | 8,000 |
+| Gain muscle | what you burn, or a surplus if the dream weight is higher | 2.0 g/kg | 12 (16) | 5 | 4 | 150 min | 8,000 |
+| Gain weight and gain muscle | surplus from 4.6 | 2.0 g/kg | 12 (16) | 5 | 4 | 150 min | 8,000 |
+
+**What the papers say**
+
+- Adults need 150 to 300 minutes of moderate movement a week, or half of that if it is hard, plus strength training on 2 days or more [P: S30]. So nobody gets less than 150, and a minute of running counts as two.
+- 150 to 250 minutes a week gives only a small weight loss. More than 250 gives a clear one [P: S31]. So losing weight gets 250.
+- More steps help up to 8,000 to 10,000 a day under 60, and 6,000 to 8,000 from 60 on [P: S32]. So from 60 on, the goal is never over 8,000.
+- Eating about 500 kcal a day too little stops muscle growth [P: S33]. So losing weight and gaining muscle never cuts more than 500.
+
+**What I chose** [A]
+
+- The smaller cut: 5% for lean people, 10% for older people, 15% for beginners, 20% for beginners with more body fat. These are inside the ranges of 4.5.
+- The sets, exercises and workouts for each goal. For the two muscle goals, the first 2 big lifts get a 4th set, so a workout has at most 17 sets.
+- Cardio left for the week is split over the days left: 15 to 45 minutes at a time. Lin suggests what someone did most in the last 6 weeks, or a walk. For gaining weight it is always an easy walk.
+- Meal ideas for losing weight prefer the bigger serving of vegetables, and less than 35% of the calories from fat. For gaining they prefer foods with more calories in fewer grams, up to 1,000 kcal a meal.
+
+**How a goal changes**
+
+- The plan uses the average weight of the last 7 days, because one weigh-in jumps around.
+- **Same answer:** calories change at most 200 at a time (4.7). Changes under 50 kcal or 5 g of protein are skipped.
+- **Another answer:** the new numbers count right away.
+- A dream weight that no longer fits the goal is asked again. Losing is off when it would lead to a BMI under 18.5.
+- A number that was set by hand stays. Lin shows its own number next to it, with a button to use it.
+- A day or week that was already reached stays reached, even when the new goal is higher.
+- The start of the 4 weeks in 13.3 doesn't move, so weighing in every week doesn't stop that correction.
+- Everything can be undone at once.
+- Not asked: people under 18, people who ticked a health reason, and when an earlier day is fixed. For them, and for people who skipped the questions, training stays as in 13.2 and there is no cardio goal.

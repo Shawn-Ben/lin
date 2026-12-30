@@ -1,10 +1,11 @@
+import { builds, type Aim } from '../engine/aims.ts'
 import type { Muscle } from '../engine/exercises.ts'
 import { bmi, kgAt, LOWEST_BMI, stayPlan, weightPlan, type Body, type Plan } from '../engine/plan.ts'
 import { accountsConnected, supabase } from './auth.ts'
 import { addDays, fromKey, MONTHS, type DateKey } from './dates.ts'
 import { problemFrom } from './readFood.ts'
 
-export type Aim = 'lose' | 'lose_build' | 'keep' | 'gain' | 'build' | 'gain_build'
+export type { Aim }
 export type Answers = Body & {
   care: boolean // pregnancy, an eating disorder, or an illness where a calorie target needs a doctor
   bigDays: number[] // Monday = 0. Empty = about the same every day
@@ -13,6 +14,7 @@ export type Answers = Body & {
   muscles: Muscle[] // empty = skipped
   aim: Aim
   day: DateKey // when it was answered
+  aimDay?: DateKey // when the goal was last answered after a weigh-in
   planned: boolean // the daily goals came from these answers
 }
 
@@ -22,7 +24,7 @@ export const AIMS: { id: Aim; name: string }[] = [
   { id: 'keep', name: 'Maintain weight' },
   { id: 'gain', name: 'Gain weight' },
   { id: 'build', name: 'Gain muscle' },
-  { id: 'gain_build', name: 'Gain weight and muscle' },
+  { id: 'gain_build', name: 'Gain weight and gain muscle' },
 ]
 export const FOODS = ['Pork', 'Chicken', 'Beef', 'Seafood', 'Eggs', 'Grains', 'Bread', 'Noodles', 'Vegetables', 'Fruit', 'Dairy', 'Beans']
 
@@ -52,8 +54,8 @@ export function dreamProblem(kg: number, cm: number, dreamKg: number | null): st
 export function planFor(a: Omit<Answers, 'day' | 'planned'>, today: DateKey, scale = 1): Plan | null {
   if (!canPlan(a) || a.dreamKg === null) return null
   const up = a.dreamKg >= a.kg + SAME
-  if (a.aim === 'keep' || (a.aim === 'build' && !up)) return stayPlan(a, scale)
-  return weightPlan(a, a.dreamKg, deadline(today).weeks, scale)
+  if (a.aim === 'keep' || (a.aim === 'build' && !up)) return stayPlan(a, scale, builds(a.aim))
+  return weightPlan(a, a.dreamKg, deadline(today).weeks, scale, builds(a.aim))
 }
 
 export function monthAfter(today: DateKey, weeks: number): string {
