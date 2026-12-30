@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Plus } from '../components/Icons.tsx'
-import type { DateKey } from '../lib/dates.ts'
+import { addDays, type DateKey } from '../lib/dates.ts'
 import { settle } from '../lib/motion.ts'
+import { openDay } from '../lib/page.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { dayOf, exercisesOf, type Data, type WidgetId } from '../lib/store.ts'
@@ -53,6 +54,9 @@ export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh }: Pr
           <button type="button" className={`key block${done.length ? ' dark' : ''}`} onClick={() => onExercise({ exercise: null })}>
             <Plus /> Add exercise
           </button>
+          <button type="button" className="link forgot" onClick={() => openDay(addDays(today, -1))}>
+            Forgot a workout yesterday?
+          </button>
         </section>
       </LevelCard>
 
@@ -89,6 +93,9 @@ export function Workout({ data, today, onLog, onExercise, onRanks, onWeigh }: Pr
                         </li>
                       ))}
                     </ul>
+                    <button type="button" className="link forgot" onClick={() => openDay(day)}>
+                      Fix this day
+                    </button>
                   </details>
                 </li>
               )

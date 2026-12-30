@@ -5,7 +5,7 @@ import { NOTHING } from '../engine/food.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { newId } from '../lib/id.ts'
 import { parseNumber, show } from '../lib/number.ts'
-import { dayOf, logToday, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
+import { dayOf, logOn, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { goalOn } from '../lib/treats.ts'
 import { infoOf } from './info.ts'
@@ -23,22 +23,23 @@ const TARGET_RANGE: Record<TargetId, { min: number; max: number; step: number }>
   sleep: { min: 5, max: 12, step: 0.5 },
 }
 
-type Props = { id: WidgetId | null; data: Data; today: DateKey; onClose: () => void; onMore: () => void }
+// `about` names the day when it isn't today
+type Props = { id: WidgetId | null; data: Data; day: DateKey; about?: string; onClose: () => void; onMore: () => void }
 
-export function LogSheet({ id, data, today, onClose, onMore }: Props) {
+export function LogSheet({ id, data, day, about, onClose, onMore }: Props) {
   // Remembers the last widget so the sheet keeps its content while it slides away
   const [shown, setShown] = useState<WidgetId>('calories')
   if (id && id !== shown) setShown(id)
   const info = infoOf(shown)
   const target = info.target
   return (
-    <Sheet open={id !== null} title={info.name} onClose={onClose}>
-      {shown === 'weight' && <WeightChart data={data} today={today} />}
-      <Form id={shown} data={data} today={today} onClose={onClose} onMore={onMore} />
-      {target && (
+    <Sheet open={id !== null} title={info.name} about={about} onClose={onClose}>
+      {shown === 'weight' && !about && <WeightChart data={data} today={day} />}
+      {about && !EATEN.includes(shown) ? <Fix key={`${shown} ${day}`} id={shown} data={data} day={day} onClose={onClose} /> : <Form id={shown} data={data} day={day} about={about} onClose={onClose} onMore={onMore} />}
+      {target && !about && (
         <div className="sheet-goal">
           <Stepper label="Daily goal" value={data.targets[target]} unit={info.unit} {...TARGET_RANGE[target]} onChange={(n) => setTarget(target, n)} />
-          {target === 'kcal' && goalOn(data, today) !== data.targets.kcal && <p className="note">Today it’s {show(goalOn(data, today), 0)} kcal, because of your planned treat meal.</p>}
+          {target === 'kcal' && goalOn(data, day) !== data.targets.kcal && <p className="note">Today it’s {show(goalOn(data, day), 0)} kcal, because of your planned treat meal.</p>}
           {(target === 'kcal' || target === 'protein') && <p className="note">{typeof data.answers === 'object' && data.answers?.planned ? 'Worked out from your answers. Change it here any time.' : 'A starting number. Answer the 6 questions in your profile to get your own.'}</p>}
         </div>
       )}
@@ -46,25 +47,59 @@ export function LogSheet({ id, data, today, onClose, onMore }: Props) {
   )
 }
 
-function Form({ id, data, today, onClose, onMore }: Props & { id: WidgetId }) {
-  const day = dayOf(data, today)
+// These add to the food list, on any day
+const EATEN: WidgetId[] = ['calories', 'protein']
 
-  // Goes into today's food list too, so it can be fixed or deleted there
+// On an earlier day you set the whole number, so a mistake can be made smaller as well as bigger
+const TOTAL = {
+  water: { label: 'Water that day (ml)', max: 10000, zero: true },
+  steps: { label: 'Steps that day', max: 150000, zero: true },
+  workout: { label: 'Minutes of exercise that day', max: 600, zero: true },
+  sleep: { label: 'Hours slept the night before', max: 24, zero: true },
+  weight: { label: 'Weight that day (kg)', min: 25, max: 350 },
+}
+type TotalId = keyof typeof TOTAL
+
+function Fix({ id, data, day, onClose }: Pick<Props, 'data' | 'day' | 'onClose'> & { id: WidgetId }) {
+  const now = dayOf(data, day)
+  if (!(id in TOTAL)) return null
+  const key = id as TotalId
+  const save = (value: number | null, said: string) => {
+    const before = now[key]
+    logOn(day, () => ({ [key]: value }))
+    showToast(said, () => logOn(day, () => ({ [key]: before })))
+    onClose()
+  }
+  return (
+    <Amounts fields={[{ name: key, start: now[key] ?? 0, ...TOTAL[key] }]} action="Save" onSubmit={([n]) => save(key === 'weight' || key === 'sleep' ? Math.round(n! * 10) / 10 : Math.round(n!), `${infoOf(id).name} saved`)}>
+      {key === 'weight' && now.weight !== null && (
+        <button type="button" className="link danger" onClick={() => save(null, 'Weigh-in removed')}>
+          Remove this weigh-in
+        </button>
+      )}
+    </Amounts>
+  )
+}
+
+function Form({ id, data, day: on, about, onClose, onMore }: Props & { id: WidgetId }) {
+  const day = dayOf(data, on)
+
+  // Goes into the day's food list too, so it can be fixed or deleted there
   const eat = (kcal: number | null, protein: number | null, said: string) => {
     const food = { id: newId(), name: 'Quick add', amount: null, unit: 'g', nutrition: { ...NOTHING, kcal, protein }, source: 'typed' } as const
-    setFoods((foods) => [...foods, food])
-    showToast(said, () => setFoods((foods) => foods.filter((f) => f.id !== food.id)))
+    setFoods((foods) => [...foods, food], on)
+    showToast(about ? `${said} to ${about.replace(/^Y/, 'y')}` : said, () => setFoods((foods) => foods.filter((f) => f.id !== food.id), on))
     onClose()
   }
   const exercise = (minutes: number) => {
-    logToday((d) => ({ workout: d.workout + minutes }))
-    showToast(`Added ${minutes} minutes`, () => logToday((d) => ({ workout: Math.max(0, d.workout - minutes) })))
+    logOn(on, (d) => ({ workout: d.workout + minutes }))
+    showToast(`Added ${minutes} minutes`, () => logOn(on, (d) => ({ workout: Math.max(0, d.workout - minutes) })))
     onClose()
   }
   const set = (change: Partial<Day>, said: string) => {
     const before = Object.fromEntries(Object.keys(change).map((k) => [k, day[k as keyof Day]])) as Partial<Day>
-    logToday(() => change)
-    showToast(said, () => logToday(() => before))
+    logOn(on, () => change)
+    showToast(said, () => logOn(on, () => before))
     onClose()
   }
   const water = (ml: number) => {

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
-import { daysInMonth, MONTHS, WEEKDAYS, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
-import { newId } from '../lib/id.ts'
+import { daysInMonth, MONTHS, toKey, WEEKDAYS, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
+import { newId, timeOf } from '../lib/id.ts'
 import { settle } from '../lib/motion.ts'
 import { describeDay, describeRepeat, isDue, nextDue, type Goal, type Repeat } from '../lib/repeat.ts'
 import { isTicked, removeGoal, saveGoal, setData, toggleGoal, type Data } from '../lib/store.ts'
@@ -76,6 +76,37 @@ function Row({ goal, note, ticked, onOpen }: { goal: Goal; note: string; ticked?
         <small>{note}</small>
       </button>
     </motion.li>
+  )
+}
+
+// Ticks for an earlier day. Goals that were made after it are left out.
+export function PastGoals({ data, day }: { data: Data; day: DateKey }) {
+  const goals = data.goals.filter((g) => isTicked(data, g, day) || (isDue(g.repeat, day) && !(toKey(new Date(timeOf(g.id))) > day)))
+  if (!goals.length) return null
+  return (
+    <section className="goals past" aria-labelledby="goals-title">
+      <h2 id="goals-title">Goals</h2>
+      <ul>
+        {goals.map((g) => {
+          const ticked = isTicked(data, g, day)
+          return (
+            <li key={g.id} className={ticked ? 'goal done' : 'goal'}>
+              <button type="button" className="goal-line" role="checkbox" aria-checked={ticked} onClick={() => toggleGoal(g, day)}>
+                <span className="goal-tick">
+                  <span>
+                    <Check />
+                  </span>
+                </span>
+                <span className="goal-text">
+                  <b>{g.title}</b>
+                  <small>{describeRepeat(g.repeat)}</small>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 

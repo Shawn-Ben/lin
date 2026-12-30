@@ -1,8 +1,9 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { describeDay } from '../lib/repeat.ts'
-import { monthOf, weekday, weekOf, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
+import { addDays, monthOf, weekday, weekOf, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
 import { settle } from '../lib/motion.ts'
+import { openDay } from '../lib/page.ts'
 import { dayOf, isClosed, setData, streakOf, type Data, type StreakView } from '../lib/store.ts'
 import { WIDGETS } from '../widgets/info.ts'
 import { Count } from './Count.tsx'
@@ -38,7 +39,12 @@ export function Streak({ data, today }: { data: Data; today: DateKey }) {
         <Segmented label="Streak view" options={VIEWS} value={data.streakView} onChange={(streakView) => setData((d) => ({ ...d, streakView }))} />
       </div>
       <Days data={data} today={today} view={data.streakView} />
-      <p className="streak-next">{done ? 'Today is lit. See you tomorrow.' : <Closest data={data} today={today} />}</p>
+      <div className="streak-next">
+        <p>{done ? 'Today is lit. See you tomorrow.' : <Closest data={data} today={today} />}</p>
+        <button type="button" className="link" onClick={() => openDay(addDays(today, -1))}>
+          Earlier days
+        </button>
+      </div>
     </section>
   )
 }
@@ -102,6 +108,7 @@ function Days({ data, today, view }: { data: Data; today: DateKey; view: StreakV
                     <Flame lit={isClosed(data, day)} size={view === 'month' ? 24 : 28} />
                   </span>
                   <b aria-hidden="true">{view === 'week' ? WEEKDAYS_SHORT[i] : Number(day.slice(8))}</b>
+                  {day < today && <button type="button" aria-label={`Open ${describeDay(day, today)}`} onClick={() => openDay(day)} />}
                 </motion.div>
               ))}
             </AnimatePresence>

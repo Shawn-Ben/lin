@@ -1,7 +1,8 @@
 import { bigMeal, budget, largestTreat, usualMeal } from '../engine/treat.ts'
 import { maintenance } from '../engine/plan.ts'
 import { canPlan } from './answers.ts'
-import { addDays, type DateKey } from './dates.ts'
+import { addDays, toKey, type DateKey } from './dates.ts'
+import { timeOf } from './id.ts'
 import { answersOf } from './progress.ts'
 import { setData, setTarget, type Data, type Food, type Treat } from './store.ts'
 
@@ -54,8 +55,7 @@ export const cancelTreat = (day: DateKey) =>
 export { budget, largestTreat, usualMeal }
 
 // ---- meals, told apart by when the foods were logged ----
-// New ids start with the time (id.ts)
-export const loggedAt = (food: Food): number => parseInt(food.id.slice(0, 8), 36)
+export const loggedAt = (food: Food): number => timeOf(food.id)
 const HOUR = 3_600_000
 
 export function mealsOf(foods: Food[]): { at: number; kcal: number }[] {
@@ -77,7 +77,8 @@ export function shouldAskEating(data: Data, today: DateKey): boolean {
   const big = Object.keys(data.days)
     .filter((d) => d >= since && d <= today && !data.treats[d])
     .flatMap((d) => {
-      const meals = mealsOf(data.days[d].foods)
+      // Foods added on a later day don't say when they were eaten, and two dinners filled in together aren't one big meal
+      const meals = mealsOf(data.days[d].foods.filter((f) => toKey(new Date(loggedAt(f))) === d))
       return meals.length > 1 ? meals.filter((m) => m.kcal >= limit) : [] // one meal can also mean the whole day was logged at once
     })
   return big.length >= 2

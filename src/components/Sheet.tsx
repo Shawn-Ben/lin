@@ -5,14 +5,15 @@ import { useModal } from '../lib/useModal.ts'
 import { ChevronLeft, Close } from './Icons.tsx'
 import './ui.css'
 
-type Props = { title: string; onClose: () => void; onBack?: () => void; children: ReactNode }
+// `about` is a second line under the title
+type Props = { title: string; about?: string; onClose: () => void; onBack?: () => void; children: ReactNode }
 
 // Slides up from the bottom. Close it with the button, Esc, a tap outside, or by dragging it down.
 export function Sheet({ open, ...props }: Props & { open: boolean }) {
   return <AnimatePresence>{open && <OpenSheet {...props} />}</AnimatePresence>
 }
 
-function OpenSheet({ title, onClose, onBack, children }: Props) {
+function OpenSheet({ title, about, onClose, onBack, children }: Props) {
   const host = useRef<HTMLDialogElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const drag = useDragControls()
@@ -73,7 +74,10 @@ function OpenSheet({ title, onClose, onBack, children }: Props) {
               <ChevronLeft />
             </button>
           )}
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId}>
+            {title}
+            {about && <small>{about}</small>}
+          </h2>
           <button type="button" className="round" aria-label="Close" onPointerDown={(e) => e.stopPropagation()} onClick={onClose}>
             <Close />
           </button>

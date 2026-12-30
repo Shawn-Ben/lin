@@ -980,6 +980,7 @@ Everything here is an assumption [A], added while building. The approved rules a
 
 - Meals a day start at 3, not 4, because the app counts breakfast, lunch and dinner. The person can change it from 3 to 6.
 - Foods logged within an hour of each other count as one meal. Days where everything was logged at once are skipped.
+- Foods added on a later day are left out of the big meal check, because nobody knows when they were eaten.
 - A big meal is 1,000 kcal, or 1.5 × the usual meal if that is more (the same limit as 9.1).
 - **Not built:** the "next day under 1,200 kcal, or extra exercise" sign from 9.2. A day with little food is usually a day that wasn't logged, so the app can't tell.
 - "Yes, it felt out of control" sets calories to maintenance, removes treat meals, and turns off weigh-ins and the weight-shaped body. Streaks stay, because they never count calories.

@@ -6,13 +6,13 @@ import type { Day, Food } from '../lib/store.ts'
 import { macros, SOURCE } from './words.ts'
 import './food.css'
 
-export function FoodList({ day, onOpen }: { day: Day; onOpen: (food: Food) => void }) {
+export function FoodList({ day, past = false, onOpen }: { day: Day; past?: boolean; onOpen: (food: Food) => void }) {
   const sum = total(day.foods.map((f) => f.nutrition))
   const loose = { kcal: Math.round(day.kcal - (sum.kcal ?? 0)), protein: Math.round((day.protein - (sum.protein ?? 0)) * 10) / 10 }
   const extra = (['fiber', 'sugar', 'sodium'] as const).filter((k) => sum[k] !== null)
   return (
     <>
-      {day.foods.length === 0 && <p className="empty">Nothing logged today. Take a photo of your next meal, or type it in.</p>}
+      {day.foods.length === 0 && <p className="empty">{past ? 'No food logged on this day.' : 'Nothing logged today. Take a photo of your next meal, or type it in.'}</p>}
       <ul className="rows">
         <AnimatePresence initial={false}>
           {day.foods.map((food) => (

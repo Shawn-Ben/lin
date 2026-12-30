@@ -24,12 +24,13 @@ const effortOf = (rpe: number): Effort => (rpe < 7 ? 'easy' : rpe < 10 ? 'hard' 
 
 // null means a new one. `pick` is the suggestion that was tapped, with how many sets to start with.
 export type WorkoutTask = { exercise: string | null; pick?: string; sets?: number }
-type Props = { data: Data; today: DateKey; onClose: () => void; onRankUp: (up: RankUp) => void }
+// `about` names the day when it isn't today
+type Props = { data: Data; day: DateKey; about?: string; onClose: () => void; onRankUp: (up: RankUp) => void }
 
 export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | null }) {
   return (
-    <Sheet open={task !== null} title={task?.exercise ? 'Edit exercise' : 'Add exercise'} onClose={props.onClose}>
-      <Form key={task?.exercise ?? task?.pick ?? 'new'} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} {...props} />
+    <Sheet open={task !== null} title={task?.exercise ? 'Edit exercise' : 'Add exercise'} about={props.about} onClose={props.onClose}>
+      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} {...props} />
     </Sheet>
   )
 }
@@ -37,37 +38,37 @@ export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | 
 type Row = { id: string; kg: number | null; reps: number | null }
 const toRow = ({ kg, reps }: { kg: number | null; reps: number | null }): Row => ({ id: newId(), kg, reps })
 
-function Form({ start, pick: picked, sets = 1, data, today, onClose, onRankUp }: Props & { start: string | null; pick?: string; sets?: number }) {
-  const doneToday = (id: string) => dayOf(data, today).sets.filter((s) => s.exercise === id)
+function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRankUp }: Props & { start: string | null; pick?: string; sets?: number }) {
+  const doneOn = (id: string) => dayOf(data, day).sets.filter((s) => s.exercise === id)
   const rowsFor = (id: string): Row[] => {
-    const done = doneToday(id)
+    const done = doneOn(id)
     if (done.length) return done.map(toRow)
-    const next = id === picked ? nextFor(data, id, today)?.next : null
+    const next = id === picked ? nextFor(data, id, day)?.next : null
     if (id === picked) return Array.from({ length: sets }, () => toRow({ kg: next?.kg ?? null, reps: next?.reps ?? null }))
-    const before = lastTime(data, id, today)?.sets[0]
+    const before = lastTime(data, id, day)?.sets[0]
     return [toRow(before ?? { kg: null, reps: null })]
   }
 
-  const [id, setId] = useState(() => start ?? picked ?? (EXERCISES.find((e) => !doneToday(e.id).length) ?? EXERCISES[0]).id)
+  const [id, setId] = useState(() => start ?? picked ?? (EXERCISES.find((e) => !doneOn(e.id).length) ?? EXERCISES[0]).id)
   const [rows, setRows] = useState(() => rowsFor(id))
   const [touched, setTouched] = useState(false)
-  const [effort, setEffort] = useState<Effort>(() => effortOf(doneToday(id)[0]?.rpe ?? EFFORT.hard))
+  const [effort, setEffort] = useState<Effort>(() => effortOf(doneOn(id)[0]?.rpe ?? EFFORT.hard))
   const [problem, setProblem] = useState<number | null>(null)
-  const [hurt, setHurt] = useState(() => data.pain[id] === today)
+  const [hurt, setHurt] = useState(() => data.pain[id] === day)
 
   const { main, helpers, name } = exerciseOf(id)!
-  const before = doneToday(id)
-  const last = lastTime(data, id, today)
-  const next = before.length ? null : nextFor(data, id, today)?.next
-  const sore = hurts(data, id, today) && data.pain[id] < today
+  const before = doneOn(id)
+  const last = lastTime(data, id, day)
+  const next = before.length || about ? null : nextFor(data, id, day)?.next // no advice for a workout that is already over
+  const sore = !about && hurts(data, id, day) && data.pain[id] < day
   const count = rows.length
   const unit = isTimed(id) ? 'Seconds' : 'Reps'
 
   const pick = (next: string) => {
-    const done = doneToday(next)
+    const done = doneOn(next)
     setId(next)
     setProblem(null)
-    setHurt(data.pain[next] === today)
+    setHurt(data.pain[next] === day)
     if (done.length) setEffort(effortOf(done[0].rpe))
     // Numbers you already typed stay, in case only the exercise was wrong
     if (done.length || !touched) {
@@ -86,17 +87,19 @@ function Form({ start, pick: picked, sets = 1, data, today, onClose, onRankUp }:
       const { [id]: _, ...rest } = d.pain
       return { ...d, pain: day ? { ...rest, [id]: day } : rest }
     })
+  // It hurt on a later day than this one: that stays
+  const painful = (hurt || painBefore) && !(painBefore > day)
   const undo = () => {
-    saveSets(id, before)
-    if (hurt || painBefore) setPain(painBefore)
+    saveSets(id, before, day)
+    if (painful) setPain(painBefore)
   }
   const save = (e: FormEvent) => {
     e.preventDefault()
     const missing = rows.findIndex((r) => !r.reps)
     if (missing >= 0) return setProblem(missing)
     const was = levelsOf(data)
-    saveSets(id, rows.map(({ kg, reps }): DoneSet => ({ exercise: id, main, helpers, rpe: EFFORT[effort], kg: kg || null, reps })))
-    if (hurt || painBefore) setPain(hurt ? today : undefined)
+    saveSets(id, rows.map(({ kg, reps }): DoneSet => ({ exercise: id, main, helpers, rpe: EFFORT[effort], kg: kg || null, reps })), day)
+    if (painful) setPain(hurt ? day : undefined)
     const now = levelsOf(getState().data)
     const xp = now.of[main].xp - was.of[main].xp
     const gained = now.of[main].level > was.of[main].level ? `. ${title(main)} is now level ${now.of[main].level}` : xp > 0 ? `. ${title(main)} +${xp} XP` : ''
@@ -106,7 +109,7 @@ function Form({ start, pick: picked, sets = 1, data, today, onClose, onRankUp }:
     if (up) onRankUp(up)
   }
   const remove = () => {
-    saveSets(id, [])
+    saveSets(id, [], day)
     showToast(`Removed ${name.toLowerCase()}`, undo)
     onClose()
   }
@@ -129,12 +132,12 @@ function Form({ start, pick: picked, sets = 1, data, today, onClose, onRankUp }:
       </label>
       {last && (
         <p className="note">
-          Last time, {describeDay(last.day, today)}: <strong>{describeSets(id, last.sets)}</strong>
+          Last time, {describeDay(last.day, day)}: <strong>{describeSets(id, last.sets)}</strong>
         </p>
       )}
       {sore ? (
         <p className="note">
-          This one hurt you {describeDay(data.pain[id], today).toLowerCase()}. Pick another exercise for the same muscle, and see a doctor or physio if it keeps hurting.
+          This one hurt you {describeDay(data.pain[id], day).toLowerCase()}. Pick another exercise for the same muscle, and see a doctor or physio if it keeps hurting.
         </p>
       ) : (
         next && (
@@ -219,7 +222,7 @@ function Form({ start, pick: picked, sets = 1, data, today, onClose, onRankUp }:
         </button>
         {before.length > 0 && (
           <button type="button" className="link danger" onClick={remove}>
-            Remove from today
+            Remove from {about ? 'this day' : 'today'}
           </button>
         )}
       </div>

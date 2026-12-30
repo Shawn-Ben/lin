@@ -4,7 +4,10 @@ import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { checkFood, NUTRIENT, NUTRIENTS, scale, tidy, type Nutrient } from '../engine/food.ts'
 import { removeFood, restoreFood, saveFood, TYPES, VITAMINS, type BankFood, type FoodDraft, type FoodType } from '../lib/foodBank.ts'
+import type { DateKey } from '../lib/dates.ts'
 import { show } from '../lib/number.ts'
+import { pastDay } from '../lib/repeat.ts'
+import { getState } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { addFoods, fromBank, nutritionOf } from './log.ts'
 import { servingOf, WARNING } from './words.ts'
@@ -13,12 +16,13 @@ import './bank.css'
 const round = (n: number) => Math.round(n * 100) / 100
 
 // How much of it you ate, with the numbers changing as you change the amount
-export function AddFromBank({ food, onDone }: { food: BankFood; onDone: () => void }) {
+export function AddFromBank({ food, day, onDone }: { food: BankFood; day: DateKey; onDone: () => void }) {
+  const { today } = getState()
   const [servings, setServings] = useState(1)
   const now = tidy(scale(nutritionOf(food), servings))
   const add = (e: FormEvent) => {
     e.preventDefault()
-    addFoods([fromBank(food, servings)])
+    addFoods([fromBank(food, servings)], day)
     onDone()
   }
   return (
@@ -53,7 +57,7 @@ export function AddFromBank({ food, onDone }: { food: BankFood; onDone: () => vo
         )}
       </dl>
       <button type="submit" className="key block">
-        Add to today{now.kcal !== null && `, ${show(now.kcal, 0)} kcal`}
+        Add to {day < today ? pastDay(day, today) : 'today'}{now.kcal !== null && `, ${show(now.kcal, 0)} kcal`}
       </button>
     </form>
   )
@@ -71,8 +75,8 @@ function problemWith(food: FoodDraft): string | null {
   return checkFood(nutritionOf(food), food.amount).problem === 'impossible' ? WARNING.impossible : null
 }
 
-// Adds a food for everyone, or edits one. With `log`, it can go straight into today as well.
-export function BankForm({ start, log, onDone }: { start: Partial<FoodDraft>; log: boolean; onDone: () => void }) {
+// Adds a food for everyone, or edits one. With `log`, it can go straight into the day as well.
+export function BankForm({ start, log, day, onDone }: { start: Partial<FoodDraft>; log: boolean; day: DateKey; onDone: () => void }) {
   const [food, setFood] = useState<FoodDraft>({ ...NEW, ...start })
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -101,7 +105,7 @@ export function BankForm({ start, log, onDone }: { start: Partial<FoodDraft>; lo
     const done = { ...food, ...tidy(checked), name: food.name.trim().replace(/\s+/g, ' '), serving: food.serving.trim() || '1 serving' }
     try {
       await saveFood(done)
-      if (andLog) addFoods([fromBank(done, 1)])
+      if (andLog) addFoods([fromBank(done, 1)], day)
       else showToast(food.id ? 'Changes saved for everyone' : `${done.name} is in the Food Bank`)
       onDone()
     } catch (error) {

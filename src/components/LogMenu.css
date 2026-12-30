@@ -37,3 +37,11 @@
 .log-close span {
   display: grid;
 }
+.log-about {
+  padding: 4px 6px 0;
+  color: var(--ink-soft);
+}
+.log-about b {
+  color: #fff;
+  font-weight: 600;
+}

@@ -1,0 +1,55 @@
+.day-week {
+  padding: 0 0 20px;
+}
+.day-week-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--gutter);
+}
+.day-week h2 {
+  flex: 1;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.day-week .round:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.day-week .streak-line {
+  gap: 4px;
+  padding: 12px calc(var(--gutter) - 4px) 10px;
+}
+.day-week .streak-day {
+  padding: 8px 0;
+  border-radius: 16px;
+  transition:
+    transform 0.32s var(--spring),
+    background-color 0.2s;
+}
+.day-week .streak-day:active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: 0.04s;
+}
+.day-week .streak-day:disabled {
+  cursor: default;
+}
+.day-week .streak-day.open {
+  background: rgb(255 255 255 / 0.16);
+}
+.day-week .streak-day.open b {
+  color: #fff;
+  font-weight: 700;
+}
+.day-week > p {
+  padding: 0 var(--gutter);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.page-cards.two {
+  grid-template-columns: 1fr 1fr;
+}
+.row strong.none {
+  color: #ffab7d;
+}

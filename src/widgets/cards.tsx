@@ -57,7 +57,7 @@ export const Card = memo(function Card(props: Props) {
       <button type="button" className="card-open" aria-label={`${info.name}: ${summary}`} disabled={editing} onClick={() => onOpen(id)} />
       <div className="card-in">
         <div className="card-top">
-          <h3>{info.name}</h3>
+          <h3>{id === 'calories' && size === 'small' ? 'Calories' : info.name}</h3>
           {id === 'calories' && size === 'large' && !editing && <span className="date">{shortDate(today)}</span>}
           {!editing && (
             <button type="button" className="round" aria-label={id === 'water' ? 'Add a 250 ml glass of water' : id === 'muscles' ? 'Log an exercise' : id === 'nutrition' ? 'Add food' : `Log ${info.name.toLowerCase()}`} onClick={() => (id === 'water' ? logWater(250) : onLog(id))}>

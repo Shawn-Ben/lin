@@ -1,7 +1,8 @@
 import { checkFood, NUTRIENTS, scale, tidy, type Nutrition } from '../engine/food.ts'
 import type { BankFood } from '../lib/foodBank.ts'
 import { newId } from '../lib/id.ts'
-import { setFoods, type Food } from '../lib/store.ts'
+import { pastDay } from '../lib/repeat.ts'
+import { getState, setFoods, type Food } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 
 export const ready = (food: Food): Food => {
@@ -10,11 +11,12 @@ export const ready = (food: Food): Food => {
 }
 export const isEmpty = (food: Food) => NUTRIENTS.every((k) => !food.nutrition[k])
 
-export function addFoods(foods: Food[]) {
+export function addFoods(foods: Food[], day = getState().today) {
+  const { today } = getState()
   const ids = foods.map((f) => f.id)
-  setFoods((all) => [...all, ...foods.map(ready)])
+  setFoods((all) => [...all, ...foods.map(ready)], day)
   const [first, ...rest] = foods.map((f) => ready(f).name)
-  showToast(`Added ${first}${rest.length ? ` and ${rest.length} more` : ''}`, () => setFoods((all) => all.filter((f) => !ids.includes(f.id))))
+  showToast(`Added ${first}${rest.length ? ` and ${rest.length} more` : ''}${day < today ? ` to ${pastDay(day, today)}` : ''}`, () => setFoods((all) => all.filter((f) => !ids.includes(f.id)), day))
 }
 
 export const nutritionOf = ({ kcal, protein, carbs, fat, fiber, sugar, sodium }: Nutrition): Nutrition => ({ kcal, protein, carbs, fat, fiber, sugar, sodium })

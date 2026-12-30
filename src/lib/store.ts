@@ -168,6 +168,7 @@ function read(): Data | null {
 // Returns whether there was one.
 export function openStore(user: string, fallback: () => Data = emptyData): boolean {
   storageKey = `fitness.${user}`
+  known.clear()
   const data = read()
   publish({ data: data ?? fallback(), today: toKey(new Date()) })
   return data !== null
@@ -254,33 +255,55 @@ export const latestWeight = (data: Data): number | null => {
 export const isTicked = (data: Data, goal: Goal, day: DateKey) =>
   (data.done[goal.id] ?? []).includes(periodKey(goal.repeat, day))
 
-function reached(data: Data, day: Day): string[] {
-  return STREAK_TARGETS.filter((t) => day[t] >= data.targets[t])
+// Your goals can change, and what they were on an earlier day isn't saved. So an earlier day only gets or loses a goal when its
+// own number changes. This remembers which numbers counted back then, so Undo puts the goal back too.
+const known = new Map<string, { enough: number; short: number }>()
+function stillCounts(id: string, before: number, counted: boolean, now: number, goal: number): boolean {
+  if (now === before) return counted
+  const { enough, short } = known.get(id) ?? { enough: Infinity, short: -Infinity }
+  const next = counted ? { enough: Math.min(enough, before), short } : { enough, short: Math.max(short, before) }
+  known.set(id, next)
+  return now >= next.enough || (now > next.short && now >= goal)
+}
+
+function reached(data: Data, key: DateKey, day: Day): string[] {
+  const before = dayOf(data, key)
+  return STREAK_TARGETS.filter((t) =>
+    key < state.today ? stillCounts(`${key} ${t}`, before[t], before.closed.includes(t), day[t], data.targets[t]) : day[t] >= data.targets[t],
+  )
 }
 
 function withDay(data: Data, key: DateKey, change: Partial<Day>): Data {
   const day = { ...dayOf(data, key), ...change }
-  day.closed = [...reached(data, day), ...day.closed.filter((c) => c.startsWith('goal:'))]
-  return withWeek({ ...data, days: { ...data.days, [key]: day } }, key)
+  day.closed = [...reached(data, key, day), ...day.closed.filter((c) => c.startsWith('goal:'))]
+  const next = { ...data, days: { ...data.days, [key]: day } }
+  const week = weekOf(key)
+  if (week.includes(state.today)) return withWeek(next, key)
+  return tickWeek(next, week[0], stillCounts(week[0], trained(data, week), data.trainWeeks.includes(week[0]), trained(next, week), data.trainDays))
 }
 
+const trained = (data: Data, week: DateKey[]) => week.filter((d) => dayOf(data, d).sets.length > 0).length
+function tickWeek(data: Data, monday: DateKey, on: boolean): Data {
+  if (on === data.trainWeeks.includes(monday)) return data
+  return { ...data, trainWeeks: on ? [...data.trainWeeks, monday].sort() : data.trainWeeks.filter((m) => m !== monday) }
+}
 // Ticks or unticks the week of this day for the weekly workout goal
 function withWeek(data: Data, key: DateKey, onlyTick = false): Data {
   const week = weekOf(key)
-  const reached = week.filter((d) => dayOf(data, d).sets.length > 0).length >= data.trainDays
-  if (reached === data.trainWeeks.includes(week[0]) || (onlyTick && !reached)) return data
-  return { ...data, trainWeeks: reached ? [...data.trainWeeks, week[0]].sort() : data.trainWeeks.filter((m) => m !== week[0]) }
+  const done = trained(data, week) >= data.trainDays
+  return onlyTick && !done ? data : tickWeek(data, week[0], done)
 }
 
 export const setTrainDays = (trainDays: number) => setData((data) => withWeek({ ...data, trainDays }, state.today))
 
-export function logToday(change: (day: Day) => Partial<Day>) {
-  setData((data) => withDay(data, state.today, change(dayOf(data, state.today))))
+export function logOn(day: DateKey, change: (day: Day) => Partial<Day>) {
+  setData((data) => withDay(data, day, change(dayOf(data, day))))
 }
+export const logToday = (change: (day: Day) => Partial<Day>) => logOn(state.today, change)
 
-// Changes today's food list and moves the calorie and protein totals along with it
-export function setFoods(change: (foods: Food[]) => Food[]) {
-  logToday((day) => {
+// Changes the food list of a day and moves its calorie and protein totals along with it
+export function setFoods(change: (foods: Food[]) => Food[], on = state.today) {
+  logOn(on, (day) => {
     const foods = change(day.foods).map((f) => ({ ...f, nutrition: tidy(f.nutrition) }))
     const before = total(day.foods.map((f) => f.nutrition))
     const after = total(foods.map((f) => f.nutrition))
@@ -302,9 +325,9 @@ export function lastTime(data: Data, exercise: string, before: DateKey): { day: 
   return day ? { day, sets: data.days[day].sets.filter((s) => s.exercise === exercise && s.reps) } : null
 }
 
-// Replaces today's sets of one exercise, keeping its place in the workout
-export function saveSets(exercise: string, sets: DoneSet[]) {
-  logToday((day) => {
+// Replaces a day's sets of one exercise, keeping its place in the workout
+export function saveSets(exercise: string, sets: DoneSet[], on = state.today) {
+  logOn(on, (day) => {
     const at = day.sets.findIndex((s) => s.exercise === exercise)
     const rest = day.sets.filter((s) => s.exercise !== exercise)
     return { sets: rest.toSpliced(at < 0 ? rest.length : at, 0, ...sets) }
@@ -315,15 +338,15 @@ export function setTarget(id: TargetId, value: number) {
   setData((data) => withDay({ ...data, targets: { ...data.targets, [id]: value } }, state.today, {}))
 }
 
-export function toggleGoal(goal: Goal) {
+export function toggleGoal(goal: Goal, on = state.today) {
   setData((data) => {
-    const key = periodKey(goal.repeat, state.today)
+    const key = periodKey(goal.repeat, on)
     const done = data.done[goal.id] ?? []
     const ticked = !done.includes(key)
     const tag = `goal:${goal.id}`
     const next = { ...data, done: { ...data.done, [goal.id]: ticked ? [...done, key] : done.filter((k) => k !== key) } }
-    const closed = dayOf(data, state.today).closed.filter((c) => c !== tag)
-    return withDay(next, state.today, { closed: ticked ? [...closed, tag] : closed })
+    const closed = dayOf(data, on).closed.filter((c) => c !== tag)
+    return withDay(next, on, { closed: ticked ? [...closed, tag] : closed })
   })
 }
 

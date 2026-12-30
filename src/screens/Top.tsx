@@ -1,26 +1,26 @@
 import { motion } from 'motion/react'
 import { Avatar } from '../components/Avatar.tsx'
 import { Arrange, Check, ChevronLeft } from '../components/Icons.tsx'
-import { goTo, type Page } from '../lib/page.ts'
+import { goTo, leaveDay, type Page } from '../lib/page.ts'
 import { useProfile } from '../lib/profile.ts'
 import './Top.css'
 
-const TITLE: Record<Exclude<Page, 'home'>, string> = { workout: 'Workout', diet: 'Diet', 'food-bank': 'Food Bank', friends: 'Friends' }
+const TITLE: Record<Exclude<Page, 'home' | 'day'>, string> = { workout: 'Workout', diet: 'Diet', 'food-bank': 'Food Bank', friends: 'Friends' }
 
 function greeting() {
   const hour = new Date().getHours()
   return hour < 5 ? 'Up late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-type Props = { page: Page; editing: boolean; onEdit: (on: boolean) => void; onProfile: () => void }
+type Props = { page: Page; about?: string; editing: boolean; onEdit: (on: boolean) => void; onProfile: () => void }
 
 // The first row of every page. Your photo keeps the same place in the corner while the page under it changes.
-export function Top({ page, editing, onEdit, onProfile }: Props) {
+export function Top({ page, about, editing, onEdit, onProfile }: Props) {
   const { profile } = useProfile()
   return (
     <header className="top">
-      {page === 'food-bank' && (
-        <button type="button" className="round" aria-label="Back to Diet" onClick={() => goTo('diet')}>
+      {(page === 'food-bank' || page === 'day') && (
+        <button type="button" className="round" aria-label={page === 'day' ? 'Back to today' : 'Back to Diet'} onClick={() => (page === 'day' ? leaveDay() : goTo('diet'))}>
           <ChevronLeft />
         </button>
       )}
@@ -29,6 +29,11 @@ export function Top({ page, editing, onEdit, onProfile }: Props) {
           <>
             <p>{greeting()}</p>
             <h1 className="small">{profile.name || 'there'}</h1>
+          </>
+        ) : page === 'day' ? (
+          <>
+            <p>Fix or add to</p>
+            <h1 className="small">{about}</h1>
           </>
         ) : (
           <h1>{TITLE[page]}</h1>

@@ -61,6 +61,9 @@ export function describeRepeat(repeat: Repeat): string {
   return `Yearly on ${list([...repeat.on].sort().map((md) => `${MONTHS[Number(md.slice(0, 2)) - 1]} ${Number(md.slice(3))}`))}`
 }
 
+// An earlier day, to use inside a sentence: "yesterday" or "Tue, 29 Dec"
+export const pastDay = (day: DateKey, today: DateKey) => (day === addDays(today, -1) ? 'yesterday' : describeDay(day, today))
+
 export function describeDay(day: DateKey, today: DateKey): string {
   if (day === today) return 'Today'
   if (day === addDays(today, 1)) return 'Tomorrow'

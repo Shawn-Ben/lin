@@ -6,6 +6,7 @@ import { Sheet } from '../components/Sheet.tsx'
 import { checkFood, NOTHING, total } from '../engine/food.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { newId } from '../lib/id.ts'
+import type { DateKey } from '../lib/dates.ts'
 import type { BankFood, FoodDraft } from '../lib/foodBank.ts'
 import { settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
@@ -23,10 +24,11 @@ export type FoodTask =
   | { kind: 'new' }
   | { kind: 'edit'; food: Food }
   | { kind: 'photo'; mode: PhotoMode; file: File }
-  | { kind: 'bank'; food: BankFood } // add it to today
+  | { kind: 'bank'; food: BankFood } // add it to the day
   | { kind: 'bank-save'; food: Partial<FoodDraft>; log: boolean } // add it to the Food Bank, or edit it there
   | { kind: 'bank-remove'; food: BankFood }
-type Props = { task: FoodTask | null; onTask: (task: FoodTask | null) => void }
+// `day` is where the food goes, and `about` names it when it isn't today
+type Props = { task: FoodTask | null; onTask: (task: FoodTask | null) => void; day: DateKey; about?: string }
 
 function titleOf(task: FoodTask | null): string {
   if (task?.kind === 'edit') return 'Edit food'
@@ -37,28 +39,28 @@ function titleOf(task: FoodTask | null): string {
   return 'Add food'
 }
 
-export function FoodSheet({ task, onTask }: Props) {
+export function FoodSheet({ task, onTask, day, about }: Props) {
   const close = () => onTask(null)
   return (
-    <Sheet open={task !== null} title={titleOf(task)} onClose={close}>
+    <Sheet open={task !== null} title={titleOf(task)} about={about} onClose={close}>
       {task?.kind === 'photo' ? (
-        <Photo key={`${task.mode}${task.file.name}${task.file.lastModified}`} mode={task.mode} file={task.file} onTask={onTask} />
+        <Photo key={`${task.mode}${task.file.name}${task.file.lastModified}`} mode={task.mode} file={task.file} day={day} onTask={onTask} />
       ) : task?.kind === 'edit' ? (
-        <Edit food={task.food} onDone={close} />
+        <Edit food={task.food} day={day} onDone={close} />
       ) : task?.kind === 'bank' ? (
-        <AddFromBank food={task.food} onDone={close} />
+        <AddFromBank food={task.food} day={day} onDone={close} />
       ) : task?.kind === 'bank-save' ? (
-        <BankForm start={task.food} log={task.log} onDone={close} />
+        <BankForm start={task.food} log={task.log} day={day} onDone={close} />
       ) : task?.kind === 'bank-remove' ? (
         <RemoveFromBank food={task.food} onDone={close} />
       ) : (
-        <New onTask={onTask} />
+        <New day={day} onTask={onTask} />
       )}
     </Sheet>
   )
 }
 
-function New({ onTask }: { onTask: Props['onTask'] }) {
+function New({ day, onTask }: Pick<Props, 'day' | 'onTask'>) {
   const [food, setFood] = useState<Food>(() => ({ id: newId(), name: '', amount: null, unit: 'g', nutrition: NOTHING, source: 'typed' }))
   const [problem, setProblem] = useState('')
   const [searching, setSearching] = useState(false)
@@ -66,7 +68,7 @@ function New({ onTask }: { onTask: Props['onTask'] }) {
     e.preventDefault()
     if (isEmpty(food)) return setProblem('Enter the calories, or at least one other number.')
     if (problemOf(food) === 'impossible') return
-    addFoods([food])
+    addFoods([food], day)
     onTask(null)
   }
   return (
@@ -95,10 +97,10 @@ function New({ onTask }: { onTask: Props['onTask'] }) {
   )
 }
 
-function Edit({ food: before, onDone }: { food: Food; onDone: () => void }) {
+function Edit({ food: before, day, onDone }: { food: Food; day: DateKey; onDone: () => void }) {
   const [food, setFood] = useState(before)
   const [problem, setProblem] = useState('')
-  const put = (next: Food) => setFoods((all) => all.map((f) => (f.id === next.id ? next : f)))
+  const put = (next: Food) => setFoods((all) => all.map((f) => (f.id === next.id ? next : f)), day)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (isEmpty(food)) return setProblem('Enter at least one number, or delete this food.')
@@ -112,8 +114,8 @@ function Edit({ food: before, onDone }: { food: Food; onDone: () => void }) {
     setFoods((all) => {
       at = all.findIndex((f) => f.id === before.id)
       return all.filter((f) => f.id !== before.id)
-    })
-    showToast(`Deleted ${before.name}`, () => setFoods((all) => all.toSpliced(at, 0, before)))
+    }, day)
+    showToast(`Deleted ${before.name}`, () => setFoods((all) => all.toSpliced(at, 0, before), day))
     onDone()
   }
   return (
@@ -157,7 +159,7 @@ const NEEDS_ANOTHER: PhotoProblem[] = ['not_allowed', 'not_food', 'nothing_found
 
 type Step = { at: 'reading' } | { at: 'problem'; problem: PhotoProblem } | { at: 'review'; reading: Reading; example: boolean }
 
-function Photo({ mode, file, onTask }: { mode: PhotoMode; file: File; onTask: Props['onTask'] }) {
+function Photo({ mode, file, day, onTask }: { mode: PhotoMode; file: File } & Pick<Props, 'day' | 'onTask'>) {
   const [step, setStep] = useState<Step>({ at: 'reading' })
   const [attempt, setAttempt] = useState(0)
   const showPhoto = useCallback(
@@ -222,12 +224,12 @@ function Photo({ mode, file, onTask }: { mode: PhotoMode; file: File; onTask: Pr
           </div>
         </>
       )}
-      {step.at === 'review' && <Review mode={mode} reading={step.reading} example={step.example} onDone={() => onTask(null)} />}
+      {step.at === 'review' && <Review mode={mode} reading={step.reading} example={step.example} day={day} onDone={() => onTask(null)} />}
     </>
   )
 }
 
-function Review({ mode, reading, example, onDone }: { mode: PhotoMode; reading: Reading; example: boolean; onDone: () => void }) {
+function Review({ mode, reading, example, day, onDone }: { mode: PhotoMode; reading: Reading; example: boolean; day: DateKey; onDone: () => void }) {
   const [foods, setAll] = useState(reading.foods)
   const [open, setOpen] = useState<string | null>(foods.length === 1 ? foods[0].id : null)
   const kcal = total(foods.map((f) => checkFood(f.nutrition, f.amount).nutrition)).kcal
@@ -236,7 +238,7 @@ function Review({ mode, reading, example, onDone }: { mode: PhotoMode; reading: 
 
   const save = () => {
     if (wrong) return setOpen(wrong.id)
-    addFoods(foods)
+    addFoods(foods, day)
     onDone()
   }
   return (

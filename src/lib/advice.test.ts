@@ -69,14 +69,18 @@ test('a treat week adds up to the same total', () => {
   expect(treatDays(withTreat, '2026-01-12')[0]).toBe('2026-01-17')
 })
 
-const ate = (hour: number, kcal: number): Food => ({ id: new Date(2026, 0, 8, hour).getTime().toString(36) + 'abcdef', name: 'x', amount: null, unit: 'g', source: 'typed', nutrition: { kcal, protein: null, carbs: null, fat: null, fiber: null, sugar: null, sodium: null } })
+const ate = (hour: number, kcal: number, date = 8): Food => ({ id: new Date(2026, 0, date, hour).getTime().toString(36) + 'abcdef', name: 'x', amount: null, unit: 'g', source: 'typed', nutrition: { kcal, protein: null, carbs: null, fat: null, fiber: null, sugar: null, sodium: null } })
 test('big meals only lead to a question when there were two and they weren’t planned', () => {
   const day = (foods: Food[]) => ({ kcal: 0, protein: 0, foods, water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] })
-  const big = day([ate(8, 300), ate(19, 700), { ...ate(19, 600), id: ate(19, 1).id.replace('abc', 'abd') }])
+  const bigOn = (date: number) => day([ate(8, 300, date), ate(19, 700, date), { ...ate(19, 600, date), id: ate(19, 1, date).id.replace('abc', 'abd') }])
+  const big = bigOn(8)
   expect(mealsOf(big.foods).map((m) => m.kcal)).toEqual([300, 1300])
-  const base: Data = { ...emptyData(), answers, days: { '2026-01-08': big, '2026-01-05': big } }
+  const base: Data = { ...emptyData(), answers, days: { '2026-01-08': big, '2026-01-05': bigOn(5) } }
   expect(shouldAskEating(base, '2026-01-09')).toBe(true)
   expect(shouldAskEating({ ...base, treats: { '2026-01-08': { kcal: 950, from: '2026-01-04' } } }, '2026-01-09')).toBe(false)
   expect(shouldAskEating({ ...base, eatingAsked: '2026-01-06' }, '2026-01-09')).toBe(false)
-  expect(shouldAskEating({ ...base, days: { '2026-01-08': day([ate(20, 2400)]), '2026-01-05': day([ate(20, 2400)]) } }, '2026-01-09')).toBe(false)
+  expect(shouldAskEating({ ...base, days: { '2026-01-08': day([ate(20, 2400)]), '2026-01-05': day([ate(20, 2400, 5)]) } }, '2026-01-09')).toBe(false)
+  // Filled in the next morning: nobody knows whether it was one meal
+  const later = (date: number) => day([ate(8, 300, date), ate(9, 700, date + 1), ate(9, 600, date + 1)])
+  expect(shouldAskEating({ ...base, days: { '2026-01-08': later(8), '2026-01-05': later(5) } }, '2026-01-09')).toBe(false)
 })

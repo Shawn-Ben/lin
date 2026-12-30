@@ -102,10 +102,32 @@
   border-radius: 2px;
   background: #fff;
 }
+.streak-day button {
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 12px;
+}
+.streak-day button:focus-visible {
+  outline-offset: -3px;
+}
+.streak-day .flame svg {
+  transition: transform 0.32s var(--spring);
+}
+.streak-day:has(button:active) .flame svg {
+  transform: scale(0.78);
+  transition-duration: 0.04s;
+}
 .streak-next {
-  padding: 4px var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 calc(var(--gutter) - 8px) 0 var(--gutter);
   color: var(--ink-soft);
   font-size: 0.9375rem;
+}
+.streak-next .link {
+  flex: none;
 }
 .streak-next strong {
   color: #fff;

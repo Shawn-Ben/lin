@@ -51,11 +51,13 @@
     border-color 0.2s,
     color 0.1s;
 }
-.goal-tick:active span {
+.goal-tick:active span,
+.goal-line:active .goal-tick span {
   transform: scale(0.8);
   transition-duration: 0.04s;
 }
-.goal-tick[aria-checked='true'] span {
+.goal-tick[aria-checked='true'] span,
+.goal-line[aria-checked='true'] .goal-tick span {
   border-color: var(--ember);
   background: var(--ember);
   color: #1a0a03;
@@ -157,4 +159,16 @@
 }
 .goal-actions .link {
   color: var(--bad);
+}
+.goal-line {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border-radius: 10px;
+}
+.goal-line:focus-visible {
+  outline-offset: -3px;
+}
+.goals.past {
+  padding-top: 20px;
 }

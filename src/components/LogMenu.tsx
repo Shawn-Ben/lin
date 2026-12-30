@@ -8,7 +8,7 @@ import { CaloriesIcon, FeelIcon, Plus, ProteinIcon, ScaleIcon, SearchIcon, Water
 import { PhotoTiles } from './PhotoTiles.tsx'
 import './LogMenu.css'
 
-type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onWeigh: (() => void) | null; onFeel: () => void }
+type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onWeigh: (() => void) | null; onFeel: (() => void) | null; about: string | null }
 
 const ITEMS = [
   { id: 'muscles', name: 'Workout', icon: <WorkoutIcon /> },
@@ -25,7 +25,7 @@ export function LogMenu({ open, ...props }: Props & { open: boolean }) {
 const WIDTH = 358
 const EDGE = 16
 
-function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel }: Props) {
+function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel, about }: Props) {
   const host = useRef<HTMLDialogElement>(null)
   const [from, setFrom] = useState(() => anchor.current!.getBoundingClientRect())
   useModal(host)
@@ -60,6 +60,11 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel }: Pro
         exit={{ scale: 0.2, opacity: 0 }}
         transition={{ ...settle, duration: 0.34, opacity: { duration: 0.16 } }}
       >
+        {about && (
+          <p className="log-about">
+            Adding to <b>{about}</b>
+          </p>
+        )}
         <PhotoTiles onPhoto={onPhoto} />
         <div className="log-keys">
           <button type="button" className="key dark wide" onClick={onFood}>
@@ -73,15 +78,17 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onWeigh, onFeel }: Pro
             </button>
           ))}
           {onWeigh && (
-            <button type="button" className="key dark" onClick={onWeigh}>
+            <button type="button" className={onFeel ? 'key dark' : 'key dark wide'} onClick={onWeigh}>
               <ScaleIcon />
               Weigh in
             </button>
           )}
-          <button type="button" className={onWeigh ? 'key dark' : 'key dark wide'} onClick={onFeel}>
-            <FeelIcon />
-            How I feel
-          </button>
+          {onFeel && (
+            <button type="button" className={onWeigh ? 'key dark' : 'key dark wide'} onClick={onFeel}>
+              <FeelIcon />
+              How I feel
+            </button>
+          )}
         </div>
       </motion.div>
       <button type="button" className="add log-close" aria-label="Close" onClick={onClose} style={{ left: from.left, top: from.top, width: from.width, height: from.height }}>

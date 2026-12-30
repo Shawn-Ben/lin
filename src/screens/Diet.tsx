@@ -5,9 +5,9 @@ import { FoodList } from '../food/FoodList.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
 import { MealIdeas } from '../food/MealIdeas.tsx'
 import { TreatMeal } from '../food/TreatMeal.tsx'
-import type { DateKey } from '../lib/dates.ts'
+import { addDays, type DateKey } from '../lib/dates.ts'
 import { useFoodBank } from '../lib/foodBank.ts'
-import { goTo } from '../lib/page.ts'
+import { goTo, openDay } from '../lib/page.ts'
 import { dayOf, type Data, type WidgetId } from '../lib/store.ts'
 import { Card } from '../widgets/cards.tsx'
 import './pages.css'
@@ -46,6 +46,9 @@ export function Diet({ data, today, onLog, onFood }: Props) {
           </button>
         </div>
         <FoodList day={day} onOpen={(food) => onFood({ kind: 'edit', food })} />
+        <button type="button" className="link forgot" onClick={() => openDay(addDays(today, -1))}>
+          Forgot something yesterday?
+        </button>
       </section>
       <EatingCheck data={data} today={today} />
       <MealIdeas data={data} today={today} />
