@@ -1,23 +1,37 @@
-// Part of the service worker (see vite.config.ts), so it works while Lin is closed. Reminders arrive empty, and the text is written here.
+// Part of the service worker (see vite.config.ts), so it works while Lin is closed.
 self.addEventListener('push', (event) => {
+  let sent = null
+  try {
+    sent = event.data?.json()
+  } catch {
+    // Not from this version of Lin: the text below still works
+  }
   const weekend = [6, 0].includes(new Date().getDay())
+  const kind = sent?.kind ?? (weekend ? 'weigh' : 'hello')
+  const [title, body, page] =
+    kind === 'own'
+      ? [sent.text || 'Time to log your day', 'Tap to open Lin.', 'home']
+      : kind === 'weigh'
+        ? ['Time for your weigh-in', 'Before breakfast works best. It takes a few seconds.', 'workout']
+        : ['Notifications are on', 'Lin can now remind you on this device.', 'home']
   event.waitUntil(
-    self.registration.showNotification(weekend ? 'Time for your weigh-in' : 'Your Saturday reminder is on', {
-      body: weekend ? 'Before breakfast works best. It takes a few seconds.' : 'You’ll hear from Lin on Saturday at 8 in the morning.',
+    self.registration.showNotification(title, {
+      body,
       icon: '/icon-192.png',
-      tag: 'weigh-in',
-      data: { url: '/#workout' },
+      tag: kind === 'own' ? `own-${sent.id}` : kind,
+      renotify: true, // the same reminder makes a sound again the next day, even when the old one is still there
+      data: { page },
     }),
   )
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const { url } = event.notification.data
+  const { page } = event.notification.data
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => {
-      if (!open.length) return self.clients.openWindow(url)
-      open[0].postMessage({ goTo: 'workout' })
+      if (!open.length) return self.clients.openWindow(`/#${page}`)
+      open[0].postMessage({ goTo: page })
       return open[0].focus()
     }),
   )

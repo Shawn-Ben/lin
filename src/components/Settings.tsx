@@ -1,20 +1,28 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { MOST_ALARMS } from '../lib/alarms.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { connectBukas, disconnectBukas, syncBukas, useBukas } from '../lib/bukas.ts'
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates.ts'
 import { blockedPeople, unblock, type Blocked } from '../lib/friends.ts'
 import { usesWeight } from '../lib/progress.ts'
-import { reminderNow, turnOffReminder, turnOnReminder, type Reminder } from '../lib/reminders.ts'
-import { setData, type Data } from '../lib/store.ts'
+import { setData, type Alarm, type Data } from '../lib/store.ts'
 import { syncNow, useSync } from '../lib/sync.ts'
 import { showToast } from '../lib/toast.ts'
 import { Ban, Bell, ChevronRight, Cloud, Info, ScaleIcon, Tasks } from './Icons.tsx'
+import { AlarmForm, Reminders } from './Reminders.tsx'
 import type { SettingsView } from './settingsViews.ts'
 import { SwitchRow } from './Switch.tsx'
 
 type Props = { view: SettingsView; onView: (view: SettingsView) => void; data: Data }
 
 export function Settings({ view, onView, data }: Props) {
+  const [alarm, setAlarm] = useState<Alarm | null>(null) // the one being changed; null = a new one
+  const open = (alarm: Alarm | null) => {
+    setAlarm(alarm)
+    onView('reminder')
+  }
+  if (view === 'reminders') return <Reminders data={data} onOpen={open} />
+  if (view === 'reminder') return <AlarmForm alarm={alarm} full={data.alarms.length >= MOST_ALARMS} onDone={() => onView('reminders')} />
   if (view === 'bukas') return <Bukas data={data} />
   if (view === 'blocked') return <BlockedList />
   if (view === 'model') return <Model />
@@ -25,16 +33,27 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
   const bukas = useBukas()
   return (
     <div className="profile">
-      {usesWeight(data) && (
+      {(accountsConnected || usesWeight(data)) && (
         <div className="settings">
-          <SwitchRow
-            icon={<ScaleIcon />}
-            name="Ask me every Saturday"
-            about="Shows a weigh-in card. You can still weigh in any day from the + button."
-            on={data.weighAsk}
-            onChange={(weighAsk) => setData((d) => ({ ...d, weighAsk }))}
-          />
-          {accountsConnected && <ReminderRow asks={data.weighAsk} />}
+          {accountsConnected && (
+            <button type="button" className="setting" onClick={() => onView('reminders')}>
+              <Bell />
+              <b>
+                Reminders
+                <small>Choose the time and the days</small>
+              </b>
+              <ChevronRight />
+            </button>
+          )}
+          {usesWeight(data) && (
+            <SwitchRow
+              icon={<ScaleIcon />}
+              name="Ask me every Saturday"
+              about="Shows a weigh-in card. You can still weigh in any day from the + button."
+              on={data.weighAsk}
+              onChange={(weighAsk) => setData((d) => ({ ...d, weighAsk }))}
+            />
+          )}
         </div>
       )}
       <div className="settings">
@@ -63,54 +82,6 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
         </button>
       </div>
     </div>
-  )
-}
-
-const REMINDER: Record<Reminder, string> = {
-  off: 'A notification on Saturdays at 8 in the morning.',
-  on: 'On for this device. Saturdays at 8 in the morning.',
-  install: 'First add Lin to your Home Screen, then turn this on from there.',
-  blocked: 'Notifications are blocked for Lin. Allow them in this device’s settings first.',
-  missing: 'This browser can’t show reminders.',
-}
-function ReminderRow({ asks }: { asks: boolean }) {
-  const [now, setNow] = useState<Reminder | null>(null)
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    let here = true
-    const look = () => void reminderNow().then((r) => here && setNow(r))
-    look()
-    // Coming back from the phone's settings
-    document.addEventListener('visibilitychange', look)
-    return () => {
-      here = false
-      document.removeEventListener('visibilitychange', look)
-    }
-  }, [])
-  const change = async (on: boolean) => {
-    setBusy(true)
-    try {
-      if (on) setNow(await turnOnReminder())
-      else {
-        await turnOffReminder()
-        setNow('off')
-      }
-    } catch (e) {
-      showToast((e as Error).message)
-      setNow(await reminderNow())
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <SwitchRow
-      icon={<Bell />}
-      name="Remind me on this device"
-      about={!asks && now !== 'on' ? 'Turn on the Saturday question first.' : busy ? 'One moment…' : REMINDER[now ?? 'off']}
-      on={now === 'on'}
-      disabled={busy || (now !== 'on' && (!asks || now !== 'off'))}
-      onChange={change}
-    />
   )
 }
 

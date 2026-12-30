@@ -28,7 +28,7 @@ export function ProfileSheet({ task, onTask, ...props }: Props) {
   if (task && task !== shown) setShown(task)
   const mustName = status === 'needs_name'
   const title = photo ? 'Fit your photo' : shown === 'menu' ? 'Profile' : shown === 'name' ? (mustName ? 'Choose your name' : 'Change name') : SETTINGS_TITLE[shown]
-  const back = photo ? () => setPhoto(null) : shown === 'menu' || (shown === 'name' && mustName) ? undefined : () => onTask(shown === 'name' || shown === 'settings' ? 'menu' : 'settings')
+  const back = photo ? () => setPhoto(null) : shown === 'menu' || (shown === 'name' && mustName) ? undefined : () => onTask(shown === 'name' || shown === 'settings' ? 'menu' : shown === 'reminder' ? 'reminders' : 'settings')
   return (
     <Sheet open={task !== null} title={title} onClose={close} onBack={back}>
       {photo ? (
@@ -130,7 +130,7 @@ function Menu({ user, data, onLeave, onAnswers, onClose, onName, onSettings, onP
           <Gear />
           <b>
             Settings
-            <small>Weigh-ins, syncing, Bukas, blocked people</small>
+            <small>Reminders, weigh-ins, syncing, Bukas</small>
           </b>
           <ChevronRight />
         </button>

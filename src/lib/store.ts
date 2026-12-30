@@ -44,6 +44,8 @@ export type Treat = { kcal: number; from: DateKey } // a planned big meal. `from
 export type Tuned = { day: DateKey; from: number; to: number; scale: number; seen: boolean } // the last time the scale corrected the calorie goal
 export type Schedule = { days: number[]; time: string } // workout days to put in Bukas. Monday = 0
 
+export type Alarm = { id: string; text: string; days: number[]; time: string; on: boolean } // your own reminder. Monday = 0, time = "19:00"
+
 export type Data = {
   version: 2
   sample: boolean
@@ -61,6 +63,8 @@ export type Data = {
   trainWeeks: DateKey[] // Mondays of the weeks that reached it; saved, so changing the goal never rewrites past weeks
   weighSkip: DateKey | null // the Saturday whose weigh-in was skipped
   weighAsk: boolean // whether to ask every Saturday
+  weighRemind: boolean // whether phones get a notification for it
+  alarms: Alarm[]
   gear: Gear // what there is to train with
   pain: Record<string, DateKey> // exercise -> the last day it hurt
   meals: number // meals a day
@@ -106,6 +110,8 @@ export function emptyData(): Data {
     trainWeeks: [],
     weighSkip: null,
     weighAsk: true,
+    weighRemind: true,
+    alarms: [],
     gear: 'gym',
     pain: {},
     meals: 3,

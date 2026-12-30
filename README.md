@@ -29,7 +29,7 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |
 | `src/lib` | Saved data, syncing between devices, login, dates, photo sending, the connection to Bukas |
 | `supabase/functions/read-food` | Runs on Supabase. Sends a food photo, or typed food names, to Gemini and returns the answer. |
-| `supabase/functions/remind` | Runs on Supabase every hour. Sends the Saturday weigh-in reminder. |
+| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders and the Saturday weigh-in. |
 | `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, synced logs and reminders |
 | `public/push.js` | Shows the reminder on your phone while Lin is closed |
 

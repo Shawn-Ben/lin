@@ -1,0 +1,63 @@
+.alarms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.alarm {
+  display: flex;
+  align-items: stretch;
+}
+.alarm + .alarm {
+  border-top: 1px solid var(--line);
+}
+.alarm-open {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 4px 13px 16px;
+  text-align: left;
+  transition:
+    opacity 0.2s,
+    background-color 0.2s;
+}
+button.alarm-open:active {
+  background: rgb(255 255 255 / 0.1);
+  transition-duration: 0.04s;
+}
+.alarm-open strong {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.alarm-open b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.alarm-open small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.alarm.off .alarm-open strong,
+.alarm.off .alarm-open b {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.alarm-switch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 16px 0 12px;
+}
+.alarm-switch:active > .switch::after {
+  width: 31px;
+}
+.alarm-switch[aria-checked='true']:active > .switch::after {
+  translate: 17px;
+}
+.alarm-open:focus-visible,
+.alarm-switch:focus-visible {
+  border-radius: 22px;
+  outline-offset: -3px;
+}
