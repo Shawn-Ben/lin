@@ -3,6 +3,7 @@ import { useDeferredValue, useRef, useState } from 'react'
 import { More, Pencil, Plus, Trash } from '../components/Icons.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
 import { SearchField } from '../food/BankSearch.tsx'
+import { newDish } from '../food/dishes.ts'
 import { servingOf } from '../food/words.ts'
 import { NUTRIENT } from '../engine/food.ts'
 import { accountsConnected } from '../lib/auth.ts'
@@ -39,7 +40,7 @@ const letterOf = (f: BankFood) => {
 type Open = { food: BankFood; at: DOMRect }
 
 export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
-  const { foods, problem } = useFoodBank()
+  const { foods, problem } = useFoodBank({ fresh: 2000 }) // others may have just added something
   const [typed, setTyped] = useState('')
   const [show, setShow] = useState<Show>('az')
   const [type, setType] = useState<FoodType | ''>('')
@@ -110,6 +111,11 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
             {words && (
               <button type="button" className="key dark block" onClick={() => onFood({ kind: 'bank-save', food: { name: words, ...(type && { type }) }, log: false })}>
                 <Plus /> <span className="cut">Add “{words}”</span>
+              </button>
+            )}
+            {words && (
+              <button type="button" className="key dark block" onClick={() => onFood(newDish(words))}>
+                <Plus /> Make it from ingredients
               </button>
             )}
           </div>

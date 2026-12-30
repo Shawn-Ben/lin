@@ -5,15 +5,15 @@ const PAGES = ['home', 'workout', 'diet', 'food-bank', 'friends', 'day'] as cons
 export type Page = (typeof PAGES)[number]
 
 // The page lives in the address (#diet), so the back button and back swipe work
-const read = (): Page => PAGES.find((p) => location.hash.slice(1).split('/')[0] === p) ?? 'home'
+export const readPage = (): Page => PAGES.find((p) => location.hash.slice(1).split('/')[0] === p) ?? 'home'
 const watch = (l: () => void) => {
   addEventListener('hashchange', l)
   return () => removeEventListener('hashchange', l)
 }
-export const usePage = () => useSyncExternalStore(watch, read)
+export const usePage = () => useSyncExternalStore(watch, readPage)
 
 export function goTo(page: Exclude<Page, 'day'>) {
-  if (page === read()) scrollTo({ top: 0, behavior: 'smooth' })
+  if (page === readPage()) scrollTo({ top: 0, behavior: 'smooth' })
   else location.hash = page
 }
 
@@ -29,7 +29,7 @@ export function useOpenDay(today: DateKey): DateKey | null {
 
 let from: Exclude<Page, 'day'> = 'home'
 export function openDay(day: DateKey) {
-  const page = read()
+  const page = readPage()
   if (page !== 'day') {
     from = page
     location.hash = `day/${day}`

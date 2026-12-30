@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Flame, Plus } from '../components/Icons.tsx'
 import { PastGoals } from '../components/Goals.tsx'
+import { canCopy } from '../food/recent.ts'
 import { FoodList } from '../food/FoodList.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
 import { addDays, fromKey, MONTHS, weekOf, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
@@ -37,6 +38,13 @@ export function Day({ data, day, today, onLog, onFood, onExercise, onCardio }: P
         <button type="button" className="key dark block" onClick={() => onFood({ kind: 'new' })}>
           <Plus /> Add food
         </button>
+        {canCopy(data, day) && (
+          <div className="section-links">
+            <button type="button" className="link" onClick={() => onFood({ kind: 'copy' })}>
+              Copy food from the day before
+            </button>
+          </div>
+        )}
       </section>
       <section className="section" aria-labelledby="day-workout">
         <h2 id="day-workout">Workout</h2>

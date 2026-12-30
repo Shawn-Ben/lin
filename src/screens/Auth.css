@@ -33,7 +33,7 @@
   margin-bottom: 18px;
   font-size: 2rem;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--tight));
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -80,7 +80,7 @@
   color: var(--ink-soft);
 }
 .password button:active {
-  background: rgb(255 255 255 / 0.12);
+  background: light-dark(color-mix(in srgb, var(--shade) 8%, transparent), rgb(255 255 255 / 0.12));
 }
 .auth-more {
   display: grid;

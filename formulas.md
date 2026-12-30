@@ -1094,3 +1094,18 @@ After a weigh-in Lin asks "Do you want to…" with six goals. The last answer is
 - The start of the 4 weeks in 13.3 doesn't move, so weighing in every week doesn't stop that correction.
 - Everything can be undone at once.
 - Not asked: people under 18, people who ticked a health reason, and when an earlier day is fixed. For them, and for people who skipped the questions, training stays as in 13.2 and there is no cardio goal.
+
+### 13.14 Homemade dishes and recipes
+
+- One serving is everything that went in, divided by the number of servings. If the person weighed the finished dish, a portion in grams is that part of the whole.
+- **Raw weights go in, nothing is added or taken away for cooking.** Water that boils off changes the weight but not the calories, which is why weighing the finished dish works. Two things are ignored: fat that is poured away, and vitamins and salt that get lost. So calories can be a little too high for food that is drained.
+- When an ingredient doesn't list a number, such as sugar, the dish shows "at least" for it. A missing number never counts as 0.
+- The numbers of the raw ingredients come from USDA FoodData Central, like the other starter foods (10).
+- The built-in recipes were written for Lin and don't come from your papers. Their calories are worked out the same way. With recipes from the AI, the AI only picks the ingredients and the amounts, and Lin does the math.
+- Every recipe with raw meat, fish or eggs says how to tell that it is cooked through, because undercooked food can make someone ill.
+
+### 13.15 Saved workouts and copied food
+
+- Starting a saved workout fills in the sets of the last time. The advice from 13.1 stays next to it. A set only counts once the person saves it, so skipped exercises add nothing.
+- Food copied from the day before keeps its time of day. Otherwise a whole copied day would look like one big meal in the check from 13.4.
+- A recent food that is added again gets the time it was added.

@@ -1,11 +1,13 @@
 import { call } from './api.ts'
 import { confirmPassword, logOut, supabase } from './auth.ts'
 import { turnOffReminder } from './reminders.ts'
+import { forgetLook } from '../looks/look.ts'
+import { removePicture } from '../looks/picture.ts'
 import { showToast } from './toast.ts'
 
 // Removes what this device keeps about one account
 function forget(id: string) {
-  const mine = [`fitness.${id}`, `lin.sync.${id}`, `lin.bukas.${id}`, `lin.profile.${id}`, 'lin.rest', 'lin.foods', 'lin.reminder']
+  const mine = [`fitness.${id}`, `lin.sync.${id}`, `lin.bukas.${id}`, `lin.profile.${id}`, `lin.dish.${id}`, 'lin.rest', 'lin.foods', 'lin.reminder']
   const login = Object.keys(localStorage).filter((k) => /^sb-.+-auth-token/.test(k))
   for (const key of [...mine, ...login]) localStorage.removeItem(key)
 }
@@ -27,6 +29,8 @@ async function clearDevice(id: string) {
   await logOut().catch(() => {})
   const stuck = (await (await supabase()).auth.getSession().catch(() => null))?.data.session
   forget(id)
+  forgetLook()
+  await removePicture() // your own photo behind the pages
   if (stuck) location.reload()
 }
 

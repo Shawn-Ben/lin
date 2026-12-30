@@ -13,7 +13,7 @@ function move(s: Spring, dt: number, pull: number): boolean {
 }
 
 const HALF = Math.PI // half a turn
-export type Goal = { shape: number; tall: number; heat: number[]; grow: number[]; chosen: Choice; back: boolean }
+export type Goal = { shape: number; tall: number; heat: number[]; grow: number[]; chosen: Choice; back: boolean; light: boolean; color: string }
 
 // Moves the 3D body smoothly to wherever it should be, and only draws while something is moving
 export class Mover {
@@ -26,6 +26,8 @@ export class Mover {
   private now = NOTHING_CHOSEN
   private old = NOTHING_CHOSEN
   private turn = spring(1) // from the old choice to the new one
+  private light = false
+  private color = 'default'
   private frame = 0
   private last = 0
   private drawn = NaN
@@ -53,6 +55,8 @@ export class Mover {
   aim(goal: Goal) {
     this.shape.to = goal.shape
     this.tall.to = goal.tall
+    this.light = goal.light
+    this.color = goal.color
     this.heat.forEach((s, i) => (s.to = goal.heat[i]))
     this.grow.forEach((s, i) => (s.to = goal.grow[i]))
     if (goal.chosen.some((n, i) => n !== this.now[i])) {
@@ -81,7 +85,7 @@ export class Mover {
       else if (move(s, dt, s === this.angle ? 9 : s === this.turn ? 16 : 6)) busy = true
     }
     if (this.drawn !== this.shape.at) this.view?.setShape((this.drawn = this.shape.at))
-    this.view?.draw({ angle: this.angle.at, tall: this.tall.at, heat: this.heat.map((s) => s.at), grow: this.grow.map((s) => s.at), now: this.now, old: this.old, turn: this.turn.at })
+    this.view?.draw({ angle: this.angle.at, tall: this.tall.at, heat: this.heat.map((s) => s.at), grow: this.grow.map((s) => s.at), now: this.now, old: this.old, turn: this.turn.at, light: this.light, color: this.color })
     this.frame = busy ? requestAnimationFrame(this.step) : 0
   }
 

@@ -20,14 +20,14 @@
     background-color 0.2s;
 }
 button.alarm-open:active {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--tap);
   transition-duration: 0.04s;
 }
 .alarm-open strong {
   display: block;
   font-size: 1.75rem;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--tight));
   line-height: 1.15;
 }
 .alarm-open b {
@@ -58,6 +58,6 @@ button.alarm-open:active {
 }
 .alarm-open:focus-visible,
 .alarm-switch:focus-visible {
-  border-radius: 22px;
+  border-radius: var(--radius-box);
   outline-offset: -3px;
 }

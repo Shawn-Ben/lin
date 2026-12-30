@@ -41,7 +41,7 @@
   outline: none;
   font-size: 2rem;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--tight));
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -66,7 +66,7 @@
   gap: 8px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 22px var(--gutter) calc(18px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, #000 22px);
+  background: linear-gradient(transparent, var(--bg) 22px);
 }
 .ask .problem {
   justify-self: start;
@@ -97,7 +97,7 @@
   margin: 0;
   border: 1.5px solid var(--field-line);
   border-radius: 9px;
-  background: #0d0b0a center / 18px no-repeat;
+  background: var(--field) center / 18px no-repeat;
   appearance: none;
   transition: transform 0.32s var(--spring);
 }
@@ -106,9 +106,12 @@
   transition-duration: 0.04s;
 }
 .ask-tick input:checked {
-  border-color: #f7f3f0;
-  background-color: #f7f3f0;
+  border-color: var(--picked);
+  background-color: var(--picked);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%2314100e' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 9.500 3.700 3.700 7.300-8'/%3E%3C/svg%3E");
+}
+:root[data-theme='light'] .ask-tick input:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 9.500 3.700 3.700 7.300-8'/%3E%3C/svg%3E");
 }
 .ask-tick small {
   display: block;
@@ -122,8 +125,8 @@
   gap: 14px;
   padding: 26px 22px 22px;
   border-radius: var(--radius-card);
-  background: linear-gradient(to top, #d9713a 0, #b84a16 26px, #9c3a10 34%, #6b220c 60%, #40160a 82%, #2f130b);
-  box-shadow: inset 0 0 0 1px rgb(255 226 210 / 0.12);
+  background: linear-gradient(to top, var(--e2) 0, var(--e3) 26px, var(--e4) 34%, var(--e5) 60%, var(--e6) 82%, var(--e7));
+  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--rim) 16%, transparent), color-mix(in srgb, var(--gleam) 12%, transparent));
 }
 .ask-card .dots {
   max-width: 100%;
@@ -133,7 +136,7 @@
 .ask-card h2 {
   font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
 }
 .bmi-marks {
   position: relative;
@@ -148,12 +151,12 @@
 }
 .ask-protein {
   padding-top: 14px;
-  border-top: 1px solid rgb(255 255 255 / 0.22);
+  border-top: 1px solid light-dark(color-mix(in srgb, var(--shade) 25%, transparent), rgb(255 255 255 / 0.22));
 }
 .ask-protein strong {
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
 }
 
 .ask-list {

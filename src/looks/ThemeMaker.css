@@ -1,0 +1,307 @@
+.maker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.maker section {
+  min-width: 0;
+}
+.maker h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.02em * var(--tight));
+}
+.maker h4 {
+  margin: 18px 0 10px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.maker .problem:empty {
+  display: none;
+}
+.maker .maker-about {
+  padding: 12px 0 14px;
+}
+.maker-about + h4 {
+  margin-top: 0;
+}
+
+/* A piece of the app, in the look that is on */
+.maker-view {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: end;
+  align-items: center;
+  gap: 12px;
+  height: 190px;
+  padding: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-box);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.maker-view > .card {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: space-between;
+  height: 92px;
+  padding: 13px 15px;
+  font-weight: 500;
+}
+.maker-view .card b {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.04em * var(--tight));
+  line-height: 1.1;
+}
+.maker-view .card small {
+  color: var(--on-card-soft);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.maker-view > .key {
+  position: relative;
+  margin: 0 0 4px;
+}
+.maker-view > .round {
+  position: relative;
+  background: var(--glow);
+  color: var(--on-glow);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px 10px;
+}
+.tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.32s var(--spring);
+}
+.tile:active {
+  transform: scale(0.95);
+  transition-duration: 0.04s;
+}
+.tile-name {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tile[aria-pressed='true'] .tile-name {
+  font-weight: 600;
+}
+:is(.sample, .letters, .swatch, .scene) {
+  position: relative;
+  display: block;
+  height: 70px;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tile[aria-pressed='true'] > :first-child {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.tile:focus-visible {
+  outline: none;
+}
+.tile:focus-visible > :first-child,
+.tile:has(:focus-visible) .scene {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.tile > i {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--picked);
+  color: var(--on-picked);
+}
+.tile > i svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sample {
+  background: var(--bg);
+  color: var(--ink);
+}
+.sample-card {
+  position: absolute;
+  inset: 12px 34% 16px 12px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(to top, var(--e3), var(--card) 90%);
+  box-shadow: var(--c-edge, inset 0 0 0 1px var(--hair-soft)), var(--c-shadow, 0 0 #0000);
+}
+.sample-key {
+  position: absolute;
+  right: 11px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: var(--radius-key);
+  background: var(--picked);
+  color: var(--on-picked);
+  box-shadow: var(--k-shadow, 0 3px 0 var(--picked-edge));
+  font-size: 0.875rem;
+}
+.sample-key b {
+  font-family: var(--font-head, var(--font));
+  font-weight: 600;
+}
+
+.letters {
+  display: grid;
+  align-content: center;
+  background: var(--raised);
+  font-family: var(--font);
+}
+.letters b {
+  font-family: var(--font-head, var(--font));
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.letters span {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* The page, a card on it, and the glow */
+.swatch {
+  background: var(--bg);
+}
+.swatch > span {
+  position: absolute;
+  inset: 26% 0 0 26%;
+  border-radius: 14px 0 0;
+  background: linear-gradient(135deg, var(--card) 45%, var(--low) 45% 66%, var(--glow) 66%);
+}
+:is(.swatch, .scene).new {
+  display: grid;
+  place-items: center;
+  background: var(--raised);
+  color: var(--accent);
+}
+.swatch.gothic {
+  background: #17171a;
+  color: #fff;
+}
+.scene {
+  background: var(--bg);
+}
+
+.presets {
+  display: flex;
+  gap: 12px;
+  margin: 0 -24px;
+  padding: 14px 24px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding: 24px;
+  scrollbar-width: none;
+}
+.presets .tile {
+  flex: none;
+  width: 104px;
+}
+.preset-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+.preset-tools .round:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.maker .key.small svg {
+  width: 18px;
+  height: 18px;
+}
+.preset-view .sample {
+  height: 110px;
+}
+.preset-view .sample-key {
+  min-width: 72px;
+  height: 46px;
+  font-size: 1.125rem;
+}
+
+.color-field {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: end;
+  gap: 12px;
+}
+.color-field input[type='color'] {
+  width: 76px;
+  height: 52px;
+  padding: 0;
+  border: 1.5px solid var(--field-line);
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  overflow: hidden;
+}
+.color-field input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-field input[type='color']::-webkit-color-swatch {
+  border: 0;
+}
+.color-field input[type='color']::-moz-color-swatch {
+  border: 0;
+}
+
+.picture-frame {
+  position: relative;
+  width: min(100%, 220px);
+  aspect-ratio: 9 / 17;
+  max-height: 46dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #0d0b0a;
+  cursor: grab;
+  touch-action: none;
+}
+.picture-frame:active {
+  cursor: grabbing;
+}
+.slider {
+  display: grid;
+  gap: 2px;
+}
+.slider > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.slider b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

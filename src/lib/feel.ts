@@ -1,7 +1,7 @@
 import { addDays, type DateKey } from './dates.ts'
 import { answersOf } from './progress.ts'
 import { dayOf, type Data, type Feeling } from './store.ts'
-import { loggedAt } from './treats.ts'
+import { lastEaten } from './treats.ts'
 
 // "How are you feeling?": formulas.md section 6. Tips may help; they never promise anything.
 export type Asked = { feeling: Exclude<Feeling, 'good'>; danger: boolean; diabetes: boolean; sleep: number; ateLately: boolean; hour: number; bedtime: string; adult: boolean; care: boolean }
@@ -52,7 +52,7 @@ export function tiredForWeeks(data: Data, today: DateKey): boolean {
 const RECENT = 3 // hours
 export function startFrom(data: Data, today: DateKey, now = new Date()) {
   const { foods, sleep } = dayOf(data, today)
-  const last = Math.max(0, ...foods.map(loggedAt))
+  const last = lastEaten(foods, now.getTime())
   const a = answersOf(data)
   return { sleep, ateLately: now.getTime() - last < RECENT * 3_600_000, adult: (a?.age ?? 0) >= 18, care: a?.care ?? false }
 }

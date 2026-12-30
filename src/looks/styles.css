@@ -1,0 +1,448 @@
+/* The styles from Bukas on Lin's own parts. Default has no rules here: that is the look in all the other files.
+   A style only changes corners, edges, shadows and how a button moves. Colors come from the color theme, letters from fonts.css.
+   Edges are drawn as shadows or outlines, so nothing changes size and no text wraps differently.
+     buttons  .key .round .set-tick .photo-tile .day-key and the bar's own
+     cards    .card and everything else that sits on the page as a block
+     floating .sheet .log-menu .bank-menu .toast .tray */
+:root[data-style],
+[data-sample] {
+  --line-ink: color-mix(in srgb, var(--ink) 50%, transparent);
+  --k-shadow: 0 0 #0000;
+  --k-down: 0 0 #0000;
+  --k-move: scale(0.97);
+  --c-edge: 0 0 #0000; /* the line around a card */
+  --c-shadow: 0 0 #0000;
+  --f-shadow: 0 18px 44px -18px rgb(0 0 0 / 0.6);
+}
+:root[data-style] :is(.key, .round, .set-tick, .photo-tile, .day-key, .tray button:not(.add), .add, .frame-tool span) {
+  box-shadow: var(--k-shadow);
+}
+:root[data-style] :is(.key, .set-tick, .photo-tile):is(:active:not(:disabled), [aria-pressed='true'], [aria-checked='true']) {
+  box-shadow: var(--k-down);
+  transform: none;
+}
+:root[data-style] :is(.key, .round, .set-tick, .photo-tile, .day-key, .tray button, .add):active:not(:disabled) {
+  box-shadow: var(--k-down);
+  transform: var(--k-move);
+}
+:root[data-style] .segmented .pill {
+  box-shadow: none;
+}
+:root[data-style] :is(.card, .level-card, .settings, .servings, .dish-draft, .treat-sum, .supp-doctor, .rest-in, .ask-card, .weigh-card, .tips, .eating-ask, .friend-who, .grid-empty, .compare-stage) {
+  box-shadow: var(--c-edge), var(--c-shadow);
+}
+:root[data-style] .card::after {
+  box-shadow: var(--c-edge); /* on top of the glow */
+}
+:root[data-style] :is(.log-menu, .bank-menu, .toast, .tray) {
+  border: 0;
+  box-shadow: var(--f-shadow);
+}
+
+/* Original: Bukas's first look. Dashed stitches on fat round buttons. */
+:root[data-style='original'],
+[data-sample='original'] {
+  --radius-card: 16px;
+  --radius-sheet: 22px;
+  --radius-box: 14px;
+  --k-shadow: 0 2px 5px 1px rgb(0 0 0 / 0.4);
+  --k-down: 0 1px 2px 1px rgb(0 0 0 / 0.4);
+  --k-move: translate(1px, 1px);
+  --c-edge: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --c-shadow: 0 4px 0 light-dark(color-mix(in srgb, var(--shade) 28%, transparent), rgb(0 0 0 / 0.55));
+  --f-shadow: 0 5px 0 light-dark(color-mix(in srgb, var(--shade) 28%, transparent), rgb(0 0 0 / 0.55)), 0 20px 50px rgb(0 0 0 / 0.35);
+}
+:root[data-style='original'] :is(.key, .tray button:not(.add), .add, .photo-tile) {
+  outline: 1.5px dashed color-mix(in srgb, currentColor 50%, transparent);
+  outline-offset: -5px;
+}
+:root[data-style='original'] :is(.key, .tray button, .photo-tile):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Clean: thin lines and nothing else */
+:root[data-style='clean'],
+[data-sample='clean'] {
+  --radius-card: 14px;
+  --radius-sheet: 18px;
+  --radius-box: 14px;
+  --radius-key: 12px;
+  --radius-small: 12px;
+  --radius-round: 14px;
+  --k-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+  --k-down: inset 0 1px 3px rgb(0 0 0 / 0.2);
+  --k-move: none;
+  --c-edge: inset 0 0 0 1px var(--hair);
+  --c-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+  --f-shadow: inset 0 0 0 1px var(--hair), 0 10px 30px rgb(0 0 0 / 0.18);
+}
+
+/* Pixelated: square, on a grid, with a hard shadow */
+:root:is([data-style='pixel'], [data-style='square'], [data-style='terminal']) :is(:not(.sample, .sample *)) {
+  &,
+  &::before,
+  &::after {
+    border-radius: 0 !important;
+  }
+}
+:is([data-sample='pixel'], [data-sample='square'], [data-sample='terminal']) {
+  --radius-card: 0px;
+  --radius-key: 0px;
+}
+:root[data-style='pixel'],
+[data-sample='pixel'] {
+  --px: light-dark(var(--ink), color-mix(in srgb, var(--ink) 42%, #000));
+  --k-shadow: inset 0 0 0 2px var(--px), 3px 3px 0 var(--px);
+  --k-down: inset 0 0 0 2px var(--px);
+  --k-move: translate(3px, 3px);
+  --c-shadow: 4px 4px 0 var(--px);
+  --f-shadow: 0 0 0 2px var(--px), 6px 6px 0 rgb(0 0 0 / 0.5);
+  --c-edge: inset 0 0 0 2px var(--px);
+}
+:root[data-style='pixel']:not([data-bg]) body {
+  background:
+    linear-gradient(var(--hair-soft) 2px, transparent 2px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--hair-soft) 2px, transparent 2px) 0 0 / 16px 16px,
+    var(--bg);
+}
+
+/* Square: flat blocks with a step of shadow */
+:root[data-style='square'],
+[data-sample='square'] {
+  --k-shadow: 3px 3px 0 var(--line-ink);
+  --k-down: 1px 1px 0 var(--line-ink);
+  --k-move: translate(2px, 2px);
+  --c-shadow: 4px 4px 0 light-dark(color-mix(in srgb, var(--shade) 26%, transparent), color-mix(in srgb, var(--gleam) 26%, transparent));
+  --f-shadow: 5px 5px 0 rgb(0 0 0 / 0.3);
+}
+
+/* Fancy and Glass: frost, with the page's own light shining through */
+:root:is([data-style='fancy'], [data-style='glass']),
+:is([data-sample='fancy'], [data-sample='glass']) {
+  --radius-card: 24px;
+  --radius-sheet: 28px;
+  --radius-key: 999px;
+  --radius-small: 999px;
+  --frost: 22px;
+  --wash: 24%;
+  --c-edge: inset 0 0 0 1px color-mix(in srgb, var(--ink) 13%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --k-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --c-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.55);
+  --f-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 30px 70px -30px rgb(0 0 0 / 0.6);
+}
+:root:is([data-style='fancy'], [data-style='glass']):not([data-bg]) body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(60% 42% at 8% 6%, color-mix(in srgb, var(--accent) var(--wash), transparent), transparent 72%),
+    radial-gradient(56% 46% at 98% 92%, color-mix(in srgb, var(--glow) var(--wash), transparent), transparent 72%);
+  pointer-events: none;
+}
+:root:is([data-style='fancy'], [data-style='glass'])[data-theme='light'] {
+  --wash: 13%;
+}
+:root:is([data-style='fancy'], [data-style='glass']) body {
+  background: none;
+}
+:root:is([data-style='fancy'], [data-style='glass']) .card {
+  background: color-mix(in srgb, var(--card) 66%, transparent);
+}
+:root:is([data-style='fancy'], [data-style='glass']) :is(.sheet, .log-menu) {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(var(--frost)) saturate(1.6);
+  backdrop-filter: blur(var(--frost)) saturate(1.6);
+}
+:root:is([data-style='fancy'], [data-style='glass']) .key.dark:not([aria-pressed='true'], [aria-checked='true']) {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+:root[data-style='glass'],
+[data-sample='glass'] {
+  --frost: 10px;
+  --c-edge: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1.5px 0 rgb(255 255 255 / 0.5), inset 0 -14px 24px -18px rgb(255 255 255 / 0.4);
+  --k-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.5), 0 6px 18px -8px rgb(0 0 0 / 0.4);
+}
+:root[data-style='glass'] .tray {
+  background: color-mix(in srgb, var(--dock) 34%, transparent);
+  -webkit-backdrop-filter: blur(9px) saturate(1.8);
+  backdrop-filter: blur(9px) saturate(1.8);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:is([data-style='fancy'], [data-style='glass']) :is(.sheet, .log-menu, .card, .tray) {
+    background: var(--surface);
+  }
+}
+
+/* Neo-brutalist: thick lines, hard shadows */
+:root[data-style='brutal'],
+[data-sample='brutal'] {
+  --radius-card: 14px;
+  --radius-sheet: 18px;
+  --radius-box: 14px;
+  --radius-key: 12px;
+  --radius-small: 12px;
+  --radius-round: 14px;
+  --bk: light-dark(color-mix(in srgb, var(--ink) 80%, #000), color-mix(in srgb, var(--ink) 78%, #000));
+  --k-shadow: inset 0 0 0 2.5px var(--bk), 4px 4px 0 var(--bk);
+  --k-down: inset 0 0 0 2.5px var(--bk), 1px 1px 0 var(--bk);
+  --k-move: translate(3px, 3px);
+  --c-shadow: 4px 4px 0 var(--bk);
+  --f-shadow: 0 0 0 2.5px var(--bk), 5px 5px 0 2.5px var(--bk);
+  --c-edge: inset 0 0 0 2.5px var(--bk);
+}
+
+/* Industrial: moulded plastic keys on a metal plate */
+:root[data-style='industrial'],
+[data-sample='industrial'] {
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+  --radius-box: 16px;
+  --radius-key: 10px;
+  --radius-small: 10px;
+  --radius-round: 12px;
+  --k-shadow: 4px 5px 7px rgb(0 0 0 / 0.42), inset 1.5px 1.5px 2px rgb(255 255 255 / 0.28), inset -3px -3px 8px rgb(0 0 0 / 0.16);
+  --k-down: inset 1px 1px 5px rgb(0 0 0 / 0.75), inset -2px -2px 6px rgb(255 255 255 / 0.08);
+  --k-move: none;
+  --c-edge: inset 0 0 0 1.5px var(--line), inset 0 2px 0 rgb(255 255 255 / 0.14);
+  --c-shadow: 0 6px 14px rgb(0 0 0 / 0.25);
+  --f-shadow: inset 0 0 0 1.5px var(--line), 0 14px 34px rgb(0 0 0 / 0.5);
+}
+:root[data-style='industrial'] .card::after {
+  background: /* a screw in each corner */
+    radial-gradient(circle, var(--line) 2.4px, transparent 3px) 3px 3px / 12px 12px no-repeat,
+    radial-gradient(circle, var(--line) 2.4px, transparent 3px) calc(100% - 3px) 3px / 12px 12px no-repeat,
+    radial-gradient(circle, var(--line) 2.4px, transparent 3px) 3px calc(100% - 3px) / 12px 12px no-repeat,
+    radial-gradient(circle, var(--line) 2.4px, transparent 3px) calc(100% - 3px) calc(100% - 3px) / 12px 12px no-repeat;
+}
+:root[data-style='industrial'] :is(.key, .round):active > * {
+  scale: 0.95;
+}
+
+/* Clay: soft, squeezed out of the page */
+:root[data-style='clay'],
+[data-sample='clay'] {
+  --radius-card: 28px;
+  --radius-sheet: 34px;
+  --radius-box: 26px;
+  --radius-key: 20px;
+  --radius-small: 18px;
+  --hi: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2));
+  --lo: rgb(0 0 0 / 0.16);
+  --k-shadow: inset 0 4px 5px -1px var(--hi), inset 0 -5px 7px -1px var(--lo), 0 7px 12px -5px rgb(0 0 0 / 0.5);
+  --k-down: inset 0 5px 9px rgb(0 0 0 / 0.24), inset 0 -2px 4px var(--hi);
+  --k-move: scale(0.95, 0.92);
+  --c-edge: inset 0 5px 8px -1px var(--hi), inset 0 -7px 11px -2px var(--lo);
+  --c-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.5);
+  --f-shadow: inset 0 5px 8px -1px var(--hi), inset 0 -7px 11px -2px var(--lo), 0 20px 40px -14px rgb(0 0 0 / 0.55);
+}
+
+/* Paper notebook: ruled paper and hand-drawn edges */
+:root[data-style='notebook'],
+[data-sample='notebook'] {
+  --wobble: 17px 6px 20px 8px / 8px 19px 7px 17px;
+  --radius-card: var(--wobble);
+  --radius-box: var(--wobble);
+  --radius-key: 11px 5px 13px 5px / 5px 12px 6px 11px;
+  --radius-small: var(--radius-key);
+  --radius-sheet: 14px;
+  --pen: color-mix(in srgb, var(--ink) 72%, transparent);
+  --k-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 60%, transparent), 1.5px 2.5px 0 rgb(0 0 0 / 0.25);
+  --k-down: inset 0 0 0 2px color-mix(in srgb, currentColor 60%, transparent);
+  --k-move: translate(1px, 2px);
+  --c-shadow: 2px 3px 0 rgb(0 0 0 / 0.2);
+  --f-shadow: inset 0 0 0 2px var(--pen), 3px 4px 0 rgb(0 0 0 / 0.3);
+  --c-edge: inset 0 0 0 2px var(--pen);
+}
+:root[data-style='notebook']:not([data-bg]) body {
+  background:
+    linear-gradient(90deg, transparent 8px, color-mix(in srgb, var(--accent) 42%, transparent) 8px 10px, transparent 10px),
+    repeating-linear-gradient(transparent 0 31px, var(--hair-soft) 31px 32px),
+    var(--bg);
+}
+
+/* Terminal: one line around everything, and [ brackets ] on the buttons */
+:root[data-style='terminal'],
+[data-sample='terminal'] {
+  --one: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent);
+  --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 60%, transparent);
+  --k-down: var(--k-shadow);
+  --k-move: none;
+  --c-edge: var(--one);
+  --f-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
+}
+:root[data-style='terminal'] .key.block::before {
+  content: '[' / '';
+}
+:root[data-style='terminal'] .key.block::after {
+  content: ']' / '';
+}
+:root[data-style='terminal'] .key:active:not(:disabled) {
+  filter: invert(1);
+}
+
+/* Magazine: no corners, no shadows, big quiet titles */
+:root[data-style='magazine'],
+[data-sample='magazine'] {
+  --radius-card: 0px;
+  --radius-sheet: 0px;
+  --radius-box: 0px;
+  --radius-key: 0px;
+  --radius-small: 0px;
+  --radius-round: 0px;
+  --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  --k-down: var(--k-shadow);
+  --k-move: none;
+  --c-edge: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  --f-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent), 0 18px 44px -18px rgb(0 0 0 / 0.5);
+}
+:root[data-style='magazine'] :is(.segmented, .segmented *) {
+  border-radius: 0;
+}
+:root[data-style='magazine'] :is(.key, .round):active {
+  opacity: 0.8;
+}
+:root[data-style='magazine'] .section h2 {
+  font-size: 1.875rem;
+}
+
+/* Robotic: cut corners and three little lights */
+:root[data-style='robotic'],
+[data-sample='robotic'] {
+  --cut: 4px 12px 4px 12px;
+  --radius-card: var(--cut);
+  --radius-box: var(--cut);
+  --radius-sheet: 14px;
+  --radius-key: 3px 9px 3px 9px;
+  --radius-small: 3px 9px 3px 9px;
+  --radius-round: 4px 11px 4px 11px;
+  --k-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 40%, transparent), inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 rgb(0 0 0 / 0.6);
+  --k-down: inset 0 2px 4px rgb(0 0 0 / 0.4);
+  --k-move: translateY(3px);
+  --c-edge: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent);
+  --c-shadow: 0 3px 0 rgb(0 0 0 / 0.4);
+  --f-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 34%, transparent), 0 16px 34px rgb(0 0 0 / 0.5);
+}
+:root[data-style='robotic'] .top-title h1::before {
+  content: '';
+  display: inline-block;
+  width: 36px;
+  height: 8px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background:
+    radial-gradient(circle, light-dark(#17914a, #3ddc84) 0 3px, transparent 4px) 0 0 / 12px 8px no-repeat,
+    radial-gradient(circle, light-dark(#b06f00, #ffb020) 0 3px, transparent 4px) 12px 0 / 12px 8px no-repeat,
+    radial-gradient(circle, var(--ember) 0 3px, transparent 4px) 24px 0 / 12px 8px no-repeat;
+}
+
+/* Futuristic: thin glass panels with a lit edge */
+:root[data-style='futuristic'],
+[data-sample='futuristic'] {
+  --radius-card: 3px;
+  --radius-sheet: 4px;
+  --radius-box: 3px;
+  --radius-key: 3px;
+  --radius-small: 3px;
+  --radius-round: 4px;
+  --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
+  --k-down: inset 0 0 0 1px currentColor, 0 0 18px -3px var(--ember);
+  --k-move: scale(0.98);
+  --c-edge: inset 3px 0 0 var(--ember), inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+  --f-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent), 0 0 0 4px color-mix(in srgb, var(--ink) 7%, transparent), 0 18px 50px -16px rgb(0 0 0 / 0.6);
+}
+:root[data-style='futuristic'] .top {
+  background:
+    linear-gradient(90deg, transparent, var(--ember), transparent) 0 100% / 38% 1.5px no-repeat,
+    linear-gradient(var(--hair-soft), var(--hair-soft)) 0 100% / 100% 1px no-repeat;
+  animation: sweep 5s ease-in-out infinite alternate;
+}
+@keyframes sweep {
+  to {
+    background-position:
+      100% 100%,
+      0 100%;
+  }
+}
+
+/* Neon Lights: glass tubes */
+:root[data-style='neon'],
+[data-sample='neon'] {
+  --radius-card: 18px;
+  --radius-sheet: 24px;
+  --radius-box: 18px;
+  --radius-key: 999px;
+  --radius-small: 999px;
+  --tube: color-mix(in srgb, var(--ember) 74%, #fff);
+  --k-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 60%, transparent), 0 0 12px -3px var(--ember);
+  --k-down: inset 0 0 0 1.5px currentColor, 0 0 22px -2px var(--ember);
+  --c-shadow: 0 0 16px -5px var(--ember);
+  --f-shadow: inset 0 0 0 2px var(--tube), inset 0 0 9px -2px var(--ember), 0 0 18px -2px color-mix(in srgb, var(--ember) 65%, transparent);
+  --c-edge: inset 0 0 0 1.5px var(--tube), inset 0 0 14px -4px var(--ember);
+}
+
+/* Gothic: a thin line inside the edge, pointed arches on the bar */
+:root[data-style='gothic'],
+[data-sample='gothic'] {
+  --radius-card: 3px;
+  --radius-sheet: 3px;
+  --radius-box: 3px;
+  --radius-key: 2px;
+  --radius-small: 2px;
+  --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 60%, transparent), inset 0 0 0 3px var(--face, transparent), inset 0 0 0 4px color-mix(in srgb, currentColor 26%, transparent);
+  --k-down: inset 0 0 0 1px currentColor;
+  --k-move: none;
+  --c-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.6);
+  --f-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 50%, transparent), 0 22px 50px -16px rgb(0 0 0 / 0.7);
+  --c-edge: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+:root[data-style='gothic'] :is(.card::after, .level-card, .settings, .tips, .servings, .dish-draft) {
+  outline: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  outline-offset: -6px;
+}
+:root[data-style='gothic'] .tray {
+  border-radius: 6px;
+}
+:root[data-style='gothic'] .tray button {
+  border-radius: 50% 50% 2px 2px / 64% 64% 2px 2px;
+}
+
+/* Manga: ink lines, speech-bubble buttons, halftone dots */
+:root[data-style='manga'],
+[data-sample='manga'] {
+  --mi: light-dark(var(--ink), color-mix(in srgb, var(--ink) 84%, transparent));
+  --radius-card: 6px;
+  --radius-sheet: 8px;
+  --radius-box: 6px;
+  --radius-key: 22px 20px 24px 18px / 20px 24px 18px 22px;
+  --radius-small: var(--radius-key);
+  --k-shadow: inset 0 0 0 2.5px var(--mi);
+  --k-down: var(--k-shadow);
+  --k-move: scale(0.95) rotate(-0.5deg);
+  --c-shadow: 3px 3px 0 rgb(0 0 0 / 0.4);
+  --f-shadow: 0 0 0 3px var(--mi), 6px 6px 0 3px rgb(0 0 0 / 0.35);
+  --c-edge: inset 0 0 0 2.5px var(--mi);
+}
+:root[data-style='manga']:not([data-bg]) body {
+  background:
+    radial-gradient(light-dark(color-mix(in srgb, var(--ink) 7%, transparent), color-mix(in srgb, var(--ink) 14%, transparent)) 1.5px, transparent 2px) 0 0 / 9px 9px,
+    linear-gradient(var(--bg), var(--bg));
+}
+
+/* The sheet keeps an edge at the top in every style */
+:root[data-style] .sheet {
+  box-shadow: inset 0 1px 0 var(--line-ink), 0 -18px 44px -18px rgb(0 0 0 / 0.5);
+}
+/* Straight corners everywhere means the switch and the slider too, so give their knobs an edge */
+:root:is([data-style='pixel'], [data-style='square'], [data-style='terminal']) .switch::after {
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+/* When the look changes, only the growing circle moves (looks/look.ts) */
+:root[data-reveal]::view-transition-old(root),
+:root[data-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

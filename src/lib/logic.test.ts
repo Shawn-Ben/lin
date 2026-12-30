@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
 import { addDays, monthOf, weekOf } from './dates.ts'
-import { closestOrder, pack, type Item } from './pack.ts'
 import { describeRepeat, isDue, nextDue, periodKey } from './repeat.ts'
 import { streakLength } from './streak.ts'
 
@@ -42,31 +41,3 @@ test('repeats read like plain English', () => {
   expect(describeRepeat({ every: 'year', on: ['12-25'] })).toBe('Yearly on Dec 25')
 })
 
-const items: Item[] = [
-  { id: 'a', size: 'large' },
-  { id: 'b', size: 'small' },
-  { id: 'c', size: 'wide' },
-  { id: 'd', size: 'small' },
-]
-
-test('widgets fill gaps and never overlap', () => {
-  const { at, rows } = pack(items, 2)
-  expect(at.d).toEqual({ x: 1, y: 2, w: 1, h: 1 }) // moves up beside b
-  expect(rows).toBe(4)
-  for (const cols of [2, 3, 4]) {
-    const cells = Object.values(pack(items, cols).at).flatMap((r) =>
-      Array.from({ length: r.w * r.h }, (_, i) => `${r.x + (i % r.w)},${r.y + Math.floor(i / r.w)}`),
-    )
-    expect(new Set(cells).size).toBe(cells.length)
-  }
-})
-
-test('dragging a widget settles: asking again with the same finger position changes nothing', () => {
-  for (let cx = 0; cx <= 2; cx += 0.25)
-    for (let cy = 0; cy <= 4; cy += 0.25) {
-      const once = closestOrder(items, 'd', 2, cx, cy)
-      const twice = closestOrder(once, 'd', 2, cx, cy)
-      expect(twice).toBe(once)
-    }
-  expect(closestOrder(items, 'd', 2, 0.5, 0.5)[0].id).toBe('d')
-})

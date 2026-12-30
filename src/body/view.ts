@@ -1,4 +1,6 @@
 // Draws the 3D body made by model/make_body.py from the Z-Anatomy muscles. Plain WebGL, so there is no 3D library to download.
+import { tint } from '../looks/colors.ts'
+import { pairOf } from '../looks/looks.ts'
 import type { Sex } from '../engine/plan.ts'
 
 export type Model = {
@@ -119,6 +121,8 @@ precision highp float;
 in vec3 n; in vec3 toEye; in float glow; in float edge; in float dim; in float pale; flat in vec2 id;
 uniform float picking;
 uniform float soft; // 1 = the heaviest body, where the lines fade under the skin
+uniform float day; // 1 = light mode
+uniform vec3 tone[7]; // see SHADES
 out vec4 color;
 void main() {
   if (picking > .5) { color = vec4((id.x + 1.) / 255., id.y / 255., 0., 1.); return; }
@@ -127,22 +131,38 @@ void main() {
   float fill = max(dot(N, normalize(vec3(.8, -.45, .1))), 0.);
   float rim = pow(1. - max(dot(N, V), 0.), 3.);
   float shine = pow(max(dot(N, normalize(normalize(vec3(-.55, -.75, .65)) + V)), 0.), 28.);
-  vec3 skin = mix(vec3(.30, .235, .205), vec3(.43, .385, .35), pale);
-  vec3 hot = mix(vec3(.62, .20, .05), vec3(1., .50, .22), smoothstep(.15, .7, glow));
-  hot = mix(hot, vec3(1., .86, .74), smoothstep(.8, 1.15, glow));
+  vec3 skin = mix(tone[0], tone[1], pale);
+  vec3 hot = mix(tone[2], tone[3], smoothstep(.15, .7, glow));
+  hot = mix(hot, tone[4], smoothstep(.8, 1.15, glow));
   float on = smoothstep(0., .22, glow);
   vec3 base = mix(skin, hot, on);
-  vec3 lit = base * (.10 + .95 * key + .28 * fill) + vec3(1., .82, .7) * (shine * .16 + rim * .30);
-  lit += hot * on * glow * .30; // lit from within
+  vec3 lit = base * (.10 + .95 * key + .28 * fill) + tone[5] * (shine * .16 + rim * .30);
+  lit += hot * on * glow * mix(.30, .12, day); // lit from within
   lit *= mix(mix(.55, .86, soft), 1., smoothstep(0., .5, edge)); // the lines between muscles
-  lit = mix(lit, lit * .38, dim);
+  lit = mix(lit, day > .5 ? mix(lit, tone[6], .66) : lit * .38, dim); // the ones you didn't choose step back
   color = vec4(pow(lit, vec3(.85)), 1.);
 }`
+
+// Skin, skin without muscles, a little trained, trained, trained most, the light on it, and what fades into the page.
+// On a white card more has to be deeper, not brighter, so there it's a clay figure with muscles from peach to rust.
+const SHADES = {
+  dark: ['#4d3c34', '#6e6259', '#9e330d', '#ff8038', '#ffdbbd', '#ffd1b3', '#ede6e0'],
+  light: ['#a8998f', '#ccc2ba', '#faa875', '#f2661f', '#cc380a', '#ffd1b3', '#ede6e0'],
+}
+const ROLES = ['text', 'text', 0.2, 0, 0, 0, 'text'] as const
+const worked = new Map<string, Float32Array>()
+export function shadesOf(color: string, light: boolean) {
+  const key = `${color} ${light}`
+  const pair = pairOf(color)
+  const all = worked.get(key) ?? Float32Array.from(SHADES[light ? 'light' : 'dark'].map((own, i) => (pair ? tint(own, ROLES[i], pair, !light) : own)).flatMap((hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255)))
+  worked.set(key, all)
+  return all
+}
 
 // A muscle and the single muscle in it, by number. -1 = nothing chosen
 export type Choice = [group: number, single: number]
 export const NOTHING_CHOSEN: Choice = [-1, -1]
-export type Look = { heat: number[]; grow: number[]; now: Choice; old: Choice; turn: number; angle: number; tall: number }
+export type Look = { heat: number[]; grow: number[]; now: Choice; old: Choice; turn: number; angle: number; tall: number; light: boolean; color: string }
 
 export class BodyView {
   private gl: WebGL2RenderingContext | null = null
@@ -152,7 +172,7 @@ export class BodyView {
   private canvas: HTMLCanvasElement
   private model: Model
   private shape = 0
-  private look: Look = { heat: [], grow: [], now: NOTHING_CHOSEN, old: NOTHING_CHOSEN, turn: 1, angle: 0, tall: 1 }
+  private look: Look = { heat: [], grow: [], now: NOTHING_CHOSEN, old: NOTHING_CHOSEN, turn: 1, angle: 0, tall: 1, light: false, color: 'default' }
 
   constructor(canvas: HTMLCanvasElement, model: Model) {
     this.canvas = canvas
@@ -180,7 +200,7 @@ export class BodyView {
     }
     gl.linkProgram(program)
     gl.useProgram(program)
-    for (const name of ['angle', 'aspect', 'tall', 'soft', 'picking', 'heat', 'grow', 'now', 'old', 'turn']) this.at[name] = gl.getUniformLocation(program, name)
+    for (const name of ['angle', 'aspect', 'tall', 'soft', 'picking', 'heat', 'grow', 'now', 'old', 'turn', 'day', 'tone']) this.at[name] = gl.getUniformLocation(program, name)
 
     const buffer = (slot: number, data: Float32Array | null, wide: number) => {
       const b = gl.createBuffer()
@@ -226,13 +246,15 @@ export class BodyView {
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    const { heat, grow, now, old, turn, angle, tall } = this.look
+    const { heat, grow, now, old, turn, angle, tall, light, color } = this.look
     const list = (from: number[]) => Float32Array.from({ length: 12 }, (_, i) => from[i] ?? 0)
     gl.uniform1f(at.angle, angle)
     gl.uniform1f(at.aspect, w / h)
     gl.uniform1f(at.tall, tall)
     gl.uniform1f(at.soft, Math.max(0, this.shape))
     gl.uniform1f(at.picking, picking ? 1 : 0)
+    gl.uniform1f(at.day, light ? 1 : 0)
+    gl.uniform3fv(at.tone, shadesOf(color, light))
     gl.uniform1fv(at.heat, list(heat))
     gl.uniform1fv(at.grow, list(grow))
     gl.uniform2fv(at.now, now)

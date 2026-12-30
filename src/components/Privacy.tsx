@@ -14,15 +14,16 @@ export function Privacy() {
       <p>Lin has no ads and doesn’t track you or sell anything. This is what it keeps, and who gets to see it.</p>
       <section>
         <h3>What’s saved</h3>
-        <p>Your email, name and photo, what you log, your answers to the questions (such as age, height, weight and health), your goals, settings and reminders, and who your friends are.</p>
+        <p>Your email, name and photo, what you log, your answers to the questions (such as age, height, weight and health), your dishes, saved workouts, what you have at home, your goals, settings, themes and reminders, and who your friends are.</p>
         <p>It’s in your account and on the devices you use, so Lin also works without internet. Your password is only kept scrambled, so nobody can read it.</p>
+        <p>A picture you put behind the pages stays on that device. It isn’t sent anywhere.</p>
       </section>
       <section>
         <h3>Who can see it</h3>
         <ul>
           <li>Friends see your name, photo and streak. They never see your food, weight or workouts.</li>
           <li>Someone you ask to be friends sees your name and photo.</li>
-          <li>Foods you add to the Food Bank are for everyone, without your name on them. Lin does remember who changed what, so mistakes can be undone.</li>
+          <li>Foods and dishes you add to the Food Bank are for everyone, without your name on them. Lin does remember who changed what, so mistakes can be undone.</li>
           <li>The person who runs Lin takes care of the database, so they could open it. It’s only for fixing problems.</li>
         </ul>
       </section>
@@ -33,7 +34,7 @@ export function Privacy() {
             <b>Supabase</b> keeps the accounts and logs, and <b>Vercel</b> delivers the app. Like any website, they see your internet address.
           </li>
           <li>
-            <b>Google</b> reads your food photos, and checks foods you type in the first questions. It doesn’t get your name. Google may use them to improve its products and people there may look at them, so keep faces and private things out. Lin doesn’t keep the photos. This part is only for people 18 and older. <Out to="https://ai.google.dev/gemini-api/terms">Google’s terms</Out>
+            <b>Google</b> reads your food photos, checks foods you type in the first questions, and answers when you use Ask AI or ask for recipe ideas. It gets what you type or tick there, and today’s numbers only if you turn that on. It doesn’t get your name. Google may use all of this to improve its products and people there may look at it, so keep faces and private things out. Lin doesn’t keep the photos or the chat. This part is only for people 18 and older. <Out to="https://ai.google.dev/gemini-api/terms">Google’s terms</Out>
           </li>
           <li>
             <b>Open Food Facts</b> gets the number of a barcode you scan, but not who scanned it.
@@ -53,7 +54,7 @@ export function Privacy() {
       <p>
         Questions? Ask on <Out to={`${CODE}/issues`}>GitHub</Out>. Anyone can read what you write there, so leave out private things.
       </p>
-      <p className="note">Last changed on December 30, 2026</p>
+      <p className="note">Last changed on December 31, 2026</p>
     </div>
   )
 }

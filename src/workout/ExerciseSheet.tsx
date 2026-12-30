@@ -4,7 +4,7 @@ import { Check, ChevronRight, Close, Plus } from '../components/Icons.tsx'
 import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Sheet } from '../components/Sheet.tsx'
-import { MUSCLES, PARTS, type Exercise } from '../engine/exercises.ts'
+import { PARTS, type Exercise } from '../engine/exercises.ts'
 import { DETAILS } from '../engine/training.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { allExercises, exerciseOf, isTimed, MOST_OWN, ownExercise } from '../lib/exercises.ts'
@@ -14,14 +14,16 @@ import { settle } from '../lib/motion.ts'
 import { levelsOf } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { minutes, startRest } from '../lib/restTimer.ts'
-import { dayOf, getState, lastTime, saveSets, setData, type Data, type DoneSet } from '../lib/store.ts'
+import { dayOf, getState, lastTime, saveSets, setData, type Data, type DoneSet, type Routine } from '../lib/store.ts'
 import { hurts, nextFor } from '../lib/suggest.ts'
 import { showToast } from '../lib/toast.ts'
+import { ExerciseOptions } from './ExerciseOptions.tsx'
 import { FORM, STOP } from './form.ts'
 import { OwnForm } from './OwnForm.tsx'
 import { ExerciseProgress } from './Progress.tsx'
 import { rankUpBetween, type RankUp } from './rankUp.ts'
 import { RestBar } from './RestBar.tsx'
+import { nextIn } from './routines.ts'
 import { amountOf, describeNext, describeSets, list, partName, title } from './words.ts'
 import './workout.css'
 
@@ -30,23 +32,25 @@ type Effort = keyof typeof EFFORT
 const effortOf = (rpe: number): Effort => (rpe < 7 ? 'easy' : rpe < 10 ? 'hard' : 'max')
 
 // null means a new one. `pick` is the suggestion that was tapped, with how many sets to start with.
-export type WorkoutTask = { exercise: string | null; pick?: string; sets?: number }
+// `routine` is the saved workout you are going through: its next exercise comes when this one is saved.
+export type WorkoutTask = { exercise: string | null; pick?: string; sets?: number; routine?: string }
 // `about` names the day when it isn't today
-type Props = { data: Data; day: DateKey; about?: string; onClose: () => void; onRankUp: (up: RankUp) => void }
+type Props = { data: Data; day: DateKey; about?: string; onClose: () => void; onNext: (task: WorkoutTask) => void; onRankUp: (up: RankUp) => void }
 
 // What the sheet shows on top of the sets: making or changing your own exercise, or how one went so far
 type Side = { show: 'own'; id: string | null } | { show: 'progress'; id: string } | null
 
 export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | null }) {
   const [side, setSide] = useState<Side>(null)
-  const heading = !side ? (task?.exercise ? 'Edit exercise' : 'Add exercise') : side.show === 'progress' ? (exerciseOf(side.id)?.name ?? 'Progress') : side.id ? 'Change exercise' : 'Your own exercise'
+  const heading = !side ? (task?.exercise ? 'Edit exercise' : (task?.routine && props.data.routines.find((r) => r.id === task.routine)?.name) || 'Add exercise') : side.show === 'progress' ? (exerciseOf(side.id)?.name ?? 'Progress') : side.id ? 'Change exercise' : 'Your own exercise'
+  const routine = props.data.routines.find((r) => r.id === task?.routine)
   const close = () => {
     setSide(null)
     props.onClose()
   }
   return (
     <Sheet open={task !== null} title={heading} about={side ? undefined : props.about} onClose={close} onBack={side ? () => setSide(null) : undefined}>
-      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} {...props} onClose={close} side={side} onSide={setSide} />
+      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} routine={routine} {...props} onClose={close} side={side} onSide={setSide} />
     </Sheet>
   )
 }
@@ -54,13 +58,14 @@ export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | 
 type Row = { id: string; kg: number | null; reps: number | null; done?: boolean }
 const toRow = ({ kg, reps }: { kg: number | null; reps: number | null }): Row => ({ id: newId(), kg, reps })
 
-type FormProps = Props & { start: string | null; pick?: string; sets?: number; side: Side; onSide: (side: Side) => void }
+type FormProps = Props & { start: string | null; pick?: string; sets?: number; routine?: Routine; side: Side; onSide: (side: Side) => void }
 
-function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRankUp, side, onSide }: FormProps) {
+function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClose, onNext, onRankUp, side, onSide }: FormProps) {
   const doneOn = (id: string) => dayOf(data, day).sets.filter((s) => s.exercise === id)
   const rowsFor = (id: string): Row[] => {
     const done = doneOn(id)
     if (done.length) return done.map((s) => ({ ...toRow(s), done: true }))
+    if (routine && id === picked) return lastTime(data, id, day)?.sets.map(toRow) ?? Array.from({ length: 3 }, () => toRow({ kg: null, reps: null }))
     const next = id === picked ? nextFor(data, id, day)?.next : null
     if (id === picked) return Array.from({ length: sets }, () => toRow({ kg: next?.kg ?? null, reps: next?.reps ?? null }))
     const before = lastTime(data, id, day)?.sets[0]
@@ -149,7 +154,9 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
   const finish = () => {
     latest.current = null
     setLive(false)
-    onClose()
+    const next = routine && picked ? nextIn(routine, getState().data, day, picked) : null
+    if (next) onNext({ exercise: null, pick: next, routine: routine!.id })
+    else onClose()
   }
   const save = (list: Row[]) => {
     const missing = rows.findIndex((r) => list.includes(r) && !r.reps)
@@ -196,25 +203,21 @@ function Form({ start, pick: picked, sets = 1, data, day, about, onClose, onRank
   const training = live && left.length > 0 && left.length < count
   return (
     <form className="sets-form" onSubmit={submit} noValidate>
+      {routine && picked && (
+        <p className="routine-now">
+          Exercise {routine.exercises.indexOf(picked) + 1} of {routine.exercises.length}
+          {!live && (
+            <button type="button" className="link" onClick={finish}>
+              Skip this one
+            </button>
+          )}
+        </p>
+      )}
       <div className="exercise-pick">
         <label className="field">
           <span>Exercise</span>
           <select value={id} onChange={(e) => pick(e.target.value)} disabled={start !== null || live}>
-            {MUSCLES.flatMap((m) =>
-              PARTS[m].map((p) => {
-                const fits = all.filter((e) => e.main === m && e.part === p.id)
-                if (exercise.main === m && exercise.part === p.id && !fits.some((e) => e.id === id)) fits.push(exercise) // one that was removed from the list
-                return (
-                  <optgroup key={m + p.id} label={`${title(m)}: ${p.name.toLowerCase()}`}>
-                    {fits.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )
-              }),
-            )}
+            <ExerciseOptions list={all} also={exercise} />
           </select>
         </label>
         {ownExercise(id) && !ownExercise(id)!.gone ? (

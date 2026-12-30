@@ -16,7 +16,7 @@
 .profile-me h3 {
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -44,8 +44,8 @@
   height: 38px;
   border: 3px solid var(--surface);
   border-radius: 50%;
-  background: #f7f3f0;
-  color: #14100e;
+  background: var(--picked);
+  color: var(--on-picked);
 }
 .profile-camera svg {
   width: 20px;
@@ -53,14 +53,18 @@
 }
 .profile-photo:has(:focus-visible),
 .setting:has(:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
+.look {
+  display: grid;
+  gap: 10px;
+}
 /* One block of settings, split by thin lines */
 .settings {
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--radius-box);
   background: var(--raised);
 }
 .setting {
@@ -78,19 +82,19 @@
   border-top: 1px solid var(--line);
 }
 .setting:active {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--tap);
   transition-duration: 0.04s;
 }
 .setting:focus-visible,
 .setting:has(:focus-visible) {
-  border-radius: 22px;
+  border-radius: var(--radius-box);
   outline-offset: -3px;
 }
 .setting svg {
   flex: none;
   width: 22px;
   height: 22px;
-  color: #ffab7d;
+  color: var(--accent);
 }
 .setting b {
   flex: 1;
@@ -137,9 +141,9 @@ div.setting:active {
   flex: none;
   width: 54px;
   height: 32px;
-  border-radius: 16px;
-  background: #5d534d;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5);
+  border-radius: var(--radius-key);
+  background: var(--off);
+  box-shadow: inset 0 1px 2px light-dark(color-mix(in srgb, var(--shade) 30%, transparent), rgb(0 0 0 / 0.5));
   transition: background-color 0.24s var(--ease);
 }
 .switch::after {
@@ -157,7 +161,7 @@ div.setting:active {
     width 0.16s var(--ease);
 }
 [aria-checked='true'] > .switch {
-  background: #d4541a;
+  background: var(--on);
 }
 [aria-checked='true'] > .switch::after {
   translate: 22px;
@@ -172,7 +176,7 @@ div.setting:active {
   opacity: 0.55;
 }
 .profile .note strong {
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }
 .days {
@@ -207,9 +211,9 @@ div.setting:active {
   transition-duration: 0.04s;
 }
 .day-key[aria-pressed='true'] {
-  background: #f7f3f0;
+  background: var(--picked);
   box-shadow: none;
-  color: #14100e;
+  color: var(--on-picked);
 }
 .bukas-problem {
   display: flex;
@@ -229,7 +233,7 @@ div.setting:active {
   grid-column: 1 / -1;
 }
 .credits a {
-  color: #ffab7d;
+  color: var(--accent);
   text-underline-offset: 3px;
 }
 
@@ -242,7 +246,7 @@ div.setting:active {
   margin-top: 6px;
   font-size: 1.1875rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
 }
 .privacy ul {
   display: grid;
@@ -254,7 +258,7 @@ div.setting:active {
   color: var(--ember);
 }
 .key.delete {
-  --face: #ffb5a8;
-  --edge: #a3503f;
-  --label: #2b0903;
+  --face: light-dark(#b3261e, #ffb5a8);
+  --edge: light-dark(#6d120c, #a3503f);
+  --label: light-dark(#fff, #2b0903);
 }

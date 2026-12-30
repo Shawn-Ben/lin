@@ -39,7 +39,7 @@ button.friend:focus-visible {
   overflow: hidden;
   font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -55,11 +55,11 @@ button.friend:focus-visible {
   color: var(--ink-soft);
   font-size: 1.375rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
   font-variant-numeric: tabular-nums;
 }
 .friend strong.lit {
-  color: #fff;
+  color: var(--ink);
 }
 .friend strong.lit svg,
 .friend-streak.lit svg {
@@ -88,7 +88,7 @@ button.friend:focus-visible {
   padding: 0;
 }
 .add-friend .note strong {
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }
 .add-friend .problem:empty {
@@ -119,7 +119,7 @@ button.friend:focus-visible {
   margin-top: 12px;
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
 }
 .friend-sure {
   display: grid;

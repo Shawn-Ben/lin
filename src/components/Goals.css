@@ -11,7 +11,7 @@
 .goals h2 {
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
 }
 .goals h3 {
   margin: 18px 0 2px;
@@ -27,7 +27,7 @@
 .goal {
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid #2c2521;
+  border-bottom: 1px solid var(--hair);
 }
 .goal-tick {
   display: grid;
@@ -58,9 +58,9 @@
 }
 .goal-tick[aria-checked='true'] span,
 .goal-line[aria-checked='true'] .goal-tick span {
-  border-color: var(--ember);
-  background: var(--ember);
-  color: #1a0a03;
+  border-color: var(--glow);
+  background: var(--glow);
+  color: var(--on-glow);
 }
 .goal-text {
   flex: 1;
@@ -72,7 +72,7 @@
   border-radius: 10px;
 }
 .goal-text:active {
-  background: rgb(255 255 255 / 0.06);
+  background: light-dark(color-mix(in srgb, var(--shade) 6%, transparent), rgb(255 255 255 / 0.06));
 }
 .goal-text b {
   overflow-wrap: anywhere;
@@ -144,12 +144,12 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 10px 0 14px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.13);
+  border-radius: var(--radius-small);
+  background: var(--fill);
   font-weight: 500;
 }
 .goal-form .repeat-says {
-  color: #fff;
+  color: var(--ink);
   font-weight: 500;
 }
 .goal-actions {

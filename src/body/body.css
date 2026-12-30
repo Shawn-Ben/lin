@@ -8,7 +8,7 @@
   position: absolute;
   inset: auto 8% 0;
   height: 17%;
-  background: radial-gradient(50% 42% at 50% 62%, rgb(255 122 56 / 0.5), rgb(184 74 22 / 0.2) 55%, transparent);
+  background: radial-gradient(50% 42% at 50% 62%, color-mix(in srgb, var(--spark) 50%, transparent), color-mix(in srgb, var(--fill-strong) 20%, transparent) 55%, transparent);
 }
 .figure-stage canvas {
   position: relative;

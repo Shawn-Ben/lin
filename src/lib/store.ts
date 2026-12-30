@@ -1,11 +1,12 @@
+import type { Preset } from '../looks/looks.ts'
 import { useSyncExternalStore } from 'react'
 import type { Exercise } from '../engine/exercises.ts'
 import { tidy, total, type Nutrition } from '../engine/food.ts'
 import type { LoggedSet } from '../engine/volume.ts'
 import type { Sex } from '../engine/plan.ts'
 import type { Answers } from './answers.ts'
+import type { Arranged, Size } from './arrange.ts'
 import { toKey, weekOf, type DateKey } from './dates.ts'
-import type { Size } from './pack.ts'
 import { periodKey, type Goal } from './repeat.ts'
 import { streakLength } from './streak.ts'
 
@@ -21,6 +22,7 @@ export type Food = {
   nutrition: Nutrition // for the amount eaten
   source: 'photo' | 'label' | 'typed' | 'bank' | 'barcode'
   kcalWorkedOut?: boolean // calories weren't given, so they come from protein, carbs and fat
+  homemade?: boolean // from one of your dishes
 }
 export type DoneSet = LoggedSet & { exercise: string; kg: number | null; reps: number | null } // kg is null for bodyweight
 
@@ -54,6 +56,10 @@ export type Schedule = { days: number[]; time: string } // workout days to put i
 // An exercise you made yourself. `gone` = removed from the list; it stays saved, so older workouts keep its name.
 export type OwnExercise = Exercise & { gear: Gear; timed: boolean; gone?: boolean }
 export type SavedMeal = { id: string; name: string; foods: Omit<Food, 'id'>[] }
+// Something you cook. `cooked` is what all of it weighs when it's done, in grams, if you weighed it.
+export type Dish = { id: string; name: string; servings: number; cooked: number | null; parts: Food[]; steps?: string[] } // steps come from a recipe
+export type Routine = { id: string; name: string; exercises: string[] } // a workout you do often, like push day
+export type PageId = 'home' | 'workout' | 'diet' | 'friends'
 export type Rest = { on: boolean; big: number; small: number } // seconds between sets: big lifts, and everything else
 
 export type Alarm = { id: string; text: string; days: number[]; time: string; on: boolean } // your own reminder. Monday = 0, time = "19:00"
@@ -89,6 +95,13 @@ export type Data = {
   schedule: Schedule | null
   own: OwnExercise[]
   saved: SavedMeal[]
+  dishes: Dish[]
+  atHome: string[] // foods you have at home, by their name in the Food Bank
+  routines: Routine[]
+  glass: number // ml, what the + on the water card adds
+  pages: Partial<Record<PageId, Arranged>> // how you arranged each page. Missing = the usual way
+  looks: Preset[] // saved in the theme maker
+  askNumbers: boolean // whether Ask AI may see today's numbers
   rest: Rest
   streakRemind: boolean // a notification in the evening when a streak is about to end
   streakTime: string // "20:00"
@@ -142,9 +155,28 @@ export function emptyData(): Data {
     schedule: null,
     own: [],
     saved: [],
+    dishes: [],
+    atHome: [],
+    routines: [],
+    glass: 250,
+    pages: {},
+    looks: [],
+    askNumbers: false,
     rest: { on: true, big: 120, small: 90 },
     streakRemind: true,
     streakTime: '20:00',
+  }
+}
+
+// Your arrangement of a page. Before every page could be arranged, Home kept its cards in `layout`.
+export function arrangedOn({ pages, layout }: Pick<Data, 'pages' | 'layout'>, page: PageId): Arranged | undefined {
+  if (page !== 'home' || pages.home) return pages[page]
+  const usual = emptyData().layout
+  if (JSON.stringify(layout) === JSON.stringify(usual)) return undefined
+  return {
+    order: ['streak', ...layout.map((l) => l.id), 'feel', 'goals'],
+    hidden: usual.map((l) => l.id).filter((id) => !layout.some((l) => l.id === id)),
+    sizes: Object.fromEntries(layout.map((l) => [l.id, l.size])),
   }
 }
 
@@ -167,6 +199,8 @@ export function upgrade(saved: unknown): Data | null {
 type State = { data: Data; today: DateKey }
 
 let storageKey: string | null = null
+// For other things this device keeps for this account. Add new ones to forget() in account.ts too.
+export const userKey = (what: string) => storageKey && storageKey.replace('fitness.', `lin.${what}.`)
 let state: State = { data: emptyData(), today: toKey(new Date()) }
 const listeners = new Set<() => void>()
 

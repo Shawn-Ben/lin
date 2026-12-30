@@ -21,19 +21,40 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 
 | Folder | What is in it |
 | --- | --- |
-| `src/screens` | The login page, the 6 first-time questions, and the pages: Home, Workout, Diet, Food Bank, Friends. `Shell.tsx` holds the bottom bar, the + menu and the sheets. |
-| `src/widgets` | The cards on Home |
-| `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy |
-| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals), exercises and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
+| `src/screens` | The login page, the 6 first-time questions, and the pages: Home, Workout, Diet, Food Bank, Friends. `Shell.tsx` holds the bottom bar, the + menu, the search and the sheets. |
+| `src/widgets` | The cards, and everything about arranging them. `Pieces.tsx` moves, resizes and removes the parts of a page. `places.ts` lists every list and card, so a new one goes in there too. |
+| `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy. `AskAi.tsx` is the chat and `Find.tsx` the search. |
+| `src/looks` | The theme maker: styles, fonts, color themes and backdrops |
+| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals, recent foods), homemade dishes, recipes, exercises, saved workouts and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
 | `src/body` | Draws the 3D body |
 | `model` | The Blender file of the body, and the two scripts that make it from Z-Anatomy |
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |
 | `src/lib` | Saved data, syncing between devices, login, dates, photo sending, the connection to Bukas |
 | `supabase/functions/read-food` | Runs on Supabase. Sends a food photo, or typed food names, to Gemini and returns the answer. |
+| `supabase/functions/ask` | Runs on Supabase. Sends a question, or the ingredients someone has at home, to Gemini and returns the answer or the recipes. |
 | `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in and the streak warning. |
 | `supabase/functions/food-lookup` | Runs on Supabase. Looks up a barcode in Open Food Facts and keeps a copy, so the next person gets it faster. |
-| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, synced logs, reminders and deleting an account |
+| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
 | `public/push.js` | Shows the reminder on your phone while Lin is closed |
+| `public/theme.js` | Picks dark or light before the page shows, so it never flashes the wrong one |
+
+## Dark and light mode
+
+Everyone starts in dark. The choice is in Settings and stays on that device.
+
+All colors are in the CSS as `light-dark(light, dark)`, with the shared ones at the top of `src/index.css`. Adding something new? Use those names, such as `var(--ink)` for text, and look at it in both modes. The celebration and the camera stay dark in both. Two pictures are drawn by code and have their light colors there: the login wave in `src/components/Wave.tsx` and the 3D body in `src/body/view.ts`.
+
+## The theme maker
+
+It has the same styles, fonts, color themes and backdrops as Bukas. Lin's own look is the "Default" preset and can't be deleted. What you have on now stays on that device. Presets you save sync to your other devices, and a picture of your own never leaves the device.
+
+- A style in `src/looks/styles.css` only changes shapes, shadows and letters, through names such as `--radius-card` and `--k-shadow`.
+- A color theme is two colors in `src/looks/looks.ts`. `src/looks/colors.ts` makes every other color from them, and keeps text readable (at least 4.5 to 1).
+- The backdrops are in `src/looks/scenes`. They stand still for people who turned on "reduce motion".
+
+## Arranging the pages
+
+Home, Workout, Diet and Friends are made of pieces. The order, the hidden ones and the sizes are saved per page. Cards can change size, lists stay full width. Friend requests, problems and questions from Lin always stay at the top and can't be moved. The rules are in `src/lib/arrange.ts`.
 
 ## Levels and the 3D body
 
@@ -77,7 +98,7 @@ npx vercel build --prod
 npx vercel deploy --prebuilt --prod
 ```
 
-Changed something in `supabase/migrations`? Run `npx supabase db push` first. Changed `supabase/functions`? Run `npx supabase functions deploy read-food --use-api` first (or `remind`, or `food-lookup`).
+Changed something in `supabase/migrations`? Run `npx supabase db push` first. Changed `supabase/functions`? Run `npx supabase functions deploy read-food --use-api` first (or `ask`, `remind`, or `food-lookup`).
 
 The first one builds the site using your `.env.local`. The second uploads the finished site. `vercel.json` lists which outside services the page may talk to, so add any new one there.
 
@@ -101,10 +122,25 @@ When Gemini is overloaded, the reader tries once more, then uses a smaller backu
 npx supabase functions deploy read-food --use-api
 ```
 
-On Google's free tier:
+## Ask AI and recipe ideas
+
+These use the same `GEMINI_API_KEY`, in their own function:
+
+```bash
+npx supabase db push
+npx supabase functions deploy ask --use-api
+```
+
+- It uses other models than the photo reader (`MODEL` and `BACKUP` in `supabase/functions/ask/index.ts`), so a long chat doesn't use up the free photos.
+- Everyone gets 30 questions a day. The number is in `ask_ai()` in `supabase/migrations`.
+- Google only gets the last 12 messages of the chat. Today's numbers go along only when someone turns that switch on. Questions and answers are not saved by Lin.
+- For a recipe, Gemini only picks ingredients and amounts. The calories are always worked out by Lin, with the numbers from the Food Bank.
+- It is hidden for people under 18.
+
+## Google's free tier
 
 - There is a daily limit, shared by everyone who uses the app. See yours at aistudio.google.com/rate-limit.
-- Google may use the photos to improve its products, and people may review them. Don't send private photos.
+- Google may use the photos and questions to improve its products, and people may review them. Don't send private things.
 - It is not for apps aimed at people under 18, or for users in the EEA, Switzerland or the UK. Those need the paid tier.
 
 ## Barcodes

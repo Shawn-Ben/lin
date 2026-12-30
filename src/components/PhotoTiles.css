@@ -10,12 +10,12 @@
   min-height: 132px;
   margin-bottom: 4px;
   padding: 14px;
-  border-radius: 22px;
-  background: linear-gradient(#5c2110, #8f360f 55%, #b84a16);
+  border-radius: var(--radius-box);
+  background: linear-gradient(var(--e5), var(--e4) 55%, var(--e3));
   box-shadow:
-    inset 0 1px 0 rgb(255 226 210 / 0.3),
-    0 4px 0 #4a1a08;
-  color: #fff;
+    inset 0 1px 0 light-dark(var(--e7), color-mix(in srgb, var(--gleam) 30%, transparent)),
+    0 4px 0 var(--tile-edge);
+  color: var(--ink);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-user-select: none;
@@ -27,12 +27,12 @@
 .photo-tile:active {
   transform: translateY(3px);
   box-shadow:
-    inset 0 1px 0 rgb(255 226 210 / 0.3),
-    0 1px 0 #4a1a08;
+    inset 0 1px 0 light-dark(var(--e7), color-mix(in srgb, var(--gleam) 30%, transparent)),
+    0 1px 0 var(--tile-edge);
   transition-duration: 0.04s;
 }
 .photo-tile:has(:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 .photo-tile svg {
@@ -42,7 +42,7 @@
 }
 .photo-tile b {
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: calc(-0.015em * var(--tight));
 }
 .photo-tile span:not(.sr-only) {
   font-size: 0.875rem;

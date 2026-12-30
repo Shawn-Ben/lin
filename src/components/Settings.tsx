@@ -6,10 +6,12 @@ import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates.ts'
 import { blockedPeople, unblock, type Blocked } from '../lib/friends.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { minutes } from '../lib/restTimer.ts'
+import { LightOrDark, OwnColors, PictureForm, PresetForm, ThemeMaker } from '../looks/ThemeMaker.tsx'
+import type { Preset } from '../looks/looks.ts'
 import { setData, type Alarm, type Data, type Rest } from '../lib/store.ts'
 import { syncNow, useSync } from '../lib/sync.ts'
 import { showToast } from '../lib/toast.ts'
-import { Ban, Bell, ChevronRight, Cloud, Info, LockIcon, ScaleIcon, Tasks, TimerIcon } from './Icons.tsx'
+import { Ban, Bell, Brush, ChevronRight, Cloud, Info, LockIcon, ScaleIcon, Tasks, TimerIcon } from './Icons.tsx'
 import { Privacy } from './Privacy.tsx'
 import { AlarmForm, Reminders, StreakForm } from './Reminders.tsx'
 import type { SettingsView } from './settingsViews.ts'
@@ -25,6 +27,31 @@ export function Settings({ view, onView, data }: Props) {
     setAlarm(alarm)
     onView('reminder')
   }
+  const [preset, setPreset] = useState<Preset | null>(null) // the one being changed; null = a new one
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null) // just picked; null = the one that is on
+  const [own, setOwn] = useState<'theme' | 'gothic' | 'binary'>('theme')
+  const theme = () => onView('theme')
+  if (view === 'theme')
+    return (
+      <ThemeMaker
+        data={data}
+        onPreset={(p) => {
+          setPreset(p)
+          onView('preset')
+        }}
+        onPhoto={(p) => {
+          setPhoto(p)
+          onView('picture')
+        }}
+        onColor={(what) => {
+          setOwn(what)
+          onView('own-colors')
+        }}
+      />
+    )
+  if (view === 'preset') return <PresetForm preset={preset} data={data} onDone={theme} />
+  if (view === 'own-colors') return <OwnColors what={own} onDone={theme} />
+  if (view === 'picture') return <PictureForm photo={photo} onDone={theme} />
   if (view === 'reminders') return <Reminders data={data} onOpen={open} onStreak={() => onView('streak')} />
   if (view === 'reminder') return <AlarmForm alarm={alarm} full={data.alarms.length >= MOST_ALARMS} onDone={() => onView('reminders')} />
   if (view === 'streak') return <StreakForm data={data} onDone={() => onView('reminders')} />
@@ -42,6 +69,17 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
   const bukas = useBukas()
   return (
     <div className="profile">
+      <LightOrDark />
+      <div className="settings">
+        <button type="button" className="setting" onClick={() => onView('theme')}>
+          <Brush />
+          <b>
+            Theme maker
+            <small>Style, font, colors and background</small>
+          </b>
+          <ChevronRight />
+        </button>
+      </div>
       <div className="settings">
         {accountsConnected && (
           <button type="button" className="setting" onClick={() => onView('reminders')}>

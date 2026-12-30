@@ -4,7 +4,7 @@ import { settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
 import { isAdult } from '../lib/progress.ts'
 import { useStore, type Day, type Food } from '../lib/store.ts'
-import { macros, SOURCE } from './words.ts'
+import { macros, sourceOf } from './words.ts'
 import './food.css'
 
 export function FoodList({ day, past = false, onOpen }: { day: Day; past?: boolean; onOpen: (food: Food) => void }) {
@@ -24,7 +24,7 @@ export function FoodList({ day, past = false, onOpen }: { day: Day; past?: boole
                   <b>{food.name}</b>
                   <small>{macros(food.nutrition) || 'Only calories'}</small>
                   <small>
-                    {food.amount ? `${show(food.amount, 0)} ${food.unit}, ${SOURCE[food.source]}` : SOURCE[food.source].replace(/^./, (c) => c.toUpperCase())}
+                    {food.amount ? `${show(food.amount, 0)} ${food.unit}, ${sourceOf(food)}` : sourceOf(food).replace(/^./, (c) => c.toUpperCase())}
                     {food.kcalWorkedOut && ', calories worked out'}
                   </small>
                 </span>

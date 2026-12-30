@@ -1,0 +1,63 @@
+.recipes {
+  display: grid;
+  gap: 22px;
+}
+.recipes section {
+  display: grid;
+  gap: 12px;
+}
+.recipes section .problem:empty {
+  display: none;
+}
+.row small.have-all {
+  color: var(--accent);
+}
+.recipes-done {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.recipes-done .key {
+  width: 100%;
+}
+
+.recipe-in li {
+  border-bottom: 1px solid var(--hair);
+}
+.recipe-in li:last-child {
+  border: 0;
+}
+.recipe-in li span:last-child {
+  text-align: right;
+}
+.recipe-in small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.recipe-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.recipe-steps li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  counter-increment: step;
+}
+.recipe-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--fill);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,8 +1,9 @@
 import { total } from '../engine/food.ts'
 import { fromKey, type DateKey } from './dates.ts'
 import type { Goal } from './repeat.ts'
+import { toPreset } from '../looks/looks.ts'
 import { PARTS, type Muscle } from '../engine/exercises.ts'
-import { cardioMinutes, emptyData, type Alarm, type Cardio, type Data, type Day, type DoneSet, type Feel, type Food, type OwnExercise, type SavedMeal, type TargetId, type Treat } from './store.ts'
+import { cardioMinutes, emptyData, type Alarm, type Cardio, type Data, type Day, type Dish, type DoneSet, type Feel, type Food, type OwnExercise, type Routine, type SavedMeal, type TargetId, type Treat } from './store.ts'
 
 // Syncing works on small pieces, so two devices can change different things at the same time without losing either.
 // Each piece has a path like "day/2026-12-31/water". Anything that is still at its starting value is left out.
@@ -10,7 +11,7 @@ export type Flat = Record<string, unknown>
 
 const NUMBERS = ['water', 'steps', 'sleep', 'weight'] as const
 const TOTALS = ['kcal', 'protein'] as const
-const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime'] as const
+const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime', 'atHome', 'glass', 'pages', 'askNumbers'] as const
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const round = (n: number) => Math.round(n * 10) / 10
@@ -49,6 +50,9 @@ function flatRest(data: Data): Flat {
   for (const a of data.alarms) out[`alarm/${a.id}`] = a // the database reads these too, to send them
   for (const e of data.own) out[`own/${e.id}`] = e
   for (const m of data.saved) out[`meal/${m.id}`] = m
+  for (const d of data.dishes) out[`dish/${d.id}`] = d
+  for (const r of data.routines) out[`routine/${r.id}`] = r
+  for (const l of data.looks) out[`look/${l.id}`] = l
   for (const [id, periods] of Object.entries(data.done)) for (const p of periods) out[`done/${id}/${p}`] = true
   for (const monday of data.trainWeeks) out[`train/${monday}`] = true
   for (const [day, treat] of Object.entries(data.treats)) out[`treat/${day}`] = treat
@@ -89,6 +93,9 @@ export function unflatten(flat: Flat): Data {
     else if (kind === 'alarm' && isObject(value) && Array.isArray(value.days) && typeof value.time === 'string') data.alarms.push(value as Alarm)
     else if (kind === 'own' && isOwn(value)) data.own.push(value)
     else if (kind === 'meal' && isObject(value) && Array.isArray(value.foods)) data.saved.push(value as SavedMeal)
+    else if (kind === 'dish' && isObject(value) && Array.isArray(value.parts) && Number(value.servings) > 0) data.dishes.push(value as Dish)
+    else if (kind === 'routine' && isObject(value) && Array.isArray(value.exercises)) data.routines.push(value as Routine)
+    else if (kind === 'look' && isObject(value) && typeof value.name === 'string') data.looks.push(toPreset(value, first))
     else if (kind === 'done') (data.done[first] ??= []).push(rest)
     else if (kind === 'train') data.trainWeeks.push(first)
     else if (kind === 'treat' && isObject(value) && typeof value.kcal === 'number') data.treats[first] = value as Treat
@@ -113,6 +120,9 @@ export function unflatten(flat: Flat): Data {
   data.alarms.sort(byId)
   data.own.sort(byId)
   data.saved.sort(byId)
+  data.dishes.sort(byId)
+  data.routines.sort(byId)
+  data.looks.sort((a, b) => a.at - b.at || byId(a, b)) // in the order you put them
   data.trainWeeks.sort()
   for (const periods of Object.values(data.done)) periods.sort()
   for (const [key, day] of Object.entries(data.days)) {

@@ -12,9 +12,9 @@ const PORTIONS = [
   { n: 2, label: '2' },
 ]
 
-type Props = { food: Food; onChange: (food: Food) => void; servings?: number | null; portions?: boolean }
+type Props = { food: Food; onChange: (food: Food) => void; servings?: number | null; portions?: boolean; used?: boolean }
 
-export function FoodFields({ food, onChange, servings = null, portions = false }: Props) {
+export function FoodFields({ food, onChange, servings = null, portions = false, used = false }: Props) {
   // A food that came with an amount grows and shrinks with it. When you type a new one, the numbers you enter stay put.
   const [scales] = useState(food.amount !== null)
   const [portion, setPortion] = useState(1)
@@ -52,7 +52,7 @@ export function FoodFields({ food, onChange, servings = null, portions = false }
       </label>
       {portions && (
         <div className="field">
-          <span>Servings eaten</span>
+          <span>Servings {used ? 'used' : 'eaten'}</span>
           <div className="portion-keys">
             {keys.map((p) => (
               <button key={p.label} type="button" className="key dark small" aria-pressed={Math.abs(portion - p.n) < 0.01} aria-label={p.label === 'All' ? `The whole pack, ${show(p.n)} servings` : p.n === 1 ? '1 serving' : `${p.n} servings`} onClick={() => resize(p.n / portion)}>
@@ -62,7 +62,7 @@ export function FoodFields({ food, onChange, servings = null, portions = false }
           </div>
         </div>
       )}
-      {(!portions || food.amount !== null) && <NumberField label={`Amount eaten (${food.unit})${scales ? '' : ', if you know it'}`} value={food.amount} max={5000} needed={scales} onChange={setAmount} />}
+      {(!portions || food.amount !== null) && <NumberField label={`Amount ${used ? 'used' : 'eaten'} (${food.unit})${scales ? '' : ', if you know it'}`} value={food.amount} max={5000} needed={scales} onChange={setAmount} />}
       <div className="food-numbers">{(['kcal', 'protein', 'carbs', 'fat'] as const).map(field)}</div>
       <details className="food-more">
         <summary>Fiber, sugar and sodium</summary>

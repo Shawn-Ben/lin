@@ -1,19 +1,19 @@
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { project, settle } from '../lib/motion.ts'
 import { useModal } from '../lib/useModal.ts'
 import { ChevronLeft, Close } from './Icons.tsx'
 import './ui.css'
 
-// `about` is a second line under the title
-type Props = { title: string; about?: string; onClose: () => void; onBack?: () => void; children: ReactNode }
+// `about` is a second line under the title. A new `step` starts at the top again.
+type Props = { title: string; about?: string; step?: string; onClose: () => void; onBack?: () => void; children: ReactNode }
 
 // Slides up from the bottom. Close it with the button, Esc, a tap outside, or by dragging it down.
 export function Sheet({ open, ...props }: Props & { open: boolean }) {
   return <AnimatePresence>{open && <OpenSheet {...props} />}</AnimatePresence>
 }
 
-function OpenSheet({ title, about, onClose, onBack, children }: Props) {
+function OpenSheet({ title, about, step, onClose, onBack, children }: Props) {
   const host = useRef<HTMLDialogElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const drag = useDragControls()
@@ -37,6 +37,11 @@ function OpenSheet({ title, about, onClose, onBack, children }: Props) {
       view.removeEventListener('scroll', lift)
     }
   }, [])
+
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0
+  }, [step])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const height = panel.current?.offsetHeight ?? 1
@@ -82,7 +87,7 @@ function OpenSheet({ title, about, onClose, onBack, children }: Props) {
             <Close />
           </button>
         </div>
-        <div className="sheet-body">{children}</div>
+        <div ref={body} className="sheet-body">{children}</div>
       </motion.div>
     </motion.dialog>
   )

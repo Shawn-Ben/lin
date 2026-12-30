@@ -9,13 +9,20 @@ import { addFriend, answerFriend, blockPerson, loadFriends, removeFriend, sortFr
 import { settle } from '../lib/motion.ts'
 import { cleanName, LONGEST_NAME } from '../lib/names.ts'
 import { useProfile } from '../lib/profile.ts'
+import { usesWeight } from '../lib/progress.ts'
+import type { Data, WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { otherCards, type Piece } from '../widgets/piece.tsx'
+import { Pieces } from '../widgets/Pieces.tsx'
+import { list } from '../widgets/places.ts'
 import './pages.css'
 import './Friends.css'
 
 const EVERY = 60_000
 
-export function Friends({ today, onName }: { today: DateKey; onName: () => void }) {
+type Props = { data: Data; today: DateKey; editing: boolean; onEdit: (on: boolean) => void; onLog: (id: WidgetId) => void; onName: () => void }
+
+export function Friends({ data, today, editing, onEdit, onLog, onName }: Props) {
   const { profile, status } = useProfile()
   const { people, problem } = useFriends()
   const [open, setOpen] = useState<string | null>(null)
@@ -49,13 +56,72 @@ export function Friends({ today, onName }: { today: DateKey; onName: () => void 
   const asked = people?.filter((p) => p.state === 'asked_by_me') ?? []
   const shown = [...friends, ...asking].find((p) => p.id === open) ?? null
 
+  const add = (
+    <section className="section" aria-label="Add a friend">
+      <AddFriend mine={profile.name} />
+    </section>
+  )
+  const everyone = (
+    <section className="section" aria-labelledby="friends-title">
+      <h2 id="friends-title">Your friends</h2>
+      {people === null && !problem && <p className="empty">Loading your friends…</p>}
+      {people && friends.length === 0 && <p className="empty">Nobody here yet. Ask a friend for their exact name in Lin, then add them.</p>}
+      <List>
+        {friends.map((p) => {
+          const { days, lit } = streakNow(p, today)
+          return (
+            <Row key={p.id}>
+              <button type="button" className="friend" aria-haspopup="dialog" onClick={() => setOpen(p.id)}>
+                <Avatar name={p.name} photo={p.photo} size={52} lit={lit} />
+                <span>
+                  <b>{p.name}</b>
+                  <small>{lit ? 'Locked in today' : 'Not yet today'}</small>
+                </span>
+                <strong className={days ? 'lit' : undefined}>
+                  <Flame lit={days > 0} size={22} />
+                  <span className="sr-only">Streak: </span>
+                  {days}
+                  <span className="sr-only"> {days === 1 ? 'day' : 'days'}</span>
+                </strong>
+              </button>
+            </Row>
+          )
+        })}
+      </List>
+    </section>
+  )
+  const waiting = (
+    <section className="section" aria-labelledby="asked-title">
+      <h2 id="asked-title">Waiting for an answer</h2>
+      <List>
+        {asked.map((p) => (
+          <Row key={p.id}>
+            <Asked person={p} />
+          </Row>
+        ))}
+      </List>
+    </section>
+  )
+  const pieces: Piece[] = [
+    { ...list('add'), body: add },
+    { ...list('friends'), body: everyone },
+    { ...list('asked'), body: asked.length ? waiting : null },
+  ]
+
   return (
     <>
-      <section className="section" aria-label="Add a friend">
-        <AddFriend mine={profile.name} />
-      </section>
-
-      {asking.length > 0 && (
+      {/* These need an answer, so they stay at the top whatever you arrange */}
+      {problem && !editing && (
+        <section className="section">
+          <div className="friends-problem" role="alert">
+            <p>{people ? 'This list may be out of date. ' : ''}{problem}</p>
+            <button type="button" className="key dark small" onClick={loadFriends}>
+              Try again
+            </button>
+          </div>
+        </section>
+      )}
+      {asking.length > 0 && !editing && (
         <section className="section" aria-labelledby="asking-title">
           <h2 id="asking-title">Wants to be friends</h2>
           <List>
@@ -68,54 +134,7 @@ export function Friends({ today, onName }: { today: DateKey; onName: () => void 
         </section>
       )}
 
-      <section className="section" aria-labelledby="friends-title">
-        <h2 id="friends-title">Your friends</h2>
-        {people === null && !problem && <p className="empty">Loading your friends…</p>}
-        {problem && (
-          <div className="friends-problem" role="alert">
-            <p>{people ? 'This list may be out of date. ' : ''}{problem}</p>
-            <button type="button" className="key dark small" onClick={loadFriends}>
-              Try again
-            </button>
-          </div>
-        )}
-        {people && friends.length === 0 && <p className="empty">Nobody here yet. Ask a friend for their exact name in Lin and add them above.</p>}
-        <List>
-          {friends.map((p) => {
-            const { days, lit } = streakNow(p, today)
-            return (
-              <Row key={p.id}>
-                <button type="button" className="friend" aria-haspopup="dialog" onClick={() => setOpen(p.id)}>
-                  <Avatar name={p.name} photo={p.photo} size={52} lit={lit} />
-                  <span>
-                    <b>{p.name}</b>
-                    <small>{lit ? 'Locked in today' : 'Not yet today'}</small>
-                  </span>
-                  <strong className={days ? 'lit' : undefined}>
-                    <Flame lit={days > 0} size={22} />
-                    <span className="sr-only">Streak: </span>
-                    {days}
-                    <span className="sr-only"> {days === 1 ? 'day' : 'days'}</span>
-                  </strong>
-                </button>
-              </Row>
-            )
-          })}
-        </List>
-      </section>
-
-      {asked.length > 0 && (
-        <section className="section" aria-labelledby="asked-title">
-          <h2 id="asked-title">Waiting for an answer</h2>
-          <List>
-            {asked.map((p) => (
-              <Row key={p.id}>
-                <Asked person={p} />
-              </Row>
-            ))}
-          </List>
-        </section>
-      )}
+      <Pieces page="friends" pieces={[...pieces, ...otherCards(pieces, { data, today, onLog }, usesWeight(data) ? [] : ['weight'])]} data={data} editing={editing} onEdit={onEdit} />
 
       <Sheet open={shown !== null} title={shown?.name ?? ''} onClose={() => setOpen(null)}>
         {shown && <Friend person={shown} today={today} onDone={() => setOpen(null)} />}

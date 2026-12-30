@@ -57,6 +57,8 @@ export { budget, largestTreat, usualMeal }
 // ---- meals, told apart by when the foods were logged ----
 export const loggedAt = (food: Food): number => timeOf(food.id)
 const HOUR = 3_600_000
+// 0 when nothing was eaten yet. Food copied from yesterday keeps its time of day, so some of it can still be ahead.
+export const lastEaten = (foods: Food[], now: number) => Math.max(0, ...foods.map(loggedAt).filter((at) => at <= now))
 
 export function mealsOf(foods: Food[]): { at: number; kcal: number }[] {
   const meals: { at: number; last: number; kcal: number }[] = []

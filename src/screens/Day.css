@@ -11,7 +11,7 @@
   flex: 1;
   font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
 }
 .day-week .round:disabled {
   opacity: 0.35;
@@ -23,7 +23,7 @@
 }
 .day-week .streak-day {
   padding: 8px 0;
-  border-radius: 16px;
+  border-radius: var(--radius-key);
   transition:
     transform 0.32s var(--spring),
     background-color 0.2s;
@@ -36,10 +36,10 @@
   cursor: default;
 }
 .day-week .streak-day.open {
-  background: rgb(255 255 255 / 0.16);
+  background: light-dark(color-mix(in srgb, var(--shade) 12%, transparent), rgb(255 255 255 / 0.16));
 }
 .day-week .streak-day.open b {
-  color: #fff;
+  color: var(--ink);
   font-weight: 700;
 }
 .day-week > p {
@@ -51,5 +51,5 @@
   grid-template-columns: 1fr 1fr;
 }
 .row strong.none {
-  color: #ffab7d;
+  color: var(--accent);
 }

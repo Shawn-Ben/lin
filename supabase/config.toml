@@ -10,3 +10,6 @@ verify_jwt = true
 # The hourly job in the database calls this one without a login. The comment at the top of it says why that is safe.
 [functions.remind]
 verify_jwt = false
+
+[functions.ask]
+verify_jwt = true

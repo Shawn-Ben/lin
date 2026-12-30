@@ -1,6 +1,6 @@
 .supp-first {
   font-size: 1.125rem;
-  letter-spacing: -0.015em;
+  letter-spacing: calc(-0.015em * var(--tight));
 }
 .supps {
   margin: 4px 0 0;
@@ -9,7 +9,7 @@
 }
 .supps li {
   padding: 16px 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.11);
+  border-bottom: 1px solid var(--hair-soft);
 }
 .supps li:last-child {
   padding-bottom: 0;
@@ -22,11 +22,11 @@
 .supps strong {
   display: block;
   margin: 2px 0 6px;
-  color: #ffab7d;
+  color: var(--accent);
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: calc(-0.025em * var(--tight));
 }
 .supps p {
   color: var(--ink-soft);
@@ -37,8 +37,8 @@
 }
 .supp-doctor {
   padding: 18px 20px;
-  border-radius: 22px;
-  background: linear-gradient(to top, #6b220c, #3a150b);
+  border-radius: var(--radius-box);
+  background: linear-gradient(to top, var(--e5), var(--e6));
 }
 .supp-doctor p {
   margin-top: 4px;

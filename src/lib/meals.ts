@@ -1,6 +1,6 @@
 import { gains, loses, type Aim } from '../engine/aims.ts'
 import { scale, tidy, total, type Nutrition } from '../engine/food.ts'
-import type { BankFood, FoodType } from './foodBank.ts'
+import { toCook, type BankFood, type FoodType } from './foodBank.ts'
 
 // Meal ideas from the Food Bank: something with protein, a carb, and a vegetable or fruit, sized to what is left today
 export type Part = { food: BankFood; servings: number }
@@ -26,7 +26,7 @@ const PLATE: Record<Slot, Role[]> = {
   ],
 }
 // Not something to build a plate around
-const LEFT_OUT = /hotdog|bacon|ham\b|butter, salted|egg white|garlic|onion|raisin|date\b|granola|pan dulce|bagel|cheese|mozzarella|flax|chia|potato salad/i
+const LEFT_OUT = /hotdog|bacon|ham\b|butter, salted|egg white|garlic|onion|raisin|date\b|granola|pan dulce|bagel|cheese|mozzarella|flax|chia|potato salad|tamarind/i
 
 // The answers to "What do you usually eat?"
 const LIKES: Record<string, (f: BankFood) => boolean> = {
@@ -67,7 +67,7 @@ export function mealsLeft(hour: number, meals: number, justAte: boolean): number
 }
 
 export function mealIdeas(foods: BankFood[], wish: Wish): Idea[] {
-  const usable = foods.filter((f) => f.kcal !== null && f.protein !== null && f.amount !== null && f.kcal >= 5 && f.kcal <= 700 && !LEFT_OUT.test(f.name))
+  const usable = foods.filter((f) => f.kcal !== null && f.protein !== null && f.amount !== null && f.kcal >= 5 && f.kcal <= 700 && !LEFT_OUT.test(f.name) && !toCook(f))
   const eats = wish.likes.filter((l) => ANIMAL_OR_BEAN.includes(l) || !LIKES[l])
   const pick = ({ types }: Role, first: boolean) => {
     const all = usable.filter((f) => (types.includes(f.type) && !(wish.slot === 'main' && /oat/i.test(f.name))) || (first && f.type === 'Protein' && wish.slot === 'snack'))

@@ -7,9 +7,10 @@ import type { FoodTask } from './FoodSheet.tsx'
 import './barcode.css'
 
 type Step = { at: 'scan' } | { at: 'looking'; code: string } | { at: 'missing'; code: string; found: Found } | { at: 'problem'; code: string; problem: PhotoProblem }
-type Props = { onTask: (task: FoodTask | null) => void; onFound: (reading: Reading, about: string) => void }
+// `dish`: it goes into a dish instead of the day
+type Props = { dish?: boolean; onTask: (task: FoodTask | null) => void; onFound: (reading: Reading, about: string) => void }
 
-export function Barcode({ onTask, onFound }: Props) {
+export function Barcode({ dish, onTask, onFound }: Props) {
   const [step, setStep] = useState<Step>({ at: 'scan' })
   const adult = isAdult(useStore().data)
   const instead = adult ? 'Take a photo of the nutrition label instead.' : 'Type in the numbers from the package instead.'
@@ -67,8 +68,8 @@ export function Barcode({ onTask, onFound }: Props) {
             Try again
           </button>
         )}
-        {adult && <LabelPhoto onTask={onTask} />}
-        <button type="button" className="key dark block" onClick={() => onTask({ kind: 'new' })}>
+        {adult && <LabelPhoto dish={dish} onTask={onTask} />}
+        <button type="button" className="key dark block" onClick={() => onTask(dish ? { kind: 'dish-form' } : { kind: 'new' })}>
           Search or type it in
         </button>
         <button type="button" className="link" onClick={() => setStep({ at: 'scan' })}>
@@ -79,10 +80,10 @@ export function Barcode({ onTask, onFound }: Props) {
   )
 }
 
-function LabelPhoto({ onTask }: Pick<Props, 'onTask'>) {
+function LabelPhoto({ dish, onTask }: Pick<Props, 'dish' | 'onTask'>) {
   return (
     <label className="key block file-key">
-      <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onTask({ kind: 'photo', mode: 'label', file: e.target.files[0] })} />
+      <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && onTask({ kind: 'photo', mode: 'label', file: e.target.files[0], dish })} />
       Take a photo of the label
     </label>
   )

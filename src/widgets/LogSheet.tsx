@@ -6,7 +6,7 @@ import type { DateKey } from '../lib/dates.ts'
 import { newId } from '../lib/id.ts'
 import { asksGoal } from '../lib/newPlan.ts'
 import { parseNumber, show } from '../lib/number.ts'
-import { cardioMinutes, dayOf, logOn, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
+import { cardioMinutes, dayOf, logOn, setData, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { goalOn } from '../lib/treats.ts'
 import { infoOf } from './info.ts'
@@ -40,6 +40,12 @@ export function LogSheet({ id, data, day, about, onClose, onMore, onWeighed }: P
       {target && !about && (
         <div className="sheet-goal">
           <Stepper label="Daily goal" value={data.targets[target]} unit={info.unit} {...TARGET_RANGE[target]} onChange={(n) => setTarget(target, n)} />
+          {target === 'water' && (
+            <>
+              <Stepper label="Your glass" value={data.glass} unit="ml" min={50} max={1000} step={10} onChange={(glass) => setData((d) => ({ ...d, glass }))} />
+              <p className="note">The + on the water card adds one glass.</p>
+            </>
+          )}
           {target === 'kcal' && goalOn(data, day) !== data.targets.kcal && <p className="note">Today it’s {show(goalOn(data, day), 0)} kcal, because of your planned treat meal.</p>}
           {(target === 'kcal' || target === 'protein') && <p className="note">{typeof data.answers === 'object' && data.answers?.planned ? 'Worked out from your answers. Change it here any time.' : 'A starting number. Answer the 6 questions in your profile to get your own.'}</p>}
         </div>
@@ -118,7 +124,7 @@ function Form({ id, data, day: on, about, onClose, onMore, onWeighed }: Props & 
   if (id === 'water')
     return (
       <>
-        <Quick amounts={[250, 500, 750]} unit="ml" onPick={water} />
+        <Quick amounts={[1, 2, 3].map((n) => n * data.glass)} unit="ml" onPick={water} />
         <Amounts fields={[{ name: 'ml', label: 'Another amount (ml)', max: 3000 }]} action="Add water" onSubmit={([ml]) => water(ml!)} />
       </>
     )

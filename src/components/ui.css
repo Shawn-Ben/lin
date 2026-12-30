@@ -25,21 +25,21 @@
   flex: 1 1 0;
   max-width: 7px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.24);
+  background: var(--rail);
   transition:
     background-color 0.25s linear,
     flex-grow 0.35s var(--ease);
   transition-delay: calc(var(--i) * 9ms);
 }
 .ticks i.on {
-  background: #fff;
+  background: var(--ink);
 }
 .ticks i.now {
   flex-grow: 2.6;
   max-width: 14px;
 }
 .ticks i.half {
-  background: linear-gradient(90deg, #fff 50%, rgb(255 255 255 / 0.24) 50%);
+  background: linear-gradient(90deg, var(--ink) 50%, var(--rail) 50%);
 }
 
 /* Sheet */
@@ -63,7 +63,7 @@
 .sheet-dim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.66);
+  background: light-dark(color-mix(in srgb, var(--dusk) 45%, transparent), rgb(0 0 0 / 0.66));
 }
 .sheet {
   position: absolute;
@@ -73,9 +73,9 @@
   max-width: 520px;
   max-height: calc(100% - env(safe-area-inset-top) - 24px - var(--keyboard, 0px));
   margin: 0 auto;
-  border-radius: 32px 32px 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 var(--lip);
 }
 /* Fills the gap if the sheet bounces up */
 .sheet::after {
@@ -109,21 +109,21 @@
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: #6d635d;
+  background: var(--grip);
 }
 .sheet-top h2 {
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: calc(-0.025em * var(--tight));
   line-height: 1.15;
 }
 .sheet-top h2 small {
   display: block;
   margin-top: 3px;
-  color: #ffab7d;
+  color: var(--accent);
   font-size: 1rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: calc(-0.01em * var(--tight));
 }
 .sheet-body {
   display: grid;
@@ -153,19 +153,19 @@
   border-radius: 20px;
   background: var(--raised);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 12px 40px rgb(0 0 0 / 0.7);
+    inset 0 1px 0 var(--lip),
+    0 12px 40px light-dark(color-mix(in srgb, var(--shade) 24%, transparent), rgb(0 0 0 / 0.7));
   font-weight: 500;
 }
 .toast button {
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 14px;
-  color: #ffab7d;
+  border-radius: var(--radius-small);
+  color: var(--accent);
   font-weight: 600;
 }
 .toast button:active {
-  background: rgb(255 255 255 / 0.12);
+  background: light-dark(color-mix(in srgb, var(--shade) 8%, transparent), rgb(255 255 255 / 0.12));
 }
 
 .wave {
@@ -173,5 +173,5 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(120% 60% at 30% 40%, #2b3df0 0%, transparent 70%), radial-gradient(110% 55% at 80% 36%, #7a35e8 0%, transparent 70%), #000;
+  background: radial-gradient(120% 60% at 30% 40%, light-dark(#b9c1fb, #2b3df0) 0%, transparent 70%), radial-gradient(110% 55% at 80% 36%, light-dark(#d6c0fa, #7a35e8) 0%, transparent 70%), var(--bg);
 }

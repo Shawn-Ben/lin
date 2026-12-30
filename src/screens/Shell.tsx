@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AskAi } from '../components/AskAi.tsx'
 import { Dock } from '../components/Dock.tsx'
 import { FeelSheet, type FeelTask } from '../components/Feel.tsx'
 import { LogMenu } from '../components/LogMenu.tsx'
@@ -11,12 +12,14 @@ import { applyFix, fixFor } from '../lib/correct.ts'
 import { addDays } from '../lib/dates.ts'
 import { loadFriends, shareStreak, useFriends } from '../lib/friends.ts'
 import { goTo, useOpenDay, usePage } from '../lib/page.ts'
-import { usesWeight } from '../lib/progress.ts'
+import { isAdult, usesWeight } from '../lib/progress.ts'
 import { loadProfile, useProfile } from '../lib/profile.ts'
 import { pastDay } from '../lib/repeat.ts'
-import { isClosed, streakOf, useStore, type WidgetId } from '../lib/store.ts'
+import type { Go } from '../lib/search.ts'
+import { dayOf, isClosed, streakOf, useStore, type WidgetId } from '../lib/store.ts'
 import { useSync } from '../lib/sync.ts'
 import { LogSheet } from '../widgets/LogSheet.tsx'
+import { showPiece } from '../widgets/showPiece.ts'
 import { CardioSheet, type CardioTask } from '../workout/Cardio.tsx'
 import { ExerciseSheet, type WorkoutTask } from '../workout/ExerciseSheet.tsx'
 import { ProgressSheet } from '../workout/Progress.tsx'
@@ -25,6 +28,7 @@ import { RankSheet } from '../workout/RankSheet.tsx'
 import { RankUpCard } from '../workout/RankUpCard.tsx'
 import { RestBar } from '../workout/RestBar.tsx'
 import { WeighInSheet, type WeighTask } from '../workout/WeighIn.tsx'
+import { Backdrop } from '../looks/Backdrop.tsx'
 import { Day } from './Day.tsx'
 import { Diet } from './Diet.tsx'
 import { FoodBank } from './FoodBank.tsx'
@@ -46,6 +50,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
   const about = name ? name.replace(/^y/, 'Y') : undefined
   const [arranging, setArranging] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [asking, setAsking] = useState(false)
   const [widget, setWidget] = useState<WidgetId | null>(null)
   const [food, setFood] = useState<FoodTask | null>(null)
   const [workout, setWorkout] = useState<WorkoutTask | null>(null)
@@ -59,8 +64,6 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
   const [later, setLater] = useState(false)
   const [again, setAgain] = useState(false) // answering the first-time questions once more
   const plus = useRef<HTMLButtonElement>(null)
-  const editing = arranging && page === 'home'
-
   // Going back with something half filled in must not save it to another day
   const [before, setBefore] = useState(past)
   if (before !== past) {
@@ -71,6 +74,12 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     setWorkout(null)
     setCardio(null)
   }
+  // Going to another page ends arranging
+  const [was, setWas] = useState(page)
+  if (was !== page) {
+    setWas(page)
+    setArranging(false)
+  }
 
   const log = useCallback((id: WidgetId) => {
     if (id === 'muscles') setWorkout({ exercise: null })
@@ -78,9 +87,20 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     else setWidget(id)
   }, [])
   const open = useCallback((id: WidgetId) => (id === 'muscles' ? goTo('workout') : id === 'nutrition' ? goTo('diet') : setWidget(id)), [])
+  const go = (to: Go) => {
+    if (to.to === 'food') setFood({ kind: 'bank', food: to.food })
+    else if (to.to === 'dish') setFood({ kind: 'dish', dish: to.dish })
+    else if (to.to === 'recipe') setFood({ kind: 'recipe', recipe: to.recipe })
+    else if (to.to === 'exercise') setWorkout(dayOf(data, today).sets.some((s) => s.exercise === to.id) ? { exercise: to.id } : { exercise: null, pick: to.id })
+    else if (to.to === 'place') showPiece(to.id)
+    else if (to.to === 'page') goTo(to.page)
+    else setProfile(to.view)
+  }
   const closeMenu = useCallback(() => setMenu(false), [])
 
   const { status } = useProfile()
+  const movable = page === 'home' || page === 'workout' || page === 'diet' || (page === 'friends' && accountsConnected && status !== 'needs_name')
+  const editing = arranging && movable
   // The name from sign-up was already taken: ask for another one, until they close it
   const profile = picked ?? (status === 'needs_name' && !later ? 'name' : null)
   const setProfile = (task: ProfileTask | null) => {
@@ -135,14 +155,15 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
 
   return (
     <main className="shell">
-      <Top page={page} about={about} editing={editing} onEdit={setArranging} onProfile={() => setProfile('menu')} />
+      <Backdrop />
+      <Top page={page} about={about} data={data} editing={editing} onEdit={movable ? setArranging : null} onGo={page === 'food-bank' || page === 'day' ? null : go} onProfile={() => setProfile('menu')} />
       <motion.div key={page} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
         {page === 'home' && <Home data={data} today={today} editing={editing} onEdit={setArranging} onOpen={open} onLog={log} onWeigh={() => setWeigh('log')} onFeel={setFeel} />}
-        {page === 'workout' && <Workout data={data} today={today} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} onProgress={setProgress} onCardio={setCardio} />}
-        {page === 'diet' && <Diet data={data} today={today} onLog={log} onFood={setFood} />}
+        {page === 'workout' && <Workout data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} onProgress={setProgress} onCardio={setCardio} />}
+        {page === 'diet' && <Diet data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onFood={setFood} />}
         {page === 'food-bank' && <FoodBank onFood={setFood} />}
         {page === 'day' && past && <Day data={data} day={past} today={today} onLog={log} onFood={setFood} onExercise={setWorkout} onCardio={setCardio} />}
-        {page === 'friends' && <Friends today={today} onName={() => setProfile('name')} />}
+        {page === 'friends' && <Friends data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onName={() => setProfile('name')} />}
       </motion.div>
 
       <RestBar floating />
@@ -190,7 +211,16 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
                 setFeel({ feeling: null })
               }
         }
+        onAsk={
+          isAdult(data) && !past
+            ? () => {
+                setMenu(false)
+                setAsking(true)
+              }
+            : null
+        }
       />
+      <AskAi open={asking} data={data} today={today} onClose={() => setAsking(false)} />
       <LogSheet
         id={widget}
         data={data}
@@ -207,7 +237,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
         }}
       />
       <FoodSheet task={food} onTask={setFood} data={data} day={day} about={about} />
-      <ExerciseSheet task={workout} data={data} day={day} about={about} onClose={() => setWorkout(null)} onRankUp={setRankUp} />
+      <ExerciseSheet task={workout} data={data} day={day} about={about} onClose={() => setWorkout(null)} onNext={setWorkout} onRankUp={setRankUp} />
       <CardioSheet task={cardio} data={data} day={day} about={about} onClose={() => setCardio(null)} />
       <ProgressSheet exercise={progress} data={data} today={today} onClose={() => setProgress(null)} />
       <RankSheet open={ranks} data={data} onClose={() => setRanks(false)} />

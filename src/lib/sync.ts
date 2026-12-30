@@ -8,7 +8,7 @@ import { getState, recount, replaceData, watchEdits, type Data } from './store.t
 // so the app never has to wait. When two devices changed the same thing, the newest change wins.
 
 // Raise this when flat.ts learns new things. An older version skips what it doesn't know, so after an update everything is read once more.
-const FORMAT = 5
+const FORMAT = 6
 
 type Meta = {
   format?: number

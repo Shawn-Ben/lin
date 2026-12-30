@@ -3,7 +3,7 @@
   gap: 18px;
 }
 .sets-form .note strong {
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }
 .sets-form select:disabled {
@@ -28,13 +28,13 @@
   width: 44px;
   height: 44px;
   margin-bottom: 3px;
-  border-radius: 14px;
-  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(0 0 0 / 0.07)) #342d29;
+  border-radius: var(--radius-small);
+  background: linear-gradient(rgb(255 255 255 / 0.06), rgb(0 0 0 / 0.07)) var(--lift);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    0 3px 0 #0c0908;
+    inset 0 1px 0 var(--lift-shine),
+    0 3px 0 var(--lift-edge);
   transition:
     transform 0.32s var(--spring),
     box-shadow 0.32s var(--spring),
@@ -46,14 +46,14 @@
   transform: translateY(2px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 1px 0 #0c0908;
+    0 1px 0 var(--lift-edge);
 }
 .set-tick:active {
   transition-duration: 0.04s;
 }
 .set-tick[aria-pressed='true'] {
-  background-color: var(--ember);
-  color: #14100e;
+  background-color: var(--glow);
+  color: var(--on-glow);
 }
 .set-row b {
   color: var(--ink-soft);
@@ -143,7 +143,7 @@
   padding: 2px 16px 6px;
 }
 .tips dt {
-  color: #ffab7d;
+  color: var(--accent);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -170,11 +170,11 @@
   text-align: left;
 }
 .last-time:active {
-  background: rgb(255 255 255 / 0.06);
+  background: light-dark(color-mix(in srgb, var(--shade) 6%, transparent), rgb(255 255 255 / 0.06));
 }
 .last-time strong {
   display: block;
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }
 .last-more {
@@ -182,7 +182,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: #ffab7d;
+  color: var(--accent);
   font-weight: 600;
 }
 .rest-place {
@@ -212,6 +212,61 @@
 .own-helpers .day-key {
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-small);
   font-size: 0.9375rem;
+}
+
+/* Saved workouts: tap the name to change it, tap Start to go through it */
+.routine-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.routine-row .row {
+  flex: 1;
+  min-width: 0;
+}
+.routine-row .key {
+  flex: none;
+}
+.routine-row small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.routine-done {
+  padding-right: 6px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.routine-exercises {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.routine-exercises li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--hair-soft);
+}
+.routine-exercises li > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.routine-exercises .down svg {
+  rotate: 180deg;
+}
+.routine-exercises .round:disabled {
+  opacity: 0.35;
+}
+.routine-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
 }

@@ -21,7 +21,7 @@
   font-weight: 500;
 }
 .treat-day[aria-pressed='true'] small {
-  color: #57483f;
+  color: var(--pale);
 }
 .treat-sum {
   display: grid;
@@ -29,18 +29,18 @@
   gap: 10px;
   margin: 0;
   padding: 18px;
-  border-radius: 22px;
-  background: linear-gradient(to top, #9c3a10, #6b220c 65%, #4a170a);
+  border-radius: var(--radius-box);
+  background: linear-gradient(to top, var(--e4), var(--e5) 65%, var(--e6));
 }
 .treat-sum dt {
-  color: #f8e2d5;
+  color: var(--on-ember);
   font-size: 0.9375rem;
 }
 .treat-sum dd {
   margin: 0;
   font-size: 1.75rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: calc(-0.04em * var(--tight));
   font-variant-numeric: tabular-nums;
 }
 .treat-sum small {
@@ -59,11 +59,11 @@
 .eating-ask h2 {
   font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
 }
 .eating-ask p {
   margin: 6px 0 0;
-  color: #e6ddd7;
+  color: var(--on-tile);
 }
 .eating-ask div {
   display: flex;

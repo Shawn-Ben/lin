@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { calm } from '../lib/motion.ts'
+import { colorsOf, useLook } from '../looks/look.ts'
+import { useLight } from '../lib/theme.ts'
 import './ui.css'
 
 // The idea of Bukas's Dither background (a glowing horizon that rolls like water), drawn smooth instead of in dots.
-// Three waves, each drifting between blue and purple, melt into black before they reach the form.
+// Three waves, each drifting between blue and purple, melt into the page before they reach the form.
 const VERTEX = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'
 const FRAGMENT = `
 precision highp float;
 uniform vec2 size;
 uniform float time;
+uniform float day; // 1 = light mode
+uniform vec3 page; // the color of the page, so the wave ends without a seam
 const vec3 BLUE = vec3(.06, .20, 1.);
 const vec3 PURPLE = vec3(.50, .10, .95);
 float grain(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -26,13 +30,19 @@ void main(){
     float hue = .5 + .5 * sin(x * 1.9 - time * .22 + k * 2.4);
     light += mix(BLUE, PURPLE, smoothstep(.1, .9, hue)) * glow * (.74 - k * .08);
   }
-  vec3 color = 1. - exp(-light * 1.15);
-  color *= smoothstep(.72, .40, uv.y);
+  float fade = smoothstep(.72, .40, uv.y);
+  vec3 color = page + (1. - exp(-light * 1.15)) * fade;
+  if (day > .5) {
+    /* Light can't glow on a light page, so there it tints the page like ink in water */
+    float much = 1. - exp(-(light.r + light.b) * .62);
+    vec3 ink = mix(vec3(.45, .55, 1.), vec3(.74, .52, 1.), clamp(light.r / max(light.b, .001) * 1.9, 0., 1.));
+    color = mix(page, ink, much * fade * .92);
+  }
   color += (grain(gl_FragCoord.xy) - .5) / 255.; /* hides banding in the dark parts */
   gl_FragColor = vec4(color, 1.);
 }`
 
-function start(canvas: HTMLCanvasElement): (() => void) | undefined {
+function start(canvas: HTMLCanvasElement, light: boolean, page: string): (() => void) | undefined {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return // The CSS gradient behind the canvas stays
   const program = gl.createProgram()
@@ -55,6 +65,11 @@ function start(canvas: HTMLCanvasElement): (() => void) | undefined {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0)
   const size = gl.getUniformLocation(program, 'size')
   const time = gl.getUniformLocation(program, 'time')
+  gl.uniform1f(gl.getUniformLocation(program, 'day'), light ? 1 : 0)
+  gl.uniform3fv(
+    gl.getUniformLocation(program, 'page'),
+    [1, 3, 5].map((i) => parseInt(page.slice(i, i + 2), 16) / 255),
+  )
 
   const draw = (now: number) => {
     gl.uniform2f(size, canvas.width, canvas.height)
@@ -87,6 +102,8 @@ function start(canvas: HTMLCanvasElement): (() => void) | undefined {
 
 export function Wave() {
   const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => start(ref.current!), [])
+  const light = useLight()
+  const { color } = useLook()
+  useEffect(() => start(ref.current!, light, colorsOf(color, !light).bg), [light, color])
   return <canvas ref={ref} className="wave" aria-hidden="true" />
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { MUSCLES, singleOf, SINGLES, type Muscle } from '../engine/exercises.ts'
 import type { Figure } from '../lib/progress.ts'
+import { useLook } from '../looks/look.ts'
+import { useLight } from '../lib/theme.ts'
 import { Mover } from './mover.ts'
 import { loadModel } from './view.ts'
 import './body.css'
@@ -25,7 +27,9 @@ export function BodyFigure(props: Props) {
 function Canvas({ figure: { sex, shape, tall }, heat, grow, back = false, focus = null, single = null, onPick, onTurn, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'none'>('loading')
-  const [mover] = useState(() => new Mover({ shape, tall, heat, grow, back, chosen: [-1, -1] }))
+  const [mover] = useState(() => new Mover({ shape, tall, heat, grow, back, chosen: [-1, -1], light: false, color: 'default' }))
+  const lightPage = useLight()
+  const { color } = useLook()
 
   useEffect(() => {
     let gone = false
@@ -49,8 +53,9 @@ function Canvas({ figure: { sex, shape, tall }, heat, grow, back = false, focus 
   }, [sex, mover])
 
   useEffect(() => {
-    mover.aim({ shape, tall, heat, grow, back, chosen: focus ? [MUSCLES.indexOf(focus), single ? singleOf(focus, single) : -1] : [-1, -1] })
-  }, [shape, tall, heat, grow, back, focus, single, mover])
+    const light = lightPage && getComputedStyle(canvas.current!).colorScheme === 'light' // the celebration stays dark
+    mover.aim({ shape, tall, heat, grow, back, light, color, chosen: focus ? [MUSCLES.indexOf(focus), single ? singleOf(focus, single) : -1] : [-1, -1] })
+  }, [shape, tall, heat, grow, back, focus, single, lightPage, color, mover])
 
   const done = (e: PointerEvent<HTMLCanvasElement>) => {
     const turned = mover.letGo(e.clientX, e.timeStamp, e.currentTarget.clientWidth)

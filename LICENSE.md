@@ -16,5 +16,7 @@ Changes made for Lin (`model/take_parts.py` and `model/make_body.py`): only the 
 
 ## Other parts
 
-- The starter foods in `supabase/migrations/20261230030100_starter_foods.sql` come from USDA FoodData Central, which is public domain.
+- The fonts in `public/fonts` are not CC BY-SA. They keep their own license, the SIL Open Font License 1.1. The makers are listed in [public/fonts/LICENSE.txt](public/fonts/LICENSE.txt).
+- The background scenes and color themes of the theme maker were made for Bukas, the task manager by the same person. `public/starry-night.webp` is Vincent van Gogh's *The Starry Night* (1889), which is in the public domain.
+- The starter foods in `supabase/migrations/20261230030100_starter_foods.sql` and `20261231080000_cooking_ingredients.sql` come from USDA FoodData Central, which is public domain.
 - The packages in `package.json` keep their own licenses.

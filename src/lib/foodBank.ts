@@ -28,11 +28,22 @@ export type Show = 'az' | High
 // Sugar: 20% of the daily limit for added sugar. Carbs and calories: 10% of a day, because almost no single food reaches 20%.
 export const HIGH: Record<Exclude<High, 'vitamins'>, number> = { protein: 10, fiber: 5.6, carbs: 28, sugar: 10, sodium: 460, kcal: 200 }
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const byName = (a: BankFood, b: BankFood) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
 
+// Raw meat, uncooked rice and so on are there for cooking. These vegetables are fine to eat raw, and so is fruit.
+const EATEN_RAW = /^(carrot|cabbage|spinach|tomato|red bell pepper|cucumber|celery|lettuce)/i
+export const toCook = (f: Pick<BankFood, 'name' | 'type'>) => f.type !== 'Fruit' && /\b(raw|uncooked|dry(?!-)|flour(?=,))\b/i.test(f.name) && !EATEN_RAW.test(f.name)
+
+// Your own dishes are found the same way
+export const matches = (name: string, typed: string) => {
+  const text = plain(name)
+  return plain(typed).trim().split(/\s+/).every((w) => text.includes(w))
+}
+
 // Every word has to appear in the name or the type. Names that start with what was typed come first.
-export function searchFoods(foods: BankFood[], typed: string): BankFood[] {
+// `prefer` puts foods that still have to be cooked before or after the ones you can eat, when they match equally well.
+export function searchFoods(foods: BankFood[], typed: string, prefer?: 'raw' | 'ready'): BankFood[] {
   const wanted = plain(typed).trim()
   if (!wanted) return foods.toSorted(byName)
   const words = wanted.split(/\s+/)
@@ -40,7 +51,8 @@ export function searchFoods(foods: BankFood[], typed: string): BankFood[] {
     const name = plain(f.name)
     return name.startsWith(wanted) ? 0 : name.split(/[^a-z0-9]+/).some((w) => w.startsWith(words[0])) ? 1 : 2
   }
-  return foods.filter((f) => words.every((w) => plain(`${f.name} ${f.type}`).includes(w))).sort((a, b) => rank(a) - rank(b) || byName(a, b))
+  const later = (f: BankFood) => (prefer ? Number(toCook(f) !== (prefer === 'raw')) : 0)
+  return foods.filter((f) => words.every((w) => plain(`${f.name} ${f.type}`).includes(w))).sort((a, b) => rank(a) - rank(b) || later(a) - later(b) || byName(a, b))
 }
 
 export function showFoods(foods: BankFood[], typed: string, show: Show, type: FoodType | ''): BankFood[] {
@@ -90,11 +102,11 @@ export async function loadFoods() {
   }
 }
 
-const FRESH = 30_000
-export function useFoodBank(): State {
+// Asks for the newest list when it is older than `fresh`. Search waits with `on` until it is opened.
+export function useFoodBank({ on = true, fresh = 30_000 } = {}): State {
   useEffect(() => {
-    if (accountsConnected && Date.now() - loadedAt > FRESH) loadFoods()
-  }, [])
+    if (on && accountsConnected && Date.now() - loadedAt > fresh) loadFoods()
+  }, [on, fresh])
   return useSyncExternalStore((l) => {
     listeners.add(l)
     return () => listeners.delete(l)

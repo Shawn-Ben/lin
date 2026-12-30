@@ -8,9 +8,8 @@ import { settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
 import { dayOf, setData, type Data, type SavedMeal } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { FoodTicks } from './FoodTicks.tsx'
 import { addFoods } from './log.ts'
-import { macros } from './words.ts'
-import '../screens/Questions.css'
 import './barcode.css'
 
 export const MOST_MEALS = 30
@@ -105,27 +104,15 @@ export function MealForm({ meal, data, day, onDone }: { meal: SavedMeal | null; 
           }}
         />
       </label>
-      <ul className="meal-foods" aria-label="Foods in this meal">
-        {list.map(({ key, food }) => (
-          <li key={key}>
-            <label className="ask-tick">
-              <input
-                type="checkbox"
-                checked={picked.includes(key)}
-                onChange={() => {
-                  setPicked(picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key])
-                  setProblem('')
-                }}
-              />
-              <span>
-                {food.name}
-                <small>{[food.amount && `${show(food.amount, 0)} ${food.unit}`, macros(food.nutrition)].filter(Boolean).join(', ')}</small>
-              </span>
-              <strong>{food.nutrition.kcal === null ? '–' : show(food.nutrition.kcal, 0)}</strong>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <FoodTicks
+        list={list}
+        picked={picked}
+        label="Foods in this meal"
+        onPicked={(next) => {
+          setPicked(next)
+          setProblem('')
+        }}
+      />
       <p className="problem" role="alert">
         {problem}
       </p>

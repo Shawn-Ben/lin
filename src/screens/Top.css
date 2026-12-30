@@ -17,14 +17,14 @@
   overflow: hidden;
   font-size: 2.125rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: calc(-0.04em * var(--tight));
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .top-title h1.small {
   font-size: 1.375rem;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
 }
 .top-me {
   flex: none;

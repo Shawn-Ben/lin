@@ -22,7 +22,7 @@
   --w: 4px;
   position: absolute;
   inset: 22% 11% 26%;
-  border-radius: 14px;
+  border-radius: var(--radius-small);
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45);
   background:
     linear-gradient(#fff 0 0) 0 0 / var(--c) var(--w),
@@ -61,7 +61,7 @@
   cursor: pointer;
 }
 .file-key:has(:focus-visible) {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -84,7 +84,7 @@
   list-style: none;
 }
 .meal-foods li {
-  border-bottom: 1px solid rgb(255 255 255 / 0.11);
+  border-bottom: 1px solid var(--hair-soft);
 }
 .meal-foods li:last-child {
   border: 0;
@@ -105,6 +105,6 @@
   margin-bottom: 20px;
 }
 .sheet-body .note a {
-  color: #ffab7d;
+  color: var(--accent);
   text-underline-offset: 3px;
 }

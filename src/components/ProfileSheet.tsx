@@ -130,7 +130,7 @@ function Menu({ user, data, onLeave, onAnswers, onClose, onName, onSettings, onP
           <Gear />
           <b>
             Settings
-            <small>Reminders, rest timer, Bukas, your data</small>
+            <small>Theme maker, reminders, Bukas, your data</small>
           </b>
           <ChevronRight />
         </button>

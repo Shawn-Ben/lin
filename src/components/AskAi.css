@@ -1,0 +1,177 @@
+.ask-ai {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ask-ideas {
+  display: grid;
+}
+.ask-ideas p {
+  padding-bottom: 6px;
+  color: var(--ink-soft);
+}
+.ask-ideas button {
+  min-height: 50px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.32s var(--spring);
+}
+.ask-ideas button:last-child {
+  border-bottom: 0;
+}
+.ask-ideas button:active {
+  color: var(--accent);
+  transform: translateX(6px);
+  transition-duration: 0.04s;
+}
+.ask-turns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ask-turns:empty {
+  display: none;
+}
+.ask-mine {
+  justify-self: end;
+  max-width: 86%;
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px;
+  background: var(--picked);
+  color: var(--on-picked);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ask-answer {
+  display: grid;
+  gap: 10px;
+  max-width: 62ch;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ask-answer ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ask-answer li {
+  position: relative;
+  padding-left: 20px;
+}
+.ask-answer li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* Three dots like the ones the big numbers are made of */
+.ask-wait {
+  display: flex;
+  gap: 6px;
+  height: 24px;
+  align-items: center;
+}
+.ask-wait i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--glow);
+  animation: ask-wait 1.1s ease-in-out infinite;
+}
+.ask-wait i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.ask-wait i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes ask-wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.ask-wrong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--bad);
+}
+.ask-wrong .key {
+  flex: none;
+}
+.ask-over {
+  justify-self: start;
+  margin-left: -8px;
+}
+.ask-end {
+  height: 1px;
+  margin-top: -17px;
+  scroll-margin-bottom: 200px;
+}
+/* Stays at the bottom while the chat scrolls behind it */
+.ask-field {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-24px - env(safe-area-inset-bottom));
+  margin: 0 -24px calc(-24px - env(safe-area-inset-bottom));
+  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--surface) 14px);
+}
+.ask-field div {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 5px;
+  border: 1.5px solid var(--field-line);
+  border-radius: min(var(--radius-round), 28px);
+  background: var(--field);
+}
+.ask-field div:focus-within {
+  border-color: var(--ink);
+}
+.ask-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 150px;
+  padding: 10px 4px 10px 15px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.4;
+  resize: none;
+}
+.ask-field textarea::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.ask-field .round {
+  background: var(--glow);
+  color: var(--on-glow);
+}
+.ask-field .round:disabled {
+  background: var(--fill);
+  color: var(--ink-soft);
+}
+.ask-field p {
+  padding-top: 8px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  text-align: center;
+}

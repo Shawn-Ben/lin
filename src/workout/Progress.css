@@ -20,7 +20,7 @@
   stroke-linejoin: round;
 }
 .mini-line circle {
-  fill: #fff;
+  fill: var(--ink);
 }
 .time-chart .time-now small {
   white-space: nowrap;
@@ -35,7 +35,7 @@
   gap: 16px;
   min-height: 58px;
   padding: 8px 0;
-  border-top: 1px solid rgb(255 255 255 / 0.11);
+  border-top: 1px solid var(--hair-soft);
 }
 .bests div:first-child {
   border: 0;
@@ -50,6 +50,6 @@
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
   font-variant-numeric: tabular-nums;
 }

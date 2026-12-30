@@ -1,0 +1,67 @@
+.backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  height: 100lvh;
+  pointer-events: none;
+}
+.drawn,
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The empty space next to a picture that is shown whole */
+.picture .around {
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  filter: blur(26px) brightness(0.8);
+}
+.picture span {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+:root[data-bg] body {
+  background: none;
+}
+
+/* Words that stood on the plain page now lie on a calm sheet, so they stay easy to read on any background.
+   It has no blur: behind a moving picture that would be worked out again for every frame. */
+:root[data-bg] {
+  --calm: light-dark(color-mix(in srgb, var(--bg) 92%, transparent), color-mix(in srgb, var(--bg) 82%, transparent));
+}
+:root[data-bg] :is(.top, .streak, .page :is(.section, .goals, .feel-card, .install, .day-week, .grid-empty):not(.card *, .level-card *)) {
+  margin: 0 var(--gutter) 12px;
+  padding: 16px;
+  border-radius: min(var(--radius-card), 30px);
+  background: var(--calm);
+}
+:root[data-bg] .piece > .frame > .piece-in > * {
+  margin: 0;
+}
+:root[data-bg] .streak {
+  padding: 14px 0; /* its rows bring their own sides */
+}
+:root[data-bg] .top {
+  margin: 8px var(--gutter) 12px;
+  padding: 8px 12px 8px 16px;
+}
+:root[data-bg] .section.bank-door {
+  padding: 0;
+  background: none;
+}
+:root[data-bg] .page-cards {
+  padding-bottom: 12px;
+}
+:root[data-bg] .grid {
+  margin-bottom: 12px;
+}

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ChevronRight, Close, Plus, SearchIcon } from '../components/Icons.tsx'
-import { searchFoods, useFoodBank, type BankFood } from '../lib/foodBank.ts'
+import { matches, searchFoods, useFoodBank, type BankFood } from '../lib/foodBank.ts'
 import { show } from '../lib/number.ts'
+import type { Dish } from '../lib/store.ts'
+import { servingOfDish } from './dishes.ts'
 import { servingOf } from './words.ts'
 import './bank.css'
 
@@ -24,16 +26,30 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
 
 const MOST = 8
 
-// Used while logging: pick a food from the Food Bank, or add it when it isn't there
-export function BankSearch({ onPick, onNew, onTyping }: { onPick: (food: BankFood) => void; onNew: (name: string) => void; onTyping: (typing: boolean) => void }) {
+type Props = {
+  label?: string
+  raw?: boolean // foods that still have to be cooked come first
+  dishes?: Dish[] // your own, shown above the Food Bank
+  onPick: (food: BankFood) => void
+  onDish?: (dish: Dish) => void
+  onTyping: (typing: boolean) => void
+  // What you can do when it isn't there: add it for everyone, make it from ingredients, or type its numbers
+  onNew?: (name: string) => void
+  onMake?: (name: string) => void
+  onType?: (name: string) => void
+}
+
+// Used while logging and cooking: pick a food from the Food Bank, or add it when it isn't there
+export function BankSearch({ label = 'Search the Food Bank', raw = false, dishes = [], onPick, onDish, onTyping, onNew, onMake, onType }: Props) {
   const { foods, problem } = useFoodBank()
   const [typed, setTyped] = useState('')
   const words = typed.trim()
-  const found = words && foods ? searchFoods(foods, words) : []
+  const found = words && foods ? searchFoods(foods, words, raw ? 'raw' : 'ready') : []
+  const own = words ? dishes.filter((d) => matches(d.name, words)) : []
   return (
     <div className="bank-search">
       <SearchField
-        label="Search the Food Bank"
+        label={label}
         value={typed}
         onChange={(text) => {
           setTyped(text)
@@ -43,9 +59,23 @@ export function BankSearch({ onPick, onNew, onTyping }: { onPick: (food: BankFoo
       {words && (
         <>
           <p className="note" role="status">
-            {!foods ? (problem ?? 'Loading the Food Bank…') : found.length === 0 ? `Nothing called “${words}” yet.` : found.length > MOST ? `The best ${MOST} of ${found.length} matches` : ''}
+            {!foods ? (problem ?? 'Loading the Food Bank…') : found.length === 0 ? (own.length ? '' : `Nothing called “${words}” yet.`) : found.length > MOST ? `The best ${MOST} of ${found.length} matches` : ''}
           </p>
           <ul className="rows">
+            {own.map((d) => {
+              const { kcal } = servingOfDish(d).nutrition
+              return (
+                <li key={d.id}>
+                  <button type="button" className="row" onClick={() => onDish?.(d)}>
+                    <span>
+                      <b>{d.name}</b>
+                      <small>My dish, 1 serving</small>
+                    </span>
+                    <strong>{kcal === null ? <ChevronRight /> : `${show(kcal, 0)} kcal`}</strong>
+                  </button>
+                </li>
+              )
+            })}
             {found.slice(0, MOST).map((f) => (
               <li key={f.id}>
                 <button type="button" className="row" onClick={() => onPick(f)}>
@@ -60,7 +90,17 @@ export function BankSearch({ onPick, onNew, onTyping }: { onPick: (food: BankFoo
           </ul>
         </>
       )}
-      {foods && (
+      {words && onType && (
+        <button type="button" className="key dark block" onClick={() => onType(words)}>
+          <Plus /> <span className="cut">Type in “{words}”</span>
+        </button>
+      )}
+      {words && onMake && (
+        <button type="button" className="key dark block" onClick={() => onMake(words)}>
+          <Plus /> <span className="cut">Make it from ingredients</span>
+        </button>
+      )}
+      {foods && onNew && (
         <button type="button" className="key dark block" onClick={() => onNew(words)}>
           <Plus /> {words ? <span className="cut">Add “{words}” as a new food</span> : 'Add a new food to the Food Bank'}
         </button>

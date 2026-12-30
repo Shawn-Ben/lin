@@ -1,15 +1,56 @@
 .log-menu {
   position: absolute;
-  display: grid;
-  gap: 14px;
   max-height: calc(100% - 140px);
   padding: 14px;
   overflow-y: auto;
-  border-radius: 32px;
+  border-radius: var(--radius-sheet);
   background: var(--surface);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 20px 60px #000;
+    inset 0 1px 0 var(--lip),
+    0 20px 60px light-dark(color-mix(in srgb, var(--dusk) 35%, transparent), #000);
+}
+.log-part {
+  display: grid;
+  gap: 14px;
+}
+.log-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.log-top h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.02em * var(--tight));
+}
+.log-start {
+  display: grid;
+  gap: 10px;
+}
+.log-door {
+  justify-content: flex-start;
+  gap: 16px;
+  min-height: 74px;
+  padding: 0 16px 0 20px;
+  font-size: 1.0625rem;
+  text-align: left;
+}
+.log-door span {
+  flex: 1;
+}
+.log-door small {
+  display: block;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.log-door svg:first-child {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.log-door svg:last-child {
+  color: var(--ink-soft);
 }
 .log-keys {
   display: grid;
@@ -28,7 +69,7 @@
 .log-keys svg {
   width: 22px;
   height: 22px;
-  color: #ffab7d;
+  color: var(--accent);
 }
 .log-close {
   position: absolute;
@@ -42,6 +83,6 @@
   color: var(--ink-soft);
 }
 .log-about b {
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
 }

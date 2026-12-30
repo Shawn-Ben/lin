@@ -1,0 +1,66 @@
+.dish-parts {
+  display: grid;
+  gap: 12px;
+}
+.dish-parts > div:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.dish-parts .rows:empty {
+  display: none;
+}
+.dish-parts .meal-row .round {
+  flex: none;
+}
+.dish-hint {
+  margin-top: 8px;
+}
+
+/* A new dish that is waiting to be finished */
+.dish-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 14px 14px 14px 18px;
+  border-radius: var(--radius-box);
+  background: var(--raised);
+}
+.dish-draft span {
+  min-width: 0;
+}
+.dish-draft b,
+.dish-draft small {
+  display: block;
+}
+.dish-draft b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dish-draft small {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.dish-draft .key {
+  flex: none;
+}
+
+.dish-in {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dish-in li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.dish-in li span:last-child {
+  flex: none;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}

@@ -29,6 +29,13 @@ export const total = (list: Nutrition[]): Nutrition =>
     return known.length ? tenth(known.reduce((a, b) => a + b, 0)) : null
   })
 
+// One serving of something you cooked: everything that went in, divided by the servings (formulas.md section 13.14).
+// `atLeast` names the numbers that some ingredients don't list, so the real ones are higher.
+export function perServing(parts: Nutrition[], servings: number): { nutrition: Nutrition; atLeast: Nutrient[] } {
+  const all = total(parts)
+  return { nutrition: scale(all, 1 / servings), atLeast: NUTRIENTS.filter((k) => all[k] !== null && parts.some((p) => p[k] === null)) }
+}
+
 const fromMacros = ({ protein, carbs, fat }: Nutrition) => (protein === null || carbs === null || fat === null ? null : 4 * protein + 4 * carbs + 9 * fat)
 
 // How much of the energy from protein, carbs and fat each one gives (0 to 1)

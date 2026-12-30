@@ -13,7 +13,13 @@ export default defineConfig(({ command }) => ({
       includeAssets: ['icon.svg', 'icon-180.png'],
       // Fonts and the 3D bodies are saved too, so the app looks the same offline
       // push.js shows the Saturday reminder
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,bin}'], importScripts: ['push.js'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,bin}'],
+        importScripts: ['push.js'],
+        // The theme maker's letters and its one painting are only saved once they are used
+        globIgnores: ['fonts/**'],
+        runtimeCaching: [{ urlPattern: /\/(fonts\/[\w-]+\.woff2|starry-night\.webp)$/, handler: 'CacheFirst', options: { cacheName: 'looks' } }],
+      },
       manifest: {
         id: '/',
         name: 'Lin',
@@ -31,5 +37,5 @@ export default defineConfig(({ command }) => ({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], css: { include: [/src\/index\.css/] } }, // colors.test.ts reads that file
 }))

@@ -7,7 +7,7 @@ import { mealIdeas, mealsLeft, slotAt, type Idea, type Slot } from '../lib/meals
 import { show } from '../lib/number.ts'
 import { answersOf } from '../lib/progress.ts'
 import { dayOf, type Data } from '../lib/store.ts'
-import { goalOn, loggedAt, usesCalories } from '../lib/treats.ts'
+import { goalOn, lastEaten, usesCalories } from '../lib/treats.ts'
 import { useNow } from '../lib/useNow.ts'
 import { addFoods, fromBank } from './log.ts'
 
@@ -24,8 +24,7 @@ export function MealIdeas({ data, today }: { data: Data; today: DateKey }) {
   const now = useNow()
   const hour = now.getHours() + now.getMinutes() / 60
   const slot = slotAt(hour)
-  const last = Math.max(0, ...day.foods.map(loggedAt))
-  const justAte = now.getTime() - last < 3_600_000
+  const justAte = now.getTime() - lastEaten(day.foods, now.getTime()) < 3_600_000
   const meals = mealsLeft(hour, data.meals, justAte)
   const aim = numbers ? answersOf(data)?.aim : undefined
 

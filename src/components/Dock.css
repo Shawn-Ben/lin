@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px var(--gutter) calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
+  background: linear-gradient(transparent, light-dark(color-mix(in srgb, var(--bg) 85%, transparent), color-mix(in srgb, var(--bg) 70%, transparent)));
   pointer-events: none;
 }
 .dock > * {
@@ -20,14 +20,14 @@
   gap: clamp(6px, 2vw, 10px);
   max-width: 460px;
   padding: 9px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 999px;
-  background: rgb(23 19 17 / 0.62);
+  border: 1px solid light-dark(color-mix(in srgb, var(--rim) 14%, transparent), rgb(255 255 255 / 0.14));
+  border-radius: var(--radius-round);
+  background: light-dark(color-mix(in srgb, var(--dock) 70%, transparent), color-mix(in srgb, var(--dock) 62%, transparent));
   -webkit-backdrop-filter: blur(28px) saturate(1.6);
   backdrop-filter: blur(28px) saturate(1.6);
   box-shadow:
-    0 30px 70px -30px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.14);
+    0 30px 70px -30px light-dark(color-mix(in srgb, var(--shade) 50%, transparent), rgb(0 0 0 / 0.6)),
+    inset 0 1px 0 var(--lip);
 }
 .tray button:not(.add) {
   position: relative;
@@ -35,10 +35,10 @@
   display: grid;
   place-items: center;
   height: 48px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  border: 1px solid light-dark(color-mix(in srgb, var(--rim) 12%, transparent), rgb(255 255 255 / 0.16));
+  border-radius: var(--radius-round);
+  background: light-dark(color-mix(in srgb, var(--shade) 6%, transparent), rgb(255 255 255 / 0.08));
+  box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.14));
   -webkit-touch-callout: none;
   transition:
     transform 0.32s var(--spring),
@@ -52,13 +52,13 @@
 }
 .tray button[aria-current] {
   border-color: transparent;
-  background: #f7f3f0;
-  color: #14100e;
+  background: var(--picked);
+  color: var(--on-picked);
   box-shadow: 0 8px 22px -10px rgb(0 0 0 / 0.55);
 }
 @media (hover: hover) {
   .tray button:not([aria-current]):hover {
-    background: rgb(255 255 255 / 0.15);
+    background: light-dark(color-mix(in srgb, var(--shade) 12%, transparent), rgb(255 255 255 / 0.15));
   }
 }
 .add {
@@ -68,11 +68,11 @@
   width: 60px;
   height: 60px;
   margin: -6px 0; /* a little taller than the pages beside it, without making the bar taller */
-  border-radius: 999px;
-  background: var(--ember);
-  color: #1a0a03;
+  border-radius: var(--radius-round);
+  background: var(--glow);
+  color: var(--on-glow);
   box-shadow:
-    0 10px 26px -12px rgb(0 0 0 / 0.8),
+    0 10px 26px -12px light-dark(color-mix(in srgb, var(--rim) 80%, transparent), rgb(0 0 0 / 0.8)),
     inset 0 1px 0 rgb(255 255 255 / 0.4);
   -webkit-touch-callout: none;
   transition: transform 0.32s var(--spring);
@@ -92,17 +92,17 @@
   height: 21px;
   padding: 0 5px;
   border-radius: 99px;
-  background: #ffab7d;
-  color: #1a0a03;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 0.8125rem;
   font-style: normal;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 0 0 2.5px #171311;
+  box-shadow: 0 0 0 2.5px var(--dock);
 }
 @media (prefers-reduced-transparency: reduce) {
   .tray {
-    background: rgb(23 19 17 / 0.96);
+    background: color-mix(in srgb, var(--dock) 97%, transparent);
   }
 }
 /* Messages sit above the bar instead of covering it */

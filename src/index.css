@@ -1,26 +1,118 @@
-/* Colors: black page, warm dark surfaces, one ember ramp. Text pairs are checked for contrast; keep it that way when adding more. */
-:root {
-  --bg: #000;
-  --surface: #171311;
-  --raised: #29231f;
-  --line: #4a423d;
-  --ink: #fff;
-  --ink-soft: #c6bdb7; /* second line of text, on --bg, --surface and --raised */
-  --ember: #ff7a38; /* accent text and lit flames on black */
-  --field-line: #857a73;
-  --bad: #ff9d8f;
+/* Every color of the app is named here once: light-dark(light mode, dark mode). lib/theme.ts picks which one counts, by setting data-theme.
+   A color theme (src/looks/colors.ts) gives all of these another hue but keeps how bright each one is, so text that reads well here reads well in every theme.
+   colors.test.ts checks that its list and this one stay the same.
+   The celebration and the camera stay dark in both modes, so they set these again for everything inside them. */
+:root,
+.party,
+.scan-view {
+  --bg: light-dark(#efedeb, #000000);
+  --surface: light-dark(#f9f7f6, #171311);
+  --raised: light-dark(#ffffff, #29231f);
+  --card: light-dark(#ffffff, #1a1310);
+  --dock: light-dark(#fffcfa, #171311);
+  --field: light-dark(#ffffff, #0d0b0a);
+  --lift: light-dark(#ffffff, #342d29); /* the quieter buttons */
+  --lift-edge: light-dark(#cbbfb6, #14100e);
+  --stage: light-dark(#ffffff, #0e0a08); /* behind the 3D body */
+  --stage-low: light-dark(#f6dfd0, #1d120c);
+  --line: light-dark(#ddd3cc, #4a423d);
+  --hair: light-dark(#e2dad4, #2c2521);
+  --field-line: light-dark(#8b7d74, #857a73);
+  --off: light-dark(#94877e, #5d534d); /* a switch that is off */
+  --grip: light-dark(#b8aca4, #6d635d);
+  --pale: light-dark(#dccfc7, #57483f);
 
+  --ink: light-dark(#1b1310, #ffffff);
+  --ink-soft: light-dark(#665951, #c6bdb7); /* second line of text, on --bg, --surface and --raised */
+  --faint: light-dark(#8b7d74, #8b807a);
+  --fainter: light-dark(#a3968d, #75695f);
+  --hint: light-dark(#786b63, #9d928b);
+  --on-tile: light-dark(#4a3f39, #e6ddd7);
+  --on-card-soft: light-dark(#4d3427, #f1e4dc); /* second line of text on a glowing card */
+  --on-ember: light-dark(#3f2417, #f8e9e0);
+
+  /* What you picked, and the main button: always the opposite of the page */
+  --picked: light-dark(#2b211c, #f7f3f0);
+  --on-picked: light-dark(#ffffff, #14100e);
+  --picked-edge: light-dark(#0d0806, #a2978f);
+
+  --accent: light-dark(#ad3c08, #ffab7d); /* text and icons you can tap, and changed numbers */
+  --accent-strong: light-dark(#7a2c08, #ffd9c4);
+  --on-accent: light-dark(#ffffff, #1a0a03);
+  --ember: light-dark(#bd420b, #ff7a38); /* lit flames and lines */
+  --glow: light-dark(#e9570d, #ff7a38); /* filled in, with --on-glow on top */
+  --on-glow: light-dark(#1a0a03, #1a0a03);
+  --on-tone: light-dark(#ffffff, #2b0f05);
+  --spark: light-dark(#ff7a38, #ff7a38);
+  --spark-soft: light-dark(#ff9156, #ff9156);
+  --fill-strong: light-dark(#b84a16, #b84a16); /* with white on top */
+  --on: light-dark(#d4541a, #d4541a); /* a switch that is on */
+  --tile-edge: light-dark(#c4622c, #4a1a08);
+  --deep-low: light-dark(#5a2412, #5a2412); /* behind your first letter, when there is no photo */
+  --deep-high: light-dark(#a8420f, #a8420f);
+
+  /* The ember ramp, from the bottom of a glowing card to its top */
+  --e1: light-dark(#f4681f, #f0a878);
+  --e2: light-dark(#ff7f3a, #d9713a);
+  --e3: light-dark(#ff8f50, #b84a16);
+  --e4: light-dark(#ffab7a, #9c3a10);
+  --e5: light-dark(#ffcfb1, #6b220c);
+  --e6: light-dark(#ffe7d8, #40160a);
+  --e7: light-dark(#fff3ec, #2f130b);
+
+  /* Only ever used see-through: shadows, thin edges and light on glass */
+  --shade: light-dark(#46230f, #46230f);
+  --rim: light-dark(#783c1e, #783c1e);
+  --dusk: light-dark(#2d1b11, #2d1b11);
+  --gleam: light-dark(#ffe2d2, #ffe2d2);
+
+  --bad: light-dark(#b3261e, #ff9d8f);
+
+  --hair-soft: light-dark(color-mix(in srgb, var(--shade) 13%, transparent), rgb(255 255 255 / 0.11));
+  --tap: light-dark(color-mix(in srgb, var(--shade) 8%, transparent), rgb(255 255 255 / 0.1)); /* a row under your finger */
+  --fill: light-dark(color-mix(in srgb, var(--shade) 10%, transparent), rgb(255 255 255 / 0.13));
+  --rail: light-dark(color-mix(in srgb, var(--shade) 20%, transparent), rgb(255 255 255 / 0.24)); /* the empty part of a bar */
+  --lip: light-dark(#ffffff, rgb(255 255 255 / 0.14)); /* light on a top edge */
+  --lift-shine: light-dark(var(--line), rgb(255 255 255 / 0.16));
+  --picked-shine: light-dark(rgb(255 255 255 / 0.24), #ffffff);
+}
+
+:root {
   --radius-card: 30px;
+  --radius-sheet: 32px;
+  --radius-box: 22px;
   --radius-key: 16px;
+  --radius-small: 14px;
+  --radius-round: 999px;
+  --tight: 1; /* Lin's own letters sit a little closer together. Other fonts don't need that. */
   --gutter: 16px;
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 
   color-scheme: dark;
-  font-family: 'Instrument Sans Variable', -apple-system, system-ui, sans-serif;
+  --font: 'Instrument Sans Variable', -apple-system, system-ui, sans-serif;
+  --font-head: var(--font);
+  font-family: var(--font);
   font-size: 100%;
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+/* On the iPhone's home screen the time and battery are always white, so light mode puts black behind them */
+:root[data-theme='light'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: env(safe-area-inset-top);
+  background: #000;
+}
+.party,
+.scan-view {
+  color-scheme: dark;
+  color: var(--ink);
 }
 
 *,
@@ -48,6 +140,10 @@ h3,
 p {
   margin: 0;
 }
+h1,
+h2 {
+  font-family: var(--font-head);
+}
 
 button,
 input,
@@ -67,7 +163,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -82,10 +178,10 @@ button {
 
 /* Keys: buttons with a real edge. They drop the moment you touch them and spring back when you let go. */
 .key {
-  --face: #f7f3f0;
-  --edge: #a2978f;
-  --label: #14100e;
-  --shine: #fff;
+  --face: var(--picked);
+  --edge: var(--picked-edge);
+  --label: var(--on-picked);
+  --shine: var(--picked-shine);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -121,15 +217,15 @@ button {
   cursor: default;
 }
 .key.dark {
-  --face: #342d29;
-  --edge: #14100e;
-  --label: #fff;
-  --shine: rgb(255 255 255 / 0.16);
+  --face: var(--lift);
+  --edge: var(--lift-edge);
+  --label: var(--ink);
+  --shine: var(--lift-shine);
 }
 .key.small {
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-small);
   font-size: 0.9375rem;
 }
 .key.block {
@@ -138,10 +234,10 @@ button {
 /* A pressed-in toggle turns light, so state never depends on depth alone */
 .key.dark[aria-pressed='true'],
 .key.dark[aria-checked='true'] {
-  --face: #f7f3f0;
-  --edge: #a2978f;
-  --label: #14100e;
-  --shine: #fff;
+  --face: var(--picked);
+  --edge: var(--picked-edge);
+  --label: var(--on-picked);
+  --shine: var(--picked-shine);
 }
 
 .round {
@@ -150,17 +246,17 @@ button {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.13);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  border-radius: var(--radius-round);
+  background: var(--fill);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.16));
   transition:
     transform 0.32s var(--spring),
     background-color 0.2s;
 }
 .round:active {
   transform: scale(0.88);
-  background: rgb(255 255 255 / 0.24);
+  background: var(--rail);
   transition-duration: 0.04s;
 }
 
@@ -174,7 +270,7 @@ button {
   text-underline-offset: 4px;
 }
 .link:active {
-  color: #fff;
+  color: var(--ink);
 }
 
 .field {
@@ -194,22 +290,25 @@ button {
   min-height: 52px;
   padding: 0 16px;
   border: 1.5px solid var(--field-line);
-  border-radius: 14px;
-  background-color: #0d0b0a;
-  color: #fff;
+  border-radius: var(--radius-small);
+  background-color: var(--field);
+  color: var(--ink);
   font-size: 1.0625rem; /* at least 16px, or iPhones zoom in on tap */
   transition: border-color 0.2s;
 }
 select {
   appearance: none;
-  background: #0d0b0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23c6bdb7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23c6bdb7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+:root[data-theme='light'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23665951' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.500 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E");
 }
 .field input::placeholder {
-  color: #9d928b;
+  color: var(--hint);
 }
 .field input:focus,
 .field select:focus {
-  border-color: #fff;
+  border-color: var(--ink);
   outline: none;
 }
 .field input[aria-invalid='true'] {
@@ -222,30 +321,30 @@ select {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 4px;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-key);
+  background: light-dark(color-mix(in srgb, var(--shade) 9%, transparent), rgb(255 255 255 / 0.1));
 }
 .segmented button {
   position: relative;
   min-height: 44px;
   padding: 0 8px;
   border-radius: 12px;
-  color: #fff;
+  color: var(--ink);
   font-weight: 600;
   transition: color 0.2s;
 }
 .segmented button[aria-selected='true'],
 .segmented button[aria-checked='true'] {
-  color: #14100e;
+  color: var(--on-picked);
 }
 .segmented .pill {
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: #f7f3f0;
+  background: var(--picked);
   box-shadow:
-    inset 0 1px 0 #fff,
-    0 2px 0 #a2978f;
+    inset 0 1px 0 var(--picked-shine),
+    0 2px 0 var(--picked-edge);
 }
 .segmented .on-top {
   position: relative;
@@ -266,7 +365,7 @@ select {
 .rescue h1 {
   font-size: 1.75rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
   line-height: 1.15;
 }
 .rescue p {
@@ -274,9 +373,10 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* .bgfx: the backgrounds stand still by themselves, or play if you asked for that in the theme maker */
+  :is(*:not(.bgfx *)),
+  :is(*:not(.bgfx *))::before,
+  :is(*:not(.bgfx *))::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

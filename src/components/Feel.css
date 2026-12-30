@@ -6,7 +6,7 @@
 .feel-card h2 {
   font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: calc(-0.03em * var(--tight));
 }
 .feel-keys {
   display: grid;
@@ -38,16 +38,16 @@
 .feel-tips h3 {
   font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: calc(-0.02em * var(--tight));
 }
 .feel-tips li p {
-  color: #e6ddd7;
+  color: var(--on-tile);
 }
 .feel-tips li:first-child {
   padding: 18px;
-  border-radius: 22px;
-  background: linear-gradient(to top, #9c3a10, #6b220c 65%, #4a170a);
+  border-radius: var(--radius-box);
+  background: linear-gradient(to top, var(--e4), var(--e5) 65%, var(--e6));
 }
 .feel-tips li:first-child p {
-  color: #f8e9e0;
+  color: var(--on-ember);
 }

@@ -9,7 +9,7 @@ export const macros = (n: Nutrition) =>
     .map((k) => `${show(n[k]!)} g ${k}`)
     .join(', ')
 
-export const servingOf = (f: Pick<BankFood, 'serving' | 'amount' | 'unit'>) => (f.amount ? `${f.serving} (${show(f.amount, 0)} ${f.unit})` : f.serving)
+export const servingOf = (f: Pick<BankFood, 'serving' | 'amount' | 'unit'>) => (f.amount && f.serving !== `${f.amount} ${f.unit}` ? `${f.serving} (${show(f.amount, 0)} ${f.unit})` : f.serving)
 
 export const problemOf = (food: Food) => checkFood(food.nutrition, food.amount).problem
 
@@ -19,4 +19,5 @@ export const WARNING: Record<FoodProblem, string> = {
   incomplete: 'Some numbers are missing. Fill them in if you know them, or save and they’ll show as not listed.',
 }
 
-export const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank', barcode: 'from Open Food Facts' }
+const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank', barcode: 'from Open Food Facts' }
+export const sourceOf = (food: Food) => (food.homemade ? 'homemade' : SOURCE[food.source])

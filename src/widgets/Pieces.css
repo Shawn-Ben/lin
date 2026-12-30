@@ -1,0 +1,196 @@
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: start;
+  gap: 12px;
+  margin: 0 var(--gutter);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow-anchor: none; /* Pieces.tsx keeps your place while arranging */
+}
+.grid :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.piece {
+  scroll-margin-top: calc(12px + env(safe-area-inset-top));
+  --gutter: 0px; /* the page brings the sides, so what is in a piece doesn't have to */
+  min-width: 0;
+}
+.piece dialog {
+  --gutter: 16px;
+}
+.piece.held {
+  position: relative;
+  z-index: 5;
+}
+.piece:not(.small) {
+  grid-column: span 2;
+}
+.piece.list {
+  grid-column: 1 / -1;
+}
+.piece.large {
+  grid-row: span 2;
+}
+.piece:is(.small, .wide) .piece-in {
+  height: 164px;
+}
+.piece.large .piece-in {
+  height: 340px;
+}
+@media (min-width: 672px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Nothing to show right now */
+.piece:has(> .frame > .piece-in:empty) {
+  display: none;
+}
+.frame {
+  position: relative;
+  border-radius: var(--radius-card);
+}
+.piece-in > .card {
+  height: 100%;
+}
+
+/* What used to be the space between two parts of a page is now the gap of the grid, plus this */
+.piece-in > .section {
+  padding: 12px 0 14px;
+}
+.page > .grid:first-child > .piece:first-child .piece-in > .section {
+  padding-top: 0;
+}
+.piece-in > .section.bank-door {
+  padding: 0;
+}
+.piece-in > .streak {
+  padding-bottom: 6px;
+}
+.piece-in > .feel-card {
+  padding: 14px 0 6px;
+}
+.piece-in > .goals {
+  padding-top: 20px;
+}
+
+/* While arranging, a list shows only its beginning on a card, so it is as easy to move as the others */
+.grid.editing .frame {
+  cursor: grab;
+}
+.editing .list .piece-in {
+  max-height: 164px;
+  overflow: hidden;
+  padding: 6px 60px 0 16px; /* room for the minus */
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.editing .list .piece-in:has(> .level-card) {
+  padding: 0;
+}
+.editing .level-top {
+  padding-right: 40px;
+}
+.editing .list .piece-in::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: linear-gradient(transparent, var(--surface) 85%);
+}
+.frame-tools {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.frame-tools > * {
+  pointer-events: auto;
+}
+.frame.held {
+  z-index: 5;
+  cursor: grabbing;
+}
+.frame-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px light-dark(color-mix(in srgb, var(--ink) 80%, transparent), rgb(255 255 255 / 0.85)),
+    0 24px 60px light-dark(color-mix(in srgb, var(--shade) 35%, transparent), rgb(0 0 0 / 0.9));
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.held .frame-shadow {
+  opacity: 1;
+}
+.frame-tool {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.frame-tool span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--picked);
+  color: var(--on-picked);
+  box-shadow:
+    0 2px 0 var(--picked-edge),
+    0 4px 14px light-dark(color-mix(in srgb, var(--shade) 35%, transparent), rgb(0 0 0 / 0.6));
+  transition: transform 0.32s var(--spring);
+}
+.frame-tool:active span {
+  transform: scale(0.84);
+  transition-duration: 0.04s;
+}
+.frame-tool.remove {
+  top: 10px;
+  right: 8px;
+}
+.frame-tool.resize {
+  right: -9px;
+  bottom: -9px;
+}
+.grid-empty {
+  margin: 0 var(--gutter);
+  padding: 34px 24px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: center;
+}
+.grid-empty p {
+  margin-bottom: 16px;
+  color: var(--ink-soft);
+}
+
+.edit-bar {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 55%);
+  pointer-events: none;
+}
+.edit-bar .key {
+  flex: 0 1 190px;
+  pointer-events: auto;
+}
+/* Messages sit above the arrange bar instead of covering it */
+body:has(.edit-bar) .toast {
+  bottom: calc(86px + env(safe-area-inset-bottom));
+}

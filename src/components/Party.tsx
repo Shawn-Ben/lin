@@ -26,7 +26,7 @@ export function Party({ data, today, paused }: { data: Data; today: DateKey; pau
 const SPARKS = Array.from({ length: 22 }, (_, i) => {
   const angle = (i / 22) * Math.PI * 2 + (i % 3) * 0.12
   const reach = 130 + (i % 4) * 34
-  return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, color: ['#ff7a38', '#ffb38a', '#ffffff'][i % 3] }
+  return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, color: ['var(--ember)', 'color-mix(in srgb, var(--ember) 57%, #fff)', '#fff'][i % 3] }
 })
 
 function Card({ data, today, onClose }: { data: Data; today: DateKey; onClose: () => void }) {

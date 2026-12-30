@@ -8,7 +8,7 @@ import { energyShares, NUTRIENT, total } from '../engine/food.ts'
 import { weeklySets } from '../engine/volume.ts'
 import { addDays, fromKey, MONTHS, weekday, WEEKDAYS, WEEKDAYS_SHORT, type DateKey } from '../lib/dates.ts'
 import { show } from '../lib/number.ts'
-import type { Size } from '../lib/pack.ts'
+import type { Size } from '../lib/arrange.ts'
 import { dayOf, setData, setsThisWeek, type Data, type WidgetId } from '../lib/store.ts'
 import { goalOn } from '../lib/treats.ts'
 import { weightTrend } from '../lib/weight.ts'
@@ -60,7 +60,7 @@ export const Card = memo(function Card(props: Props) {
           <h3>{id === 'calories' && size === 'small' ? 'Calories' : info.name}</h3>
           {id === 'calories' && size === 'large' && !editing && <span className="date">{shortDate(today)}</span>}
           {!editing && (
-            <button type="button" className="round" aria-label={id === 'water' ? 'Add a 250 ml glass of water' : id === 'muscles' ? 'Log an exercise' : id === 'nutrition' ? 'Add food' : `Log ${info.name.toLowerCase()}`} onClick={() => (id === 'water' ? logWater(250) : onLog(id))}>
+            <button type="button" className="round" aria-label={id === 'water' ? `Add a ${data.glass} ml glass of water` : id === 'muscles' ? 'Log an exercise' : id === 'nutrition' ? 'Add food' : `Log ${info.name.toLowerCase()}`} onClick={() => (id === 'water' ? logWater(data.glass) : onLog(id))}>
               <Plus />
             </button>
           )}
