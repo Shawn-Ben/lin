@@ -1,7 +1,6 @@
 import { gains } from '../engine/aims.ts'
 import { addDays, weekday, weekOf, type DateKey } from './dates.ts'
-import { ruleOf } from './newPlan.ts'
-import { answersOf } from './progress.ts'
+import { knownOf, ruleOf } from './newPlan.ts'
 import type { Cardio, CardioKind, Data } from './store.ts'
 
 // How much to move, and what to do today: formulas.md section 13.13
@@ -34,7 +33,8 @@ export function cardioToday(data: Data, today: DateKey): Move | null {
 
 function usualKind(data: Data, today: DateKey): CardioKind {
   // Easy walks leave the most energy, and the most calories, for getting bigger
-  if (gains(answersOf(data)!.aim)) return 'walk'
+  const aim = knownOf(data)?.aim
+  if (aim && gains(aim)) return 'walk'
   const since = addDays(today, -KEEP)
   const done = Object.keys(data.days).filter((d) => d > since && d <= today).flatMap((d) => data.days[d].cardio ?? [])
   const times = (kind: CardioKind) => done.filter((c) => c.kind === kind).length

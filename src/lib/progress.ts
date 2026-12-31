@@ -70,8 +70,9 @@ export type Figure = { sex: Sex; tall: number; shape: number }
 export function figureOf(data: Data, kg = latestWeight(data)): Figure {
   const a = answersOf(data)
   const sex = data.figure ?? a?.sex ?? 'male'
-  if (!a) return { sex, tall: 1, shape: 0 }
-  return { sex, tall: Math.min(1.05, Math.max(0.88, a.cm / 176)), shape: a.care ? 0 : shapeOf(kg ?? a.kg, a.cm, a.age) }
+  const weight = kg ?? a?.kg
+  if (!a?.cm) return { sex, tall: 1, shape: 0 }
+  return { sex, tall: Math.min(1.05, Math.max(0.88, a.cm / 176)), shape: a.care || !weight ? 0 : shapeOf(weight, a.cm, a.age ?? undefined) }
 }
 
 // ---- the Saturday weigh-in ----

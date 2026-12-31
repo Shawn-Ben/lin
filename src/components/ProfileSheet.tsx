@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { stillNeeds } from '../lib/answers.ts'
 import type { User } from '../lib/auth.ts'
 import { cleanName, LONGEST_NAME } from '../lib/names.ts'
 import { openPhoto } from '../lib/photo.ts'
 import { changeName, changePhoto, useProfile } from '../lib/profile.ts'
+import { answersOf } from '../lib/progress.ts'
 import { emptyData, setData, type Data } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { undoOnline } from '../lib/undo.ts'
@@ -122,7 +124,7 @@ function Menu({ user, data, onLeave, onAnswers, onClose, onName, onSettings, onP
             <Target />
             <b>
               Your goal and answers
-              <small>{typeof data.answers === 'object' && data.answers ? 'Weight, height, food and goal' : '6 questions, about a minute'}</small>
+              <small>{!answersOf(data) ? '6 questions, about a minute' : stillNeeds(answersOf(data)!).length ? 'You skipped some of the questions' : 'Weight, height, food and goal'}</small>
             </b>
             <ChevronRight />
           </button>

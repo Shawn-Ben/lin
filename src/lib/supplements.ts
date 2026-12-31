@@ -1,5 +1,5 @@
 import { clock } from './alarms.ts'
-import { canPlan, type Aim } from './answers.ts'
+import { canPlan, noPlan, type Aim } from './answers.ts'
 import { addDays, type DateKey } from './dates.ts'
 import { show } from './number.ts'
 import { answersOf } from './progress.ts'
@@ -28,11 +28,11 @@ export function lastCoffee(bedtime: string): string {
   return `${String((h + 24 - CAFFEINE.hoursBeforeBed) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-// "unknown" = the questions weren't answered, so Lin can't tell if this is safe. "doctor" = under 18, or a doctor should decide.
+// "unknown" = the questions it needs weren't answered, so Lin can't tell if this is safe. "doctor" = under 18, or a doctor should decide.
 export function supplementsFor(data: Data, today: DateKey): { state: 'unknown' | 'doctor' } | { state: 'ok'; tips: Tip[] } {
   const a = answersOf(data)
-  if (!a) return { state: 'unknown' }
-  if (!canPlan(a)) return { state: 'doctor' }
+  if (a && noPlan(a)) return { state: 'doctor' }
+  if (!a?.aim || !canPlan(a)) return { state: 'unknown' }
   const goals = GOALS[a.aim]
   const builds = goals.includes('muscle')
   const tips: Tip[] = []

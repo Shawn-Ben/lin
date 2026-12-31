@@ -6,13 +6,14 @@ import { addDays, fromKey, MONTHS, type DateKey } from './dates.ts'
 import { problemFrom } from './readFood.ts'
 
 export type { Aim }
-export type Answers = Body & {
+// Every question can be skipped. null = no answer, and then Lin works out what it can without it.
+export type Answers = { [K in keyof Body]: Body[K] | null } & {
   care: boolean // pregnancy, an eating disorder, or an illness where a calorie target needs a doctor
   bigDays: number[] // Monday = 0. Empty = about the same every day
   foods: string[]
   dreamKg: number | null
-  muscles: Muscle[] // empty = skipped
-  aim: Aim
+  muscles: Muscle[]
+  aim: Aim | null
   day: DateKey // when it was answered
   aimDay?: DateKey // when the goal was last answered after a weigh-in
   planned: boolean // the daily goals came from these answers
@@ -28,8 +29,28 @@ export const AIMS: { id: Aim; name: string }[] = [
 ]
 export const FOODS = ['Pork', 'Chicken', 'Beef', 'Seafood', 'Eggs', 'Grains', 'Bread', 'Noodles', 'Vegetables', 'Fruit', 'Dairy', 'Beans']
 
+export type Given = Omit<Answers, 'day' | 'planned'>
 // The formulas are only for adults, and only when no doctor should be setting the numbers (spec section 5.2)
-export const canPlan = (a: Pick<Answers, 'age' | 'care'>) => a.age >= 18 && !a.care
+export const noPlan = (a: Pick<Answers, 'age' | 'care'>) => a.care || (a.age !== null && a.age < 18)
+export const hasBody = <A extends Given>(a: A): a is A & Body => a.sex !== null && a.age !== null && a.cm !== null && a.kg !== null && a.activity !== null
+export const canPlan = <A extends Given>(a: A): a is A & Body => hasBody(a) && !noPlan(a)
+// A dream weight needs less than a plan: only enough to know which weights are healthy
+export const canDream = <A extends Given>(a: A): a is A & Pick<Body, 'age' | 'cm' | 'kg'> => a.age !== null && a.cm !== null && a.kg !== null && !noPlan(a)
+
+// The answers Lin still needs for the daily goals, in words
+export function stillNeeds(a: Given): string[] {
+  if (noPlan(a)) return []
+  const needs: [string, boolean][] = [
+    ['weight', a.kg === null],
+    ['height', a.cm === null],
+    ['age', a.age === null],
+    ['sex', a.sex === null],
+    ['normal day', a.activity === null],
+    ['dream weight', canDream(a) && a.dreamKg === null && a.aim !== 'keep' && a.aim !== 'build'],
+    ['goal', a.aim === null],
+  ]
+  return needs.flatMap(([name, missing]) => (missing ? [name] : []))
+}
 
 // "By the end of the year". Close to New Year there is no time left, so it means the next one.
 export function deadline(today: DateKey): { year: number; weeks: number } {
@@ -51,8 +72,10 @@ export function dreamProblem(kg: number, cm: number, dreamKg: number | null): st
   return dreamKg < lowest && dreamKg < kg ? `For your height, going under ${lowest} kg is underweight. Choose ${lowest} kg or more.` : null
 }
 
-export function planFor(a: Omit<Answers, 'day' | 'planned'>, today: DateKey, scale = 1): Plan | null {
-  if (!canPlan(a) || a.dreamKg === null) return null
+export function planFor(a: Given, today: DateKey, scale = 1): Plan | null {
+  if (!canPlan(a)) return null
+  // Without a goal or a dream weight there is nothing to go to yet, so the plan is to stay
+  if (a.aim === null || a.dreamKg === null) return stayPlan(a, scale, a.aim !== null && builds(a.aim))
   const up = a.dreamKg >= a.kg + SAME
   if (a.aim === 'keep' || (a.aim === 'build' && !up)) return stayPlan(a, scale, builds(a.aim))
   return weightPlan(a, a.dreamKg, deadline(today).weeks, scale, builds(a.aim))

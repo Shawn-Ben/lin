@@ -21,7 +21,9 @@ test('the approved example: losing weight at 70 kg and 30 g short of protein', (
 test('nobody under 18, or who needs a doctor, gets a suggestion', () => {
   expect(tips(data({ age: 17 }))).toBe('doctor')
   expect(tips(data({ care: true }))).toBe('doctor')
+  expect(tips(data({ care: true, cm: null }))).toBe('doctor')
   expect(tips(emptyData())).toBe('unknown')
+  expect([tips(data({ age: null })), tips(data({ aim: null }))]).toEqual(['unknown', 'unknown']) // skipped
   expect(tips({ ...emptyData(), answers: 'later' })).toBe('unknown')
 })
 

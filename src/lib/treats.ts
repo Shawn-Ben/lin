@@ -1,8 +1,9 @@
 import { bigMeal, budget, largestTreat, usualMeal } from '../engine/treat.ts'
 import { maintenance } from '../engine/plan.ts'
-import { canPlan } from './answers.ts'
+import { hasBody } from './answers.ts'
 import { addDays, toKey, type DateKey } from './dates.ts'
 import { timeOf } from './id.ts'
+import { knownOf } from './newPlan.ts'
 import { answersOf } from './progress.ts'
 import { setData, setTarget, type Data, type Food, type Treat } from './store.ts'
 
@@ -10,10 +11,7 @@ const WEEK = 7
 const day6 = (from: DateKey) => addDays(from, WEEK - 1)
 
 // Only for adults without a health reason to leave calorie plans to a doctor
-export const usesCalories = (data: Data) => {
-  const a = answersOf(data)
-  return a !== null && canPlan(a)
-}
+export const usesCalories = (data: Data) => knownOf(data) !== null
 
 export type Planned = Treat & { day: DateKey }
 const planned = (data: Data): Planned[] => Object.entries(data.treats).map(([day, t]) => ({ day, ...t })).sort((a, b) => (a.day < b.day ? -1 : 1))
@@ -91,12 +89,12 @@ export function pausePlan(today: DateKey) {
   setData((d) => ({ ...d, eatingAsked: today, treats: {}, tuned: null, answers: typeof d.answers === 'object' && d.answers ? { ...d.answers, care: true, planned: false } : d.answers }))
 }
 export function easierGoal(data: Data): number | null {
-  const a = answersOf(data)
-  if (!a || !canPlan(a)) return null
+  const a = knownOf(data)
+  if (!a) return null
   const burns = Math.round((maintenance(a) * (data.tuned?.scale ?? 1)) / 10) * 10
   return burns - data.targets.kcal >= 100 ? Math.min(burns, data.targets.kcal + 200) : null
 }
 export const maintainNow = (data: Data) => {
   const a = answersOf(data)
-  if (a) setTarget('kcal', Math.max(data.targets.kcal, Math.round((maintenance(a) * (data.tuned?.scale ?? 1)) / 10) * 10))
+  if (a && hasBody(a)) setTarget('kcal', Math.max(data.targets.kcal, Math.round((maintenance(a) * (data.tuned?.scale ?? 1)) / 10) * 10))
 }

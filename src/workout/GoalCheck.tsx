@@ -5,16 +5,16 @@ import { AIM_RULES, loses, type Aim } from '../engine/aims.ts'
 import { AIMS } from '../lib/answers.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { settle } from '../lib/motion.ts'
-import { beforePlan, needsDream, newDreamProblem, planAfter, steadyKg, takePlan, tooLight, undoPlan, type Before, type Change, type Next } from '../lib/newPlan.ts'
+import { beforePlan, knownOf, needsDream, newDreamProblem, planAfter, steadyKg, takePlan, tooLight, undoPlan, type Before, type Change, type Next } from '../lib/newPlan.ts'
 import { show } from '../lib/number.ts'
-import { answersOf, weighIns } from '../lib/progress.ts'
+import { weighIns } from '../lib/progress.ts'
 import type { AutoId, Data } from '../lib/store.ts'
 import { hideToast } from '../lib/toast.ts'
 import { undoable } from '../lib/undo.ts'
 import { dreamAsk, story, WHY_TRAIN } from './planWords.ts'
 import './levels.css'
 
-export type Changed = { before: Before; next: Next; was: Aim }
+export type Changed = { before: Before; next: Next; was: Aim | null }
 
 // Each step starts at the top and is read out by screen readers
 function Step({ children }: { children: ReactNode }) {
@@ -40,10 +40,10 @@ function savedLine(data: Data): string {
 
 // Asked after every weigh-in. The last answer is already picked, so keeping it takes one tap.
 export function AimForm({ data, today, onDone, onSkip, onUndone }: { data: Data; today: DateKey; onDone: (changed: Changed) => void; onSkip: () => void; onUndone: () => void }) {
-  const a = answersOf(data)!
+  const a = knownOf(data)!
   const kg = steadyKg(data, today) ?? a.kg
   const light = tooLight(a, kg)
-  const [aim, setAim] = useState<Aim | null>(light && loses(a.aim) ? null : a.aim)
+  const [aim, setAim] = useState<Aim | null>(light && a.aim && loses(a.aim) ? null : a.aim)
   const [dreamKg, setDreamKg] = useState<number | null>(null)
   const [problem, setProblem] = useState('')
   const asks = aim !== null && needsDream(aim, kg, a.dreamKg)
@@ -105,7 +105,7 @@ export function AimForm({ data, today, onDone, onSkip, onUndone }: { data: Data;
           {problem}
         </p>
         <button type="submit" className="key block">
-          {aim === a.aim && !asks ? 'Keep this goal' : 'Change my plan'}
+          {aim !== null && aim === a.aim && !asks ? 'Keep this goal' : 'Change my plan'}
         </button>
         <button type="button" className="link" onClick={onSkip}>
           Not now
@@ -131,7 +131,8 @@ export function PlanChanged({ changed, today, onChange, onAgain, onCompare, onDo
     undoable(`${NAMES[c.id].name}: ${show(c.to, 0)}`, () => takePlan(next, [c.id]), { also: () => onChange(changed) })
     onChange({ ...changed, next: { ...next, changes: changes.map((x) => (x.id === c.id ? { ...x, own: false } : x)) } })
   }
-  const nothing = AIM_RULES[was].cardio === cardio && changes.every((c) => c.from === c.to)
+  const cardioWas = was && AIM_RULES[was].cardio !== cardio ? AIM_RULES[was].cardio : null
+  const nothing = was !== null && cardioWas === null && changes.every((c) => c.from === c.to)
   return (
     <Step>
       <p className="plan-goal">{AIMS.find((x) => x.id === answers.aim)!.name}</p>
@@ -149,7 +150,7 @@ export function PlanChanged({ changed, today, onChange, onAgain, onCompare, onDo
             )}
           </Row>
         ))}
-        <Row name="Cardio a week" now={cardio} was={AIM_RULES[was].cardio === cardio ? null : AIM_RULES[was].cardio} unit="min" />
+        <Row name="Cardio a week" now={cardio} was={cardioWas} unit="min" />
       </dl>
       {!kcal.own && Math.abs(plan.kcal - kcal.to) < 50 && <p>{story(answers, plan, today)}</p>}
       {!kcal.own && Math.abs(plan.kcal - kcal.to) >= 50 && <p>Calories change by at most 200 at a time, so they get to {show(plan.kcal, 0)} over your next weigh-ins.</p>}

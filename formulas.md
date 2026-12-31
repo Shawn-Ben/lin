@@ -1097,6 +1097,21 @@ After a weigh-in Lin asks "Do you want to…" with six goals. The last answer is
 - Everything can be undone at once.
 - Not asked: people under 18, people who ticked a health reason, and when an earlier day is fixed. For them, and for people who skipped the questions, training stays as in 13.2 and there is no cardio goal.
 
+**When a question was skipped**
+
+Each of the first 6 questions can be skipped on its own.
+
+| Skipped | What Lin does |
+|---|---|
+| Weight, height, age, sex or normal day | No plan. The daily goals stay as they are: 2,000 kcal and 100 g of protein at the start. The last screen says what is missing. |
+| Weight, height or age | No BMI, and no question about a dream weight, because Lin can't tell which weights are healthy |
+| Dream weight, with a goal to lose or gain weight | Calories for staying at the weight now (2.2). The next weigh-in asks for the dream weight. |
+| Goal | Calories, steps and workouts as for "Maintain weight", with no cardio goal. The next weigh-in asks for the goal. |
+| Days, foods or muscles | The same as choosing none |
+
+- Losing is off when it would lead to a BMI under 18.5, also without a dream weight.
+- An age under 18 or a health reason that was filled in still counts when the rest of that question is skipped.
+
 ### 13.14 Homemade dishes and recipes
 
 - One serving is everything that went in, divided by the number of servings. If the person weighed the finished dish, a portion in grams is that part of the whole.

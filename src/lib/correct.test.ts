@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
-import { forecast } from '../engine/plan.ts'
+import { forecast, type Body } from '../engine/plan.ts'
 import { planFor, type Answers } from './answers.ts'
 import { checkGoal, fixFor } from './correct.ts'
 import { addDays } from './dates.ts'
 import { emptyData, type Data, type Day } from './store.ts'
 import { suggest } from './suggest.ts'
 
-const a: Answers = { sex: 'male', age: 20, cm: 170, kg: 84, activity: 'light', care: false, bigDays: [], foods: [], dreamKg: 72, muscles: [], aim: 'lose', day: '2026-06-06', planned: true } as unknown as Answers
+const a = { sex: 'male', age: 20, cm: 170, kg: 84, activity: 'light', care: false, bigDays: [], foods: [], dreamKg: 72, muscles: [], aim: 'lose', day: '2026-06-06', planned: true } as unknown as Answers & Body
 const kcal = planFor(a, a.day)!.kcal
 const blank: Day = { kcal: 0, protein: 0, foods: [], water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] }
 

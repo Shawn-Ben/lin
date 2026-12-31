@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { AIM_RULES, type Aim } from '../engine/aims.ts'
-import { maintenance } from '../engine/plan.ts'
+import { maintenance, type Body } from '../engine/plan.ts'
 import { AIMS, planFor, type Answers } from './answers.ts'
 import { checkGoal } from './correct.ts'
 import { addDays, weekOf, type DateKey } from './dates.ts'
@@ -10,12 +10,13 @@ import { cardioToday, cardioWeek } from './move.ts'
 import { asksGoal, autoOf, beforePlan, needsDream, newDreamProblem, planAfter, steadyKg, takePlan, tooLight, undoPlan } from './newPlan.ts'
 import { emptyData, getState, logOn, logToday, setData, setTarget, setTrainDays, type Cardio, type Data, type Day } from './store.ts'
 import { suggest } from './suggest.ts'
+import { story } from '../workout/planWords.ts'
 import type { BankFood, FoodType } from './foodBank.ts'
 
 const { today } = getState()
 const ago = (n: number) => addDays(today, -n)
 const blank: Day = { kcal: 0, protein: 0, foods: [], water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] }
-const ME: Answers = { sex: 'male', age: 20, cm: 170, kg: 70, activity: 'light', care: false, bigDays: [], foods: [], dreamKg: 65, muscles: [], aim: 'lose', day: ago(10), planned: true }
+const ME = { sex: 'male', age: 20, cm: 170, kg: 70, activity: 'light', care: false, bigDays: [], foods: [], dreamKg: 65, muscles: [], aim: 'lose', day: ago(10), planned: true } satisfies Answers as Answers & Body & { aim: Aim }
 
 // Someone who answered the questions before goals had their own rules
 function person(a: Partial<Answers> = {}, change: Partial<Data> = {}, weights: Record<number, number> = { 0: 70 }): Data {
@@ -232,4 +233,22 @@ test('meal ideas: more vegetables for losing, more calories in less food for gai
   const grams = (list: ReturnType<typeof ideas>) => list.reduce((n, i) => n + i.parts.reduce((g, p) => g + p.food.amount! * p.servings, 0) / i.nutrition.kcal!, 0) / list.length
   expect(grams(ideas(900, 'gain'))).toBeLessThan(grams(ideas(900, 'lose')))
   for (const i of ideas(900, 'gain')) expect(i.nutrition.kcal!).toBeGreaterThan(600)
+})
+
+test('skipped answers', () => {
+  const data = (change: Partial<Answers>): Data => ({ ...emptyData(), answers: { ...ME, ...change } })
+  // Without a height there is no plan, and Lin may invite you to finish. Under 18 it never does.
+  expect([asksGoal(data({ cm: null })), asksGoal(data({ dreamKg: null, aim: null })), asksGoal(data({ cm: null, age: 16 })), asksGoal(data({ cm: null, care: true }))]).toEqual([null, true, false, false])
+  // Without a goal, training stays as usual
+  expect(cardioWeek(data({ aim: null }), today)).toBe(null)
+  expect(suggest(data({ aim: null }), today).most).toBe(suggest(emptyData(), today).most)
+  // The next weigh-in asks for the dream weight that was skipped, and keeping your weight doesn't make one up
+  expect([needsDream('lose', 70, null), needsDream('keep', 70, null)]).toEqual([true, false])
+  expect(planAfter(data({ dreamKg: null, aim: null }), 'keep', null, today)!.answers.dreamKg).toBe(null)
+  expect(planAfter(data({ dreamKg: null, aim: null }), 'lose', 65, today)!.answers).toMatchObject({ aim: 'lose', dreamKg: 65 })
+  // Every goal has something to say, with and without a dream weight
+  for (const { id } of [{ id: null }, ...AIMS]) expect(story({ dreamKg: null, kg: 70 }, planFor({ ...ME, aim: id, dreamKg: null }, today)!, today)).toMatch(/stay about the same/)
+  // They survive syncing
+  const there = unflatten(flatten(data({ cm: null, aim: null })))
+  expect(there.answers).toEqual({ ...ME, cm: null, aim: null })
 })

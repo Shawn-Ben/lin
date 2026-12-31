@@ -26,7 +26,7 @@ export function MealIdeas({ data, today }: { data: Data; today: DateKey }) {
   const slot = slotAt(hour)
   const justAte = now.getTime() - lastEaten(day.foods, now.getTime()) < 3_600_000
   const meals = mealsLeft(hour, data.meals, justAte)
-  const aim = numbers ? answersOf(data)?.aim : undefined
+  const aim = (numbers && answersOf(data)?.aim) || undefined
 
   const ideas = useMemo(() => {
     if (!foods) return []

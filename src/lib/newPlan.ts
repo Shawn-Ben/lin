@@ -1,6 +1,6 @@
 import { AIM_RULES, stepsFor, USUAL, type Aim, type AimRule, type Training } from '../engine/aims.ts'
-import { kgAt, LOWEST_BMI, type Plan } from '../engine/plan.ts'
-import { aimFits, canPlan, dreamProblem, planFor, type Answers } from './answers.ts'
+import { kgAt, LOWEST_BMI, type Body, type Plan } from '../engine/plan.ts'
+import { aimFits, canPlan, dreamProblem, noPlan, planFor, type Answers } from './answers.ts'
 import { addDays, type DateKey } from './dates.ts'
 import { show } from './number.ts'
 import { answersOf, weighIns } from './progress.ts'
@@ -11,14 +11,23 @@ const LEAST_KCAL = 50 // smaller changes are only noise from the scale
 const LEAST_PROTEIN = 5
 const MOST_KCAL = 200 // a day at once, while the goal stays the same (section 4.7)
 
-// Only for adults without a health reason to leave this to a doctor. null = the questions weren't answered yet
-export const asksGoal = (data: Data): boolean | null => {
+// The answers, when there are enough of them for a plan
+export const knownOf = (data: Data): (Answers & Body) | null => {
   const a = answersOf(data)
-  return a ? canPlan(a) : null
+  return a && canPlan(a) ? a : null
+}
+// Only for adults without a health reason to leave this to a doctor. null = the questions it needs weren't answered yet
+export const asksGoal = (data: Data): boolean | null => {
+  if (knownOf(data)) return true
+  const a = answersOf(data)
+  return a && noPlan(a) ? false : null
 }
 
 // What the goal means for training. Without a plan everything stays as usual.
-export const ruleOf = (data: Data): AimRule | null => (asksGoal(data) ? AIM_RULES[answersOf(data)!.aim] : null)
+export const ruleOf = (data: Data): AimRule | null => {
+  const aim = knownOf(data)?.aim
+  return aim ? AIM_RULES[aim] : null
+}
 export const trainingOf = (data: Data): Training => ruleOf(data) ?? USUAL
 
 const AUTO_IDS: AutoId[] = ['kcal', 'protein', 'steps', 'trainDays']
@@ -29,13 +38,13 @@ export function autoOf(data: Data): Auto {
   if (data.auto) return data.auto
   const { targets, trainDays } = emptyData()
   const start: Auto = { steps: targets.steps, trainDays }
-  const a = answersOf(data)
-  if (!a || !canPlan(a)) return { ...start, kcal: targets.kcal, protein: targets.protein }
+  const a = knownOf(data)
+  if (!a) return { ...start, kcal: targets.kcal, protein: targets.protein }
   if (!a.planned) return start // they chose to keep their own numbers
   // Before the goals had their own rules, building muscle didn't change the numbers
   const up = a.dreamKg !== null && a.dreamKg > a.kg
   const plain: Record<Aim, Aim> = { lose: 'lose', lose_build: 'lose', keep: 'keep', gain: 'gain', gain_build: 'gain', build: up ? 'gain' : 'keep' }
-  const plan = planFor({ ...a, aim: plain[a.aim] }, a.day)
+  const plan = planFor({ ...a, aim: a.aim && plain[a.aim] }, a.day)
   return { ...start, kcal: data.tuned?.to ?? plan?.kcal, protein: plan?.protein }
 }
 
@@ -48,12 +57,12 @@ export function steadyKg(data: Data, today: DateKey): number | null {
 }
 
 // Goals that can't be picked, because losing more would be underweight
-export const tooLight = (a: Pick<Answers, 'cm'>, kg: number) => kg - 0.5 < kgAt(LOWEST_BMI, a.cm)
+export const tooLight = (a: Pick<Body, 'cm'>, kg: number) => kg - 0.5 < kgAt(LOWEST_BMI, a.cm)
 
 // Whether a new dream weight is needed before this goal makes sense
 export const needsDream = (aim: Aim, kg: number, dreamKg: number | null) => aim !== 'keep' && aim !== 'build' && (dreamKg === null || !aimFits(aim, kg, dreamKg))
 
-export function newDreamProblem(a: Pick<Answers, 'cm'>, aim: Aim, kg: number, dreamKg: number | null): string | null {
+export function newDreamProblem(a: Pick<Body, 'cm'>, aim: Aim, kg: number, dreamKg: number | null): string | null {
   const wrong = dreamProblem(kg, a.cm, dreamKg)
   if (wrong) return wrong
   if (aimFits(aim, kg, dreamKg)) return null
@@ -61,13 +70,13 @@ export function newDreamProblem(a: Pick<Answers, 'cm'>, aim: Aim, kg: number, dr
 }
 
 export type Change = { id: AutoId; from: number; to: number; own: boolean } // own = set by hand, so it only changes when they say so
-export type Next = { answers: Answers; plan: Plan; changes: Change[]; same: boolean }
+export type Next = { answers: Answers & Body & { aim: Aim }; plan: Plan; changes: Change[]; same: boolean }
 
 export function planAfter(data: Data, aim: Aim, dreamKg: number | null, today: DateKey): Next | null {
-  const a = answersOf(data)
-  if (!a || !canPlan(a)) return null
+  const a = knownOf(data)
+  if (!a) return null
   const kg = steadyKg(data, today) ?? a.kg
-  const answers: Answers = { ...a, kg, aim, dreamKg: dreamKg ?? a.dreamKg ?? kg, aimDay: today }
+  const answers = { ...a, kg, aim, dreamKg: dreamKg ?? a.dreamKg, aimDay: today }
   const plan = planFor(answers, today, data.tuned?.scale ?? 1)
   if (!plan) return null
   const same = aim === a.aim && answers.dreamKg === a.dreamKg
@@ -79,14 +88,15 @@ export function planAfter(data: Data, aim: Aim, dreamKg: number | null, today: D
   return { answers, plan, changes, same }
 }
 
-export function numbersOf(data: Data, a: Pick<Answers, 'aim' | 'age'>, plan: Plan): Change[] {
+export function numbersOf(data: Data, a: Pick<Answers, 'aim'> & Pick<Body, 'age'>, plan: Plan): Change[] {
   const auto = autoOf(data)
-  const to: Record<AutoId, number> = { kcal: plan.kcal, protein: plan.protein, steps: stepsFor(a.aim, a.age), trainDays: AIM_RULES[a.aim].workouts }
+  const aim = a.aim ?? 'keep' // no goal yet: the calories are for staying, so the steps and workouts are too
+  const to: Record<AutoId, number> = { kcal: plan.kcal, protein: plan.protein, steps: stepsFor(aim, a.age), trainDays: AIM_RULES[aim].workouts }
   return AUTO_IDS.map((id) => ({ id, from: numberOf(data, id), to: to[id], own: numberOf(data, id) !== auto[id] }))
 }
 
 // Puts the numbers in place. The ones set by hand stay, unless they are in `also`.
-export function takePlan({ answers, changes }: Pick<Next, 'answers' | 'changes'>, also: AutoId[] = []) {
+export function takePlan({ answers, changes }: { answers: Answers; changes: Change[] }, also: AutoId[] = []) {
   const taken = changes.filter((c) => !c.own || also.includes(c.id))
   const kcal = taken.find((c) => c.id === 'kcal')
   changePlan((d) => ({

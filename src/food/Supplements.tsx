@@ -35,7 +35,7 @@ function Guide({ data, today }: { data: Data; today: DateKey }) {
   return (
     <>
       <p className="supp-first">Food first. Nothing here replaces eating well, training and sleeping enough.</p>
-      {found.state === 'unknown' && <p className="note">Lin needs your answers to the 6 questions first, to know what’s safe for you. They’re in your profile, under your answers.</p>}
+      {found.state === 'unknown' && <p className="note">Lin needs your answers about your body, health and goal first, to know what’s safe and useful for you. They’re in your profile, under “Your goal and answers”.</p>}
       {found.state === 'doctor' && <Doctor why="Because of your age or your health answers, Lin doesn’t suggest any supplements. Ask a doctor or dietitian before you take one." />}
       {found.state === 'ok' && (
         <>

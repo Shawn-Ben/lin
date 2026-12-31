@@ -57,6 +57,7 @@ test('the body follows the weight', () => {
   expect(figureOf({ ...data, figure: 'male' }).sex).toBe('male')
   expect(figureOf({ ...data, answers: { ...answers, care: true } }).shape).toBe(0)
   expect(figureOf({ ...data, answers: 'later' }).shape).toBe(0)
+  expect(figureOf({ ...data, answers: { ...answers, cm: null, age: null } })).toEqual({ sex: 'female', tall: 1, shape: 0 }) // skipped
 })
 test('the weigh-in asks on Saturday, and on Sunday when it was missed', () => {
   const data = withDays({ '2026-12-26': { weight: 60 } }, { answers })

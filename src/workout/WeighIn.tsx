@@ -106,7 +106,7 @@ function Compare({ data, today, onDone, onAnswers }: Props & { onDone: () => voi
   const both = found?.first && found.last && found.first.day !== found.last.day
   const invite = asksGoal(data) === null && (
     <button type="button" className="link" onClick={onAnswers}>
-      Answer 6 questions, and your food and training follow your weight
+      {answersOf(data) ? 'Answer what you skipped' : 'Answer 6 questions'}, and your food and training follow your weight
     </button>
   )
   const before = (both ? found[since] : (found?.first ?? found?.last)) ?? null
@@ -185,6 +185,6 @@ function Dream({ data, now }: { data: Data; now: number }) {
   const a = answersOf(data)
   if (!a?.dreamKg || a.aim === 'keep') return null
   const left = Math.round(Math.abs(a.dreamKg - now) * 10) / 10
-  const there = left < 0.3 || (a.aim === 'build' ? false : loses(a.aim) ? now < a.dreamKg : now > a.dreamKg)
+  const there = left < 0.3 || (!a.aim || a.aim === 'build' ? false : loses(a.aim) ? now < a.dreamKg : now > a.dreamKg)
   return <p className="note">{there ? `You’ve reached your dream weight of ${show(a.dreamKg)} kg.` : `${show(left)} kg to go to your dream weight of ${show(a.dreamKg)} kg.`}</p>
 }

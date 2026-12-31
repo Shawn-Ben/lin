@@ -7,32 +7,25 @@ import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Ticks } from '../components/Ticks.tsx'
 import { MUSCLES } from '../engine/exercises.ts'
-import { AIM_RULES, builds } from '../engine/aims.ts'
+import { AIM_RULES, builds, loses } from '../engine/aims.ts'
 import { bmi, kgAt, LOWEST_BMI, type Activity, type Plan } from '../engine/plan.ts'
-import { AIMS, aimFits, canPlan, checkFoods, deadline, dreamProblem, FOODS, LONGEST_FOOD_TEXT, planFor, rangeOf, type Aim, type Answers, type Range } from '../lib/answers.ts'
+import { AIMS, aimFits, canDream, canPlan, checkFoods, deadline, dreamProblem, FOODS, LONGEST_FOOD_TEXT, noPlan, planFor, rangeOf, stillNeeds, type Aim, type Answers, type Given, type Range } from '../lib/answers.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { WEEKDAYS, type DateKey } from '../lib/dates.ts'
 import { settle } from '../lib/motion.ts'
-import { numbersOf, takePlan, type Change } from '../lib/newPlan.ts'
+import { numbersOf, takePlan, tooLight, type Change } from '../lib/newPlan.ts'
 import { show } from '../lib/number.ts'
 import { latestWeight, logToday, setData, type Data } from '../lib/store.ts'
 import { undoable } from '../lib/undo.ts'
 import { story } from '../workout/planWords.ts'
+import { list } from '../workout/words.ts'
 import './Questions.css'
 
 const STEPS = ['body', 'bmi', 'days', 'diet', 'dream', 'build', 'aim', 'plan'] as const
 type Step = (typeof STEPS)[number]
 const NUMBER: Record<Step, number> = { body: 1, bmi: 1, days: 2, diet: 3, dream: 4, build: 5, aim: 6, plan: 6 } // which of the 6 questions
 
-type Draft = Omit<Answers, 'sex' | 'age' | 'cm' | 'kg' | 'activity' | 'aim' | 'day' | 'planned'> & {
-  sex: Answers['sex'] | null
-  age: number | null
-  cm: number | null
-  kg: number | null
-  activity: Activity | null
-  aim: Aim | null
-}
-const EMPTY: Draft = { sex: null, age: null, cm: null, kg: null, activity: null, care: false, bigDays: [], foods: [], dreamKg: null, muscles: [], aim: null }
+const EMPTY: Given = { sex: null, age: null, cm: null, kg: null, activity: null, care: false, bigDays: [], foods: [], dreamKg: null, muscles: [], aim: null }
 
 const ACTIVITY: { id: Activity; name: string }[] = [
   { id: 'sedentary', name: 'Mostly sitting' },
@@ -48,71 +41,116 @@ const BMI_SAYS: Record<Range, { name: string; tip: string }> = {
   high: { name: 'Well above the usual range', tip: 'Losing even 5% of your weight can help your blood pressure and blood sugar. A doctor can help you choose a plan that’s safe for you.' },
 }
 
-// What still has to be filled in before this step can be left
-function missing(step: Step, d: Draft): string | null {
+const okCm = (cm: number | null) => cm !== null && cm >= 120 && cm <= 230
+const okKg = (kg: number | null) => kg !== null && kg >= 30 && kg <= 300
+const tooYoung = (d: Given) => (d.age !== null && d.age < 13 ? 'Lin is for people aged 13 and older.' : null)
+const started = (d: Given) => d.care || [d.cm, d.kg, d.age, d.sex, d.activity].some((x) => x !== null)
+
+// Losing and gaining have to go with the dream weight. Without one, only losing below a healthy weight is off.
+const fits = (aim: Aim, d: Given) => !canDream(d) || (d.dreamKg === null ? !(loses(aim) && tooLight(d, d.kg)) : aimFits(aim, d.kg, d.dreamKg))
+
+// What still has to be filled in before going on without skipping
+function missing(step: Step, d: Given): string | null {
   if (step === 'body') {
-    if (!d.cm || d.cm < 120 || d.cm > 230) return 'Enter your height, from 120 to 230 cm.'
-    if (!d.kg || d.kg < 30) return 'Enter your weight, from 30 to 300 kg.'
-    if (!d.age || d.age < 13) return d.age ? 'Lin is for people aged 13 and older.' : 'Enter your age.'
+    if (!okCm(d.cm)) return 'Enter your height, from 120 to 230 cm.'
+    if (!okKg(d.kg)) return 'Enter your weight, from 30 to 300 kg.'
+    if (!d.age || tooYoung(d)) return tooYoung(d) ?? 'Enter your age.'
     if (!d.sex) return 'Choose male or female.'
     if (!d.activity) return 'Choose what a normal day looks like.'
   }
-  if (step === 'dream' && canPlan({ age: d.age!, care: d.care })) return dreamProblem(d.kg!, d.cm!, d.dreamKg)
+  if (step === 'dream' && canDream(d)) return dreamProblem(d.kg, d.cm, d.dreamKg)
   if (step === 'aim' && !d.aim) return 'Choose one.'
   return null
+}
+
+// Whether this screen asks something. The others only tell you something, so there is nothing to skip.
+const asks = (step: Step, d: Given) => step !== 'bmi' && step !== 'plan' && (step !== 'dream' || canDream(d))
+const partly = (step: Step, d: Given) => step === 'body' && started(d) && missing(step, d) !== null
+
+// A skipped question goes back to the answer that was saved before, or to none.
+// Halfway through the first one, what is already filled in stays.
+function skipped(step: Step, d: Given, saved: Given): Given {
+  if (step === 'body') {
+    const from = partly(step, d) ? d : saved
+    return {
+      ...d,
+      cm: okCm(from.cm) ? from.cm : saved.cm,
+      kg: okKg(from.kg) ? from.kg : saved.kg,
+      sex: from.sex,
+      activity: from.activity,
+      // These two keep people safe, so skipping never takes them back
+      care: d.care || saved.care,
+      age: d.age !== null && d.age < 18 ? d.age : (from.age ?? saved.age),
+    }
+  }
+  if (step === 'days') return { ...d, bigDays: saved.bigDays }
+  if (step === 'diet') return { ...d, foods: saved.foods }
+  if (step === 'dream') return { ...d, dreamKg: canDream(d) && dreamProblem(d.kg, d.cm, saved.dreamKg) === null ? saved.dreamKg : null }
+  if (step === 'build') return { ...d, muscles: saved.muscles }
+  return { ...d, aim: saved.aim && fits(saved.aim, d) ? saved.aim : null }
 }
 
 export function Questions({ data, today, onDone }: { data: Data; today: DateKey; onDone: () => void }) {
   const before = typeof data.answers === 'object' ? data.answers : null
   const [startKg] = useState(() => latestWeight(data) ?? before?.kg ?? null)
-  const [draft, setDraft] = useState<Draft>(() => ({ ...EMPTY, ...before, kg: startKg }))
+  const [saved] = useState<Given>(() => ({ ...EMPTY, ...before, kg: startKg }))
+  const [draft, setDraft] = useState(saved)
   const [at, setAt] = useState(0)
   const [way, setWay] = useState(1) // 1 = forward, -1 = back
   const [problem, setProblem] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const step = STEPS[at]
   const { year } = deadline(today)
-  const plans = draft.age !== null && canPlan({ age: draft.age, care: draft.care })
 
-  const set = (part: Partial<Draft>) => {
+  const set = (part: Partial<Given>) => {
     setDraft((d) => ({ ...d, ...part }))
     setProblem('')
   }
-  const go = (by: number) => {
+  const go = (by: 1 | -1, d = draft) => {
+    const bmiHidden = !d.care && (d.cm === null || d.kg === null || d.age === null)
     setWay(by)
     setProblem('')
-    setAt(at + by)
+    setAt(STEPS[at + by] === 'bmi' && bmiHidden ? at + 2 * by : at + by)
+  }
+  const forward = (d: Given) => {
+    if (step === 'dream' && d.aim && !fits(d.aim, d)) d = { ...d, aim: null } // the goal picked earlier no longer matches
+    setDraft(d)
+    go(1, d)
   }
   useEffect(() => {
     scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
   }, [at])
 
-  // Only worked out on the last screen, when every answer is there
+  // Only worked out on the last screen
   // What Lin learned from your weigh-ins still counts, unless your days became more or less active
   const old = typeof data.answers === 'object' ? data.answers : null
   const scale = old && old.activity === draft.activity ? (data.tuned?.scale ?? 1) : 1
-  const plan = useMemo(() => (step === 'plan' ? planFor(draft as Answers, today, scale) : null), [step, draft, today, scale])
+  const plan = useMemo(() => (step === 'plan' ? planFor(draft, today, scale) : null), [step, draft, today, scale])
 
   // Steps and workouts follow the goal too, unless they were set by hand
-  const numbers = plan && numbersOf(data, draft as Answers, plan)
+  const numbers = plan && canPlan(draft) ? numbersOf(data, draft, plan) : null
 
   const next = (e: FormEvent) => {
     e.preventDefault()
     const wrong = missing(step, draft)
     if (wrong) return setProblem(wrong)
-    if (step === 'dream' && draft.aim && !aimFits(draft.aim, draft.kg!, draft.dreamKg)) set({ aim: null }) // the goal picked earlier no longer matches
-    if (step !== 'plan') return go(1)
+    if (step !== 'plan') return forward(draft)
     finish(plan !== null)
+  }
+  const skip = () => {
+    const wrong = step === 'body' ? tooYoung(draft) : null
+    if (wrong) return setProblem(wrong)
+    forward(skipped(step, draft, saved))
   }
   // `use` = take the calories and protein that Lin worked out
   const finish = (use: boolean) => {
-    const kg = draft.kg!
+    const { kg } = draft
     const tuned = use && plan && scale !== 1 ? { day: today, from: plan.kcal, to: plan.kcal, scale, seen: true } : null
-    const answers: Answers = { ...(draft as Answers), dreamKg: plans ? draft.dreamKg : null, day: today, planned: use }
+    const answers: Answers = { ...draft, dreamKg: canDream(draft) ? draft.dreamKg : null, day: today, planned: use }
     undoable(use && plan ? `Daily goals set: ${show(plan.kcal, 0)} kcal and ${plan.protein} g of protein` : 'Your answers are saved', () => {
       setData((d) => ({ ...d, tuned, answers }))
-      if (kg !== startKg) logToday(() => ({ weight: kg }))
+      if (kg !== null && kg !== startKg) logToday(() => ({ weight: kg }))
       if (numbers) takePlan({ answers, changes: numbers.map((c) => (c.id === 'kcal' || c.id === 'protein' ? { ...c, own: !use } : c)) })
     })
     onDone()
@@ -122,7 +160,6 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
     onDone()
   }
 
-  const optional = (step === 'diet' && !draft.foods.length) || (step === 'build' && !draft.muscles.length)
   return (
     <main className="ask">
       <header className="ask-top">
@@ -138,7 +175,7 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
           <Ticks each count={6} value={NUMBER[step] / 6} />
         </div>
         <button type="button" className="link" onClick={leave}>
-          {data.answers ? 'Cancel' : 'Skip for now'}
+          {data.answers ? 'Cancel' : 'Skip all'}
         </button>
       </header>
 
@@ -158,10 +195,10 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
             {step === 'bmi' && <BmiStep draft={draft} heading={heading} />}
             {step === 'days' && <DaysStep draft={draft} set={set} heading={heading} />}
             {step === 'diet' && <DietStep draft={draft} set={set} heading={heading} />}
-            {step === 'dream' && <DreamStep draft={draft} set={set} heading={heading} plans={plans} />}
+            {step === 'dream' && <DreamStep draft={draft} set={set} heading={heading} />}
             {step === 'build' && <BuildStep draft={draft} set={set} heading={heading} />}
-            {step === 'aim' && <AimStep draft={draft} set={set} heading={heading} plans={plans} year={year} />}
-            {step === 'plan' && <PlanStep draft={draft} plan={plan} numbers={numbers} heading={heading} today={today} />}
+            {step === 'aim' && <AimStep draft={draft} set={set} heading={heading} year={year} />}
+            {step === 'plan' && <PlanStep draft={draft} plan={plan} numbers={numbers} heading={heading} today={today} targets={data.targets} />}
           </motion.section>
         </AnimatePresence>
         <div className="ask-bottom">
@@ -169,8 +206,13 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
             {problem}
           </p>
           <button type="submit" className="key block">
-            {step === 'plan' ? (plan ? 'Use these goals' : 'Start using Lin') : optional ? 'Skip this one' : 'Next'}
+            {step === 'plan' ? (plan ? 'Use these goals' : 'Start using Lin') : 'Next'}
           </button>
+          {asks(step, draft) && (
+            <button type="button" className="link" onClick={skip}>
+              {partly(step, draft) ? 'Skip the rest' : 'Skip this question'}
+            </button>
+          )}
           {step === 'plan' && plan && (
             <button type="button" className="link" onClick={() => finish(false)}>
               Keep {show(data.targets.kcal, 0)} kcal and {data.targets.protein} g instead
@@ -182,8 +224,8 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
   )
 }
 
-type StepProps = { draft: Draft; heading: React.RefObject<HTMLHeadingElement | null> }
-type EditProps = StepProps & { set: (part: Partial<Draft>) => void }
+type StepProps = { draft: Given; heading: React.RefObject<HTMLHeadingElement | null> }
+type EditProps = StepProps & { set: (part: Partial<Given>) => void }
 
 function Title({ children, heading, note }: { children: ReactNode; heading: StepProps['heading']; note?: ReactNode }) {
   return (
@@ -231,7 +273,7 @@ function BodyStep({ draft, set, heading }: EditProps) {
         <NumberField label="Age" whole value={draft.age} max={120} onChange={(age) => set({ age })} />
         <label className="field">
           <span>Sex</span>
-          <select value={draft.sex ?? ''} onChange={(e) => set({ sex: e.target.value as Draft['sex'] })}>
+          <select value={draft.sex ?? ''} onChange={(e) => set({ sex: e.target.value as Given['sex'] })}>
             <option value="" disabled>
               Choose
             </option>
@@ -330,13 +372,14 @@ function DietStep({ draft, set, heading }: EditProps) {
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState('')
-  const sends = accountsConnected && draft.age! >= 18
+  const adult = (draft.age ?? 0) >= 18 // not when the age was skipped: Google's AI is for adults only
+  const sends = accountsConnected && adult
   const has = (f: string) => draft.foods.some((x) => x.toLowerCase() === f.toLowerCase())
   const add = async () => {
     if (busy || !typed.trim()) return
     setBusy(true)
     setSaid('')
-    const { foods, problem } = await checkFoods(typed, draft.age! >= 18)
+    const { foods, problem } = await checkFoods(typed, adult)
     setBusy(false)
     setSaid(problem ?? '')
     if (!foods.length) return
@@ -387,25 +430,31 @@ function DietStep({ draft, set, heading }: EditProps) {
   )
 }
 
-function DreamStep({ draft, set, heading, plans }: EditProps & { plans: boolean }) {
-  const { kg, cm, dreamKg, care } = draft
-  if (!plans)
+function DreamStep({ draft, set, heading }: EditProps) {
+  if (!canDream(draft) && !noPlan(draft))
+    return (
+      <Title heading={heading} note="Lin needs your weight, height and age first, to know which weights are healthy for you. Go back to add them, or do it later in your profile.">
+        Your dream weight can wait
+      </Title>
+    )
+  if (!canDream(draft))
     return (
       <Title
         heading={heading}
-        note={care ? 'Lin leaves weight goals to you and your doctor. You can still log your weight and see the line move.' : 'You’re still growing, so Lin doesn’t set a weight goal before you’re 18. Getting stronger, eating enough and sleeping well are great goals already.'}
+        note={draft.care ? 'Lin leaves weight goals to you and your doctor. You can still log your weight and see the line move.' : 'You’re still growing, so Lin doesn’t set a weight goal before you’re 18. Getting stronger, eating enough and sleeping well are great goals already.'}
       >
         No dream weight for now
       </Title>
     )
-  const by = dreamKg === null ? 0 : dreamKg - kg!
+  const { kg, cm, dreamKg } = draft
+  const by = dreamKg === null ? 0 : dreamKg - kg
   return (
     <>
-      <Title heading={heading} note={`The usual range for your height is ${show(Math.ceil(kgAt(LOWEST_BMI, cm!)), 0)} to ${show(Math.floor(kgAt(24.9, cm!)), 0)} kg.`}>
+      <Title heading={heading} note={`The usual range for your height is ${show(Math.ceil(kgAt(LOWEST_BMI, cm)), 0)} to ${show(Math.floor(kgAt(24.9, cm)), 0)} kg.`}>
         What’s your dream weight?
       </Title>
-      <NumberField label="Dream weight (kg)" value={dreamKg} max={300} placeholder={show(kg!)} onChange={(n) => set({ dreamKg: n })} />
-      {dreamKg !== null && !dreamProblem(kg!, cm!, dreamKg) && <p>{Math.abs(by) < 0.5 ? 'That’s about where you are now.' : `That’s ${show(Math.abs(by))} kg ${by < 0 ? 'less' : 'more'} than you weigh now, with a BMI of ${show(bmi(dreamKg, cm!))}.`}</p>}
+      <NumberField label="Dream weight (kg)" value={dreamKg} max={300} placeholder={show(kg)} onChange={(n) => set({ dreamKg: n })} />
+      {dreamKg !== null && !dreamProblem(kg, cm, dreamKg) && <p>{Math.abs(by) < 0.5 ? 'That’s about where you are now.' : `That’s ${show(Math.abs(by))} kg ${by < 0 ? 'less' : 'more'} than you weigh now, with a BMI of ${show(bmi(dreamKg, cm))}.`}</p>}
     </>
   )
 }
@@ -414,7 +463,7 @@ function BuildStep({ draft, set, heading }: EditProps) {
   const all = draft.muscles.length === MUSCLES.length
   return (
     <>
-      <Title heading={heading} note="Choose the muscles you care about most, or skip this one.">
+      <Title heading={heading} note="Choose the muscles you care about most.">
         What do you want to build?
       </Title>
       <div className="ask-list">
@@ -434,10 +483,9 @@ function BuildStep({ draft, set, heading }: EditProps) {
   )
 }
 
-function AimStep({ draft, set, heading, plans, year }: EditProps & { plans: boolean; year: number }) {
-  const fits = (aim: Aim) => !plans || aimFits(aim, draft.kg!, draft.dreamKg)
-  const by = plans && draft.dreamKg !== null ? draft.dreamKg - draft.kg! : 0
-  const note = !plans ? undefined : Math.abs(by) < 0.5 ? 'Your dream weight is about your weight now, so losing and gaining are off. Go back to change it.' : `Your dream weight is ${by < 0 ? 'lower' : 'higher'} than now, so ${by < 0 ? 'gaining' : 'losing'} is off. Go back to change it.`
+function AimStep({ draft, set, heading, year }: EditProps & { year: number }) {
+  const by = canDream(draft) && draft.dreamKg !== null ? draft.dreamKg - draft.kg : null
+  const note = by === null ? (fits('lose', draft) ? undefined : 'Losing more would be underweight for your height, so losing is off.') : Math.abs(by) < 0.5 ? 'Your dream weight is about your weight now, so losing and gaining are off. Go back to change it.' : `Your dream weight is ${by < 0 ? 'lower' : 'higher'} than now, so ${by < 0 ? 'gaining' : 'losing'} is off. Go back to change it.`
   return (
     <>
       <Title heading={heading} note={note}>
@@ -445,7 +493,7 @@ function AimStep({ draft, set, heading, plans, year }: EditProps & { plans: bool
       </Title>
       <div className="ask-list one">
         {AIMS.map((a) => (
-          <button key={a.id} type="button" className="key dark" aria-pressed={draft.aim === a.id} disabled={!fits(a.id)} onClick={() => set({ aim: a.id })}>
+          <button key={a.id} type="button" className="key dark" aria-pressed={draft.aim === a.id} disabled={!fits(a.id, draft)} onClick={() => set({ aim: a.id })}>
             {a.name}
           </button>
         ))}
@@ -454,9 +502,17 @@ function AimStep({ draft, set, heading, plans, year }: EditProps & { plans: bool
   )
 }
 
-function PlanStep({ draft, plan, numbers, heading, today }: StepProps & { plan: Plan | null; numbers: Change[] | null; today: DateKey }) {
-  if (!plan || !numbers)
-    return (
+function PlanStep({ draft, plan, numbers, heading, today, targets }: StepProps & { plan: Plan | null; numbers: Change[] | null; today: DateKey; targets: Data['targets'] }) {
+  const needs = stillNeeds(draft)
+  if (!canPlan(draft) || !plan || !numbers)
+    return needs.length ? (
+      <Title
+        heading={heading}
+        note={`Your daily goals stay at ${show(targets.kcal, 0)} kcal and ${show(targets.protein, 0)} g of protein for now. To work out your own, Lin still needs your ${list(needs)}. Add ${needs.length > 1 ? 'them' : 'it'} any time: tap your photo at the top right, then “Your goal and answers”.`}
+      >
+        You’re all set
+      </Title>
+    ) : (
       <Title heading={heading} note="Your answers are saved. You can change them any time: tap your photo at the top right, then “Your goal and answers”.">
         You’re all set
       </Title>
@@ -476,11 +532,12 @@ function PlanStep({ draft, plan, numbers, heading, today }: StepProps & { plan: 
           g of protein
         </p>
       </div>
-      <p>{story(draft as Answers, plan, today)}</p>
+      <p>{story(draft, plan, today)}</p>
+      {needs.length > 0 && <p>You skipped your {list(needs)}. Lin asks again after your next weigh-in, or you can answer any time in your profile.</p>}
       <p>
-        It also means {show(get('steps'), 0)} steps a day, {get('trainDays')} workouts a week and {AIM_RULES[draft.aim!].cardio} minutes of cardio a week.
+        It also means {show(get('steps'), 0)} steps a day{draft.aim ? `, ${get('trainDays')} workouts a week and ${AIM_RULES[draft.aim].cardio} minutes of cardio a week` : ` and ${get('trainDays')} workouts a week`}.
       </p>
-      {builds(draft.aim!) && <p>Muscle only grows when you train, so the workouts matter as much as the food.</p>}
+      {draft.aim && builds(draft.aim) && <p>Muscle only grows when you train, so the workouts matter as much as the food.</p>}
       {plan.flags.includes('PROJECTED_VERY_LEAN') && <p>At your dream weight, your body fat would be very low. You may feel and train better a few kilos above it.</p>}
       <p className="ask-note">You burn about {show(plan.maintenance, 0)} kcal a day. These formulas are for healthy adults and can be off by 5% or more. This is general fitness information, not medical advice.</p>
     </>
