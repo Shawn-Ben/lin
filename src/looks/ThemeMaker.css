@@ -32,13 +32,11 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
-  align-content: end;
   align-items: center;
   gap: 12px;
-  height: 190px;
-  padding: 14px;
+  padding: 12px;
   overflow: hidden;
-  border-radius: var(--radius-box);
+  border-radius: var(--radius-card);
   background: var(--bg);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -49,6 +47,7 @@
   align-content: space-between;
   height: 92px;
   padding: 13px 15px;
+  border-radius: var(--radius-in);
   font-weight: 500;
 }
 .maker-view .card b {
@@ -65,10 +64,12 @@
 }
 .maker-view > .key {
   position: relative;
+  border-radius: var(--radius-in);
   margin: 0 0 4px;
 }
 .maker-view > .round {
   position: relative;
+  align-self: end;
   background: var(--glow);
   color: var(--on-glow);
 }
@@ -106,7 +107,7 @@
   display: block;
   height: 70px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 22px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tile[aria-pressed='true'] > :first-child {
@@ -144,21 +145,21 @@
 }
 .sample-card {
   position: absolute;
-  inset: 12px 34% 16px 12px;
-  border-radius: var(--radius-card);
+  inset: 12px 34% 12px 12px;
+  border-radius: var(--sample-card, calc(var(--radius-card) * 0.3)); /* as small as the picture, and inside its corner */
   background: linear-gradient(to top, var(--e3), var(--card) 90%);
   box-shadow: var(--c-edge, inset 0 0 0 1px var(--hair-soft)), var(--c-shadow, 0 0 #0000);
 }
 .sample-key {
   position: absolute;
   right: 11px;
-  bottom: 14px;
+  bottom: 14px; /* 11 and its edge */
   display: grid;
   place-items: center;
   min-width: 44px;
   height: 32px;
   padding: 0 6px;
-  border-radius: var(--radius-key);
+  border-radius: var(--sample-key, calc(var(--radius-key) * 0.68));
   background: var(--picked);
   color: var(--on-picked);
   box-shadow: var(--k-shadow, 0 3px 0 var(--picked-edge));

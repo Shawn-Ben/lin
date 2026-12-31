@@ -78,12 +78,20 @@
 }
 
 :root {
-  --radius-card: 30px;
-  --radius-sheet: 32px;
-  --radius-box: 22px;
+  /* Corners share one center: a corner inside another is the outer one minus the gap between them.
+     Card 34: 17 to a round button (17), 18 to a key (16). Sheet 38: 16 to the close button (22). Box 30: 16 to a small key (14). */
+  --radius-card: 34px;
+  --radius-sheet: 38px;
+  --radius-box: 30px;
   --radius-key: 16px;
   --radius-small: 14px;
   --radius-round: 999px;
+  --radius-in: max(min(var(--radius-card), 8px), calc(var(--radius-card) - 12px)); /* 12px inside a menu */
+  --radius-deep: max(min(var(--radius-card), 8px), calc(var(--radius-card) - 17px)); /* 17px inside a card */
+  --radius-tab: calc(var(--radius-key) - 4px); /* the light pill in a row of tabs */
+  --radius-knob: calc(var(--radius-key) - 3px); /* the knob in a switch */
+  --radius-around: calc(var(--radius-round) + 8px); /* a box 8px around round buttons */
+  --radius-tray: calc(var(--radius-round) + 10px); /* the bottom bar around its buttons */
   --tight: 1; /* Lin's own letters sit a little closer together. Other fonts don't need that. */
   --gutter: 16px;
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -328,7 +336,7 @@ select {
   position: relative;
   min-height: 44px;
   padding: 0 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-tab);
   color: var(--ink);
   font-weight: 600;
   transition: color 0.2s;
@@ -340,7 +348,7 @@ select {
 .segmented .pill {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-tab);
   background: var(--picked);
   box-shadow:
     inset 0 1px 0 var(--picked-shine),

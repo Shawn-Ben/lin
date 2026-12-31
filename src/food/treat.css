@@ -52,7 +52,7 @@
 /* The private question about big meals */
 .eating-ask {
   margin: 0 var(--gutter) 26px;
-  padding: 20px;
+  padding: 18px;
   border-radius: var(--radius-card);
   background: var(--raised);
 }

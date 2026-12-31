@@ -90,6 +90,9 @@
   border-radius: var(--radius-card);
   background: var(--surface);
 }
+.editing .list .piece-in :is(.photo-tile, .bank-open) {
+  border-radius: var(--radius-deep);
+}
 .editing .list .piece-in:has(> .level-card) {
   padding: 0;
 }

@@ -1,13 +1,16 @@
 .log-menu {
   position: absolute;
   max-height: calc(100% - 140px);
-  padding: 14px;
+  padding: 12px;
   overflow-y: auto;
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow:
     inset 0 1px 0 var(--lip),
     0 20px 60px light-dark(color-mix(in srgb, var(--dusk) 35%, transparent), #000);
+}
+.log-menu :is(.key, .photo-tile) {
+  border-radius: var(--radius-in);
 }
 .log-part {
   display: grid;

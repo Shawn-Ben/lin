@@ -21,7 +21,7 @@
   max-width: 460px;
   padding: 9px;
   border: 1px solid light-dark(color-mix(in srgb, var(--rim) 14%, transparent), rgb(255 255 255 / 0.14));
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-tray);
   background: light-dark(color-mix(in srgb, var(--dock) 70%, transparent), color-mix(in srgb, var(--dock) 62%, transparent));
   -webkit-backdrop-filter: blur(28px) saturate(1.6);
   backdrop-filter: blur(28px) saturate(1.6);

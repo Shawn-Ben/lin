@@ -22,7 +22,7 @@ export function LogMenu({ open, ...props }: Props & { open: boolean }) {
 
 const WIDTH = 358
 const EDGE = 16
-const PADDING = 14 // the same as in LogMenu.css
+const PADDING = 12 // the same as in LogMenu.css
 
 function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, onWeigh, onFeel, onAsk, about }: Props) {
   const host = useRef<HTMLDialogElement>(null)

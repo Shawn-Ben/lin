@@ -27,7 +27,7 @@
   font-variant-numeric: tabular-nums;
 }
 .streak .segmented {
-  border-radius: 15px;
+  border-radius: calc(var(--radius-tab) + 3px);
   padding: 3px;
 }
 .streak .segmented button {
@@ -159,8 +159,7 @@
 .party-card {
   position: relative;
   width: min(100%, 360px);
-  padding: 30px 24px 24px;
-  border-radius: 34px;
+  padding: 30px 18px 18px;
   text-align: center;
 }
 .party-card .big {
@@ -183,7 +182,7 @@
   text-wrap: balance;
 }
 .party-card .streak-line {
-  margin: 0 -8px 20px;
+  margin: 0 -2px 20px;
   padding: 14px 4px 12px;
   border-radius: var(--radius-box);
   background: rgb(0 0 0 / 0.42);

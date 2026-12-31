@@ -88,10 +88,10 @@
 .sheet-top {
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 26px 20px 10px 24px;
+  padding: 16px 16px 10px 24px; /* the round buttons follow the corners of the sheet */
   touch-action: none;
   cursor: grab;
 }
@@ -100,11 +100,15 @@
 }
 .sheet-top h2 {
   flex: 1;
+  align-self: center;
+}
+.sheet-top h2:has(small) {
+  padding-top: 5px; /* clear of the grip */
 }
 .sheet-top::before {
   content: '';
   position: absolute;
-  top: 9px;
+  top: 8px;
   left: calc(50% - 20px);
   width: 40px;
   height: 5px;
@@ -149,7 +153,7 @@
   max-width: 420px;
   min-height: 56px;
   margin: 0 auto;
-  padding: 6px 8px 6px 20px;
+  padding: 6px 6px 6px 20px;
   border-radius: 20px;
   background: var(--raised);
   box-shadow:

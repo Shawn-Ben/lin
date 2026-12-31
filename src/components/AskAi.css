@@ -137,7 +137,7 @@
   gap: 6px;
   padding: 5px;
   border: 1.5px solid var(--field-line);
-  border-radius: min(var(--radius-round), 28px);
+  border-radius: min(calc(var(--radius-round) + 6px), 28px);
   background: var(--field);
 }
 .ask-field div:focus-within {

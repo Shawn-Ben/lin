@@ -23,7 +23,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 10px 0;
-  padding: 14px 14px 14px 18px;
+  padding: 16px 16px 16px 18px;
   border-radius: var(--radius-box);
   background: var(--raised);
 }

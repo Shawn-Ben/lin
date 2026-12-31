@@ -363,7 +363,7 @@
 /* Weigh-in */
 .weigh-card {
   margin: 0 var(--gutter) 18px;
-  padding: 20px;
+  padding: 18px;
   border-radius: var(--radius-card);
   background: linear-gradient(to top, var(--e3) 0, var(--e4) 34%, var(--e5) 75%, var(--e6));
   box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--rim) 18%, transparent), color-mix(in srgb, var(--gleam) 14%, transparent));

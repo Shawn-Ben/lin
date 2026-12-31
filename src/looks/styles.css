@@ -78,6 +78,35 @@
   --f-shadow: inset 0 0 0 1px var(--hair), 0 10px 30px rgb(0 0 0 / 0.18);
 }
 
+/* These buttons have no edge under them, so the room for it goes where a button sits in a corner */
+:root:is([data-style='fancy'], [data-style='glass'], [data-style='clay'], [data-style='neon'], [data-style='industrial']) :is(.log-menu, .maker-view, .weigh-card, .party-card) :is(.key, .photo-tile) {
+  margin-bottom: 0;
+}
+/* Pills stay pills: the block around one is as round as the pill, plus the 18px between them */
+:root:is([data-style='fancy'], [data-style='glass']) :is(.weigh-card, .party-card, .eating-ask) {
+  border-radius: 43px;
+}
+/* Neon and Industrial keep their tighter cards, but the round buttons in a corner need a rounder one around them */
+:root[data-style='neon'] :is(.log-menu, .maker-view) {
+  --radius-in: 22px;
+  border-radius: 34px;
+}
+:root[data-style='industrial'] :is(.log-menu, .maker-view) {
+  --radius-in: 12px;
+  border-radius: 24px;
+}
+
+/* Uneven corners can't be counted down from another one, so these get the style's own shape */
+:root:is([data-style='notebook'], [data-style='robotic'], [data-style='manga']) .streak .segmented {
+  border-radius: var(--radius-key);
+}
+:root:is([data-style='notebook'], [data-style='robotic'], [data-style='manga']) .password button {
+  border-radius: var(--radius-tab);
+}
+:root[data-style='robotic'] .ask-field div {
+  border-radius: 4px 17px 4px 17px;
+}
+
 /* Pixelated: square, on a grid, with a hard shadow */
 :root:is([data-style='pixel'], [data-style='square'], [data-style='terminal']) :is(:not(.sample, .sample *)) {
   &,
@@ -120,8 +149,7 @@
 /* Fancy and Glass: frost, with the page's own light shining through */
 :root:is([data-style='fancy'], [data-style='glass']),
 :is([data-sample='fancy'], [data-sample='glass']) {
-  --radius-card: 24px;
-  --radius-sheet: 28px;
+  --radius-box: 38px; /* 16px around a small pill */
   --radius-key: 999px;
   --radius-small: 999px;
   --frost: 22px;
@@ -224,9 +252,9 @@
 /* Clay: soft, squeezed out of the page */
 :root[data-style='clay'],
 [data-sample='clay'] {
-  --radius-card: 28px;
-  --radius-sheet: 34px;
-  --radius-box: 26px;
+  --radius-card: 38px;
+  --radius-sheet: 38px;
+  --radius-box: 34px;
   --radius-key: 20px;
   --radius-small: 18px;
   --hi: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2));
@@ -248,6 +276,12 @@
   --radius-key: 11px 5px 13px 5px / 5px 12px 6px 11px;
   --radius-small: var(--radius-key);
   --radius-sheet: 14px;
+  --radius-in: var(--radius-key);
+  --radius-deep: var(--radius-key);
+  --radius-tab: 8px 3px 10px 3px / 3px 9px 4px 8px;
+  --radius-knob: 8px 3px 10px 3px / 3px 9px 4px 8px;
+  --sample-card: var(--wobble);
+  --sample-key: var(--radius-key);
   --pen: color-mix(in srgb, var(--ink) 72%, transparent);
   --k-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 60%, transparent), 1.5px 2.5px 0 rgb(0 0 0 / 0.25);
   --k-down: inset 0 0 0 2px color-mix(in srgb, currentColor 60%, transparent);
@@ -292,6 +326,8 @@
   --radius-key: 0px;
   --radius-small: 0px;
   --radius-round: 0px;
+  --radius-around: var(--radius-box);
+  --radius-tray: var(--radius-round);
   --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
   --k-down: var(--k-shadow);
   --k-move: none;
@@ -318,6 +354,14 @@
   --radius-key: 3px 9px 3px 9px;
   --radius-small: 3px 9px 3px 9px;
   --radius-round: 4px 11px 4px 11px;
+  --radius-in: var(--radius-key);
+  --radius-deep: var(--radius-key);
+  --radius-tab: 2px 6px 2px 6px;
+  --radius-knob: 2px 7px 2px 7px;
+  --radius-around: 4px 19px 4px 19px;
+  --radius-tray: 4px 19px 4px 19px;
+  --sample-card: var(--cut);
+  --sample-key: var(--radius-key);
   --k-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 40%, transparent), inset 0 2px 0 rgb(255 255 255 / 0.2), 0 3px 0 rgb(0 0 0 / 0.6);
   --k-down: inset 0 2px 4px rgb(0 0 0 / 0.4);
   --k-move: translateY(3px);
@@ -347,6 +391,8 @@
   --radius-key: 3px;
   --radius-small: 3px;
   --radius-round: 4px;
+  --radius-around: var(--radius-box);
+  --radius-tray: var(--radius-round);
   --k-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
   --k-down: inset 0 0 0 1px currentColor, 0 0 18px -3px var(--ember);
   --k-move: scale(0.98);
@@ -371,7 +417,7 @@
 :root[data-style='neon'],
 [data-sample='neon'] {
   --radius-card: 18px;
-  --radius-sheet: 24px;
+  --radius-sheet: 38px;
   --radius-box: 18px;
   --radius-key: 999px;
   --radius-small: 999px;
@@ -418,6 +464,11 @@
   --radius-box: 6px;
   --radius-key: 22px 20px 24px 18px / 20px 24px 18px 22px;
   --radius-small: var(--radius-key);
+  --radius-in: var(--radius-key);
+  --radius-deep: var(--radius-key);
+  --radius-tab: 18px 16px 20px 14px / 16px 20px 14px 18px;
+  --radius-knob: 13px;
+  --sample-key: 14px 13px 16px 12px / 13px 16px 12px 14px;
   --k-shadow: inset 0 0 0 2.5px var(--mi);
   --k-down: var(--k-shadow);
   --k-move: scale(0.95) rotate(-0.5deg);
