@@ -20,7 +20,7 @@ export type Food = {
   amount: number | null // null when only the calories were typed in
   unit: 'g' | 'ml'
   nutrition: Nutrition // for the amount eaten
-  source: 'photo' | 'label' | 'typed' | 'bank' | 'barcode'
+  source: 'photo' | 'label' | 'typed' | 'bank' | 'barcode' | 'usda' // barcode = Open Food Facts, also when it was found by name
   kcalWorkedOut?: boolean // calories weren't given, so they come from protein, carbs and fat
   homemade?: boolean // from one of your dishes
 }

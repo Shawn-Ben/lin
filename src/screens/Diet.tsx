@@ -32,7 +32,7 @@ export function Diet({ data, today, editing, onEdit, onLog, onFood }: Props) {
 
   const photo = (
     <section className="section" aria-label="Read food from a photo">
-      <PhotoTiles onPhoto={(mode, file) => onFood({ kind: 'photo', mode, file })} onBarcode={() => onFood({ kind: 'barcode' })} />
+      <PhotoTiles onPhoto={(mode, file) => onFood({ kind: 'photo', mode, file })} onBarcode={() => onFood({ kind: 'barcode' })} onOnline={() => onFood({ kind: 'online' })} />
     </section>
   )
   const bank = (
@@ -57,11 +57,11 @@ export function Diet({ data, today, editing, onEdit, onLog, onFood }: Props) {
     <section className="section" aria-labelledby="eaten-title">
       <div className="section-top">
         <h2 id="eaten-title">Eaten today</h2>
-        <button type="button" className="key dark small" onClick={() => onFood({ kind: 'new' })}>
-          <Plus /> Type it in
+        <button type="button" className="key small" onClick={() => onFood({ kind: 'new' })}>
+          <Plus /> Add food
         </button>
       </div>
-      <FoodList day={day} onOpen={(food) => onFood({ kind: 'edit', food })} />
+      <FoodList day={day} on={today} onTask={onFood} />
       {day.foods.length > 0 && data.saved.length < MOST_MEALS && (
         <button type="button" className="key dark block" onClick={() => onFood({ kind: 'meal', meal: null })}>
           Save as a meal
@@ -82,11 +82,11 @@ export function Diet({ data, today, editing, onEdit, onLog, onFood }: Props) {
   const pieces: Piece[] = [
     cardPiece('calories', cards, 'wide'),
     cardPiece('nutrition', cards, 'wide'),
+    { ...list('eaten'), body: eaten },
     { ...list('photo'), body: photo },
     { ...list('bank'), body: bank },
     { ...list('dishes'), body: <MyDishes data={data} day={today} onTask={onFood} /> },
     { ...list('saved'), body: data.saved.length ? saved : null },
-    { ...list('eaten'), body: eaten },
     { ...list('ideas'), body: <MealIdeas data={data} today={today} /> },
     ...(accountsConnected ? [{ ...list('recipes'), body: <RecipeCard data={data} onTask={onFood} /> }] : []),
     ...(usesCalories(data) ? [{ ...list('treat'), body: <TreatMeal data={data} today={today} /> }] : []),

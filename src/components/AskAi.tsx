@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { ASK_PROBLEM, askAi, problemOf, usePoweredBy, type AskProblem } from '../lib/askAi.ts'
 import { goalOn } from '../lib/treats.ts'
 import { dayOf, setData, type Data } from '../lib/store.ts'
+import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { ArrowUp, Eye, StopIcon } from './Icons.tsx'
 import { Sheet } from './Sheet.tsx'
@@ -95,13 +97,14 @@ function Chat({ data, today }: { data: Data; today: DateKey }) {
     setAsking(false)
     setWrong(null)
     show([])
+    showToast('Started over', () => show([...turns, ...kept]))
     field.current?.focus()
   }
 
   return (
     <div className="ask-ai">
       <div className="settings">
-        <SwitchRow icon={<Eye off={!data.askNumbers} />} name="Share today’s numbers" about="Calories, protein, water and sets. Never your name, photo, weight or health answers." on={data.askNumbers} onChange={(askNumbers) => setData((d) => ({ ...d, askNumbers }))} />
+        <SwitchRow icon={<Eye off={!data.askNumbers} />} name="Share today’s numbers" about="Calories, protein, water and sets. Never your name, photo, weight or health answers." on={data.askNumbers} onChange={(askNumbers) => undoable(askNumbers ? 'LinAI sees today’s numbers' : 'LinAI doesn’t see your numbers', () => setData((d) => ({ ...d, askNumbers })), { steps: 'askNumbers' })} />
       </div>
       {turns.length === 0 && (
         <div className="ask-ideas">

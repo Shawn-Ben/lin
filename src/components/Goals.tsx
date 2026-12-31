@@ -4,12 +4,15 @@ import { daysInMonth, MONTHS, toKey, WEEKDAYS, WEEKDAYS_SHORT, type DateKey } fr
 import { newId, timeOf } from '../lib/id.ts'
 import { settle } from '../lib/motion.ts'
 import { describeDay, describeRepeat, isDue, nextDue, type Goal, type Repeat } from '../lib/repeat.ts'
-import { isTicked, removeGoal, saveGoal, setData, toggleGoal, type Data } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { isTicked, removeGoal, saveGoal, toggleGoal, type Data } from '../lib/store.ts'
+import { undoable } from '../lib/undo.ts'
 import { Check, Close, Plus } from './Icons.tsx'
 import { Segmented } from './Segmented.tsx'
 import { Sheet } from './Sheet.tsx'
 import './Goals.css'
+
+const short = (title: string) => `“${title.length > 22 ? `${title.slice(0, 20)}…` : title}”`
+const tick = (goal: Goal, ticked: boolean, day?: DateKey) => undoable(`${short(goal.title)} ${ticked ? 'unticked' : 'done'}`, () => toggleGoal(goal, day), { steps: `goal ${goal.id} ${day}` })
 
 export function Goals({ data, today }: { data: Data; today: DateKey }) {
   const [editing, setEditing] = useState<Goal | 'new' | null>(null)
@@ -55,7 +58,7 @@ export function Goals({ data, today }: { data: Data; today: DateKey }) {
         </>
       )}
       <Sheet open={editing !== null} title={form.goal ? 'Edit goal' : 'New goal'} onClose={() => setEditing(null)}>
-        <GoalForm key={form.key} goal={form.goal} data={data} onClose={() => setEditing(null)} />
+        <GoalForm key={form.key} goal={form.goal} onClose={() => setEditing(null)} />
       </Sheet>
     </section>
   )
@@ -65,7 +68,7 @@ function Row({ goal, note, ticked, onOpen }: { goal: Goal; note: string; ticked?
   return (
     <motion.li layout className={ticked ? 'goal done' : 'goal'} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -30 }} transition={settle}>
       {ticked !== undefined && (
-        <button type="button" className="goal-tick" role="checkbox" aria-checked={ticked} aria-label={goal.title} onClick={() => toggleGoal(goal)}>
+        <button type="button" className="goal-tick" role="checkbox" aria-checked={ticked} aria-label={goal.title} onClick={() => tick(goal, ticked)}>
           <span>
             <Check />
           </span>
@@ -91,7 +94,7 @@ export function PastGoals({ data, day }: { data: Data; day: DateKey }) {
           const ticked = isTicked(data, g, day)
           return (
             <li key={g.id} className={ticked ? 'goal done' : 'goal'}>
-              <button type="button" className="goal-line" role="checkbox" aria-checked={ticked} onClick={() => toggleGoal(g, day)}>
+              <button type="button" className="goal-line" role="checkbox" aria-checked={ticked} onClick={() => tick(g, ticked, day)}>
                 <span className="goal-tick">
                   <span>
                     <Check />
@@ -112,7 +115,7 @@ export function PastGoals({ data, day }: { data: Data; day: DateKey }) {
 
 type Every = Repeat['every']
 
-function GoalForm({ goal, data, onClose }: { goal: Goal | null; data: Data; onClose: () => void }) {
+function GoalForm({ goal, onClose }: { goal: Goal | null; onClose: () => void }) {
   const start = goal?.repeat
   const [title, setTitle] = useState(goal?.title ?? '')
   const [every, setEvery] = useState<Every>(start?.every ?? 'day')
@@ -132,14 +135,11 @@ function GoalForm({ goal, data, onClose }: { goal: Goal | null; data: Data; onCl
       e.currentTarget.querySelector('input')?.focus()
       return
     }
-    saveGoal({ id: goal?.id ?? newId(), title: title.trim(), repeat })
-    showToast(goal ? 'Goal saved' : 'Goal added')
+    undoable(goal ? 'Goal saved' : 'Goal added', () => saveGoal({ id: goal?.id ?? newId(), title: title.trim(), repeat }))
     onClose()
   }
   const remove = () => {
-    const before = data.goals
-    removeGoal(goal!.id)
-    showToast(`Deleted “${goal!.title.length > 22 ? `${goal!.title.slice(0, 20)}…` : goal!.title}”`, () => setData((d) => ({ ...d, goals: before })))
+    undoable(`Deleted ${short(goal!.title)}`, () => removeGoal(goal!.id))
     onClose()
   }
 

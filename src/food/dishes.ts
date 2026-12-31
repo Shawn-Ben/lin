@@ -107,9 +107,11 @@ const whole = (food: Food): Food => {
   const done = ready(food)
   return { ...done, amount: done.amount && Math.round(done.amount * 10) / 10, nutrition: tidy(done.nutrition) }
 }
+// Gives back how to undo it
 export function putPart(food: Food) {
   const parts = open?.parts ?? []
   changeDish({ parts: parts.some((p) => p.id === food.id) ? parts.map((p) => (p.id === food.id ? whole(food) : p)) : [...parts, whole(food)] })
+  return () => changeDish({ parts })
 }
 export const dropPart = (id: string) => changeDish({ parts: (open?.parts ?? []).filter((p) => p.id !== id) })
 

@@ -13,7 +13,7 @@ import { newId } from '../lib/id.ts'
 import { settle } from '../lib/motion.ts'
 import { levelsOf } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
-import { minutes, startRest } from '../lib/restTimer.ts'
+import { minutes, startRest, stopRest } from '../lib/restTimer.ts'
 import { dayOf, getState, lastTime, saveSets, setData, type Data, type DoneSet, type Routine } from '../lib/store.ts'
 import { hurts, nextFor } from '../lib/suggest.ts'
 import { showToast } from '../lib/toast.ts'
@@ -118,6 +118,17 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
     setTouched(true)
     setProblem(null)
   }
+  // The form as it is when someone taps Undo, which can be a few seconds and a few changes later
+  const formNow = useRef({ id, rows })
+  useEffect(() => {
+    formNow.current = { id, rows }
+  })
+  const putRows = (list: Row[], saved = false) => {
+    if (formNow.current.id !== id) return
+    formNow.current = { id, rows: list }
+    setRows(list)
+    if (saved) saveSets(id, toSets(usable(list)), day)
+  }
   // Finished sets are saved right away, so nothing is lost when the phone locks or the app closes between sets
   const tick = (row: Row, i: number) => {
     if (!row.done && !row.reps) return setProblem(i)
@@ -126,6 +137,14 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
     setLive(true)
     saveSets(id, toSets(usable(list)), day)
     if (!row.done && data.rest.on) startRest(pause)
+    showToast(row.done ? `Set ${i + 1} isn’t done anymore` : `Set ${i + 1} saved`, () => {
+      if (!row.done) stopRest()
+      putRows(formNow.current.rows.map((r) => (r.id === row.id ? { ...r, done: row.done } : r)), true)
+    })
+  }
+  const removeRow = (row: Row, i: number) => {
+    putRows(rows.filter((r) => r.id !== row.id), live && row.done)
+    showToast(`Removed set ${i + 1}`, () => putRows(formNow.current.rows.toSpliced(i, 0, row), live && row.done))
   }
   const painBefore = data.pain[id]
   const setPain = (day: DateKey | undefined) =>
@@ -197,6 +216,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
           onSide(null)
           if (made !== id && start === null) pick(made ?? all.find((e) => e.id !== side.id)!.id)
         }}
+        onUndone={(made) => formNow.current.id === made && pick(id)}
       />
     )
 
@@ -290,11 +310,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
                     className="round"
                     aria-label={`Remove set ${i + 1}`}
                     disabled={count === 1}
-                    onClick={() => {
-                      const list = rows.filter((x) => x.id !== r.id)
-                      setRows(list)
-                      if (live && r.done) saveSets(id, toSets(usable(list)), day)
-                    }}
+                    onClick={() => removeRow(r, i)}
                   >
                     <Close />
                   </button>

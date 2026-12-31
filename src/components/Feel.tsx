@@ -3,7 +3,7 @@ import type { DateKey } from '../lib/dates.ts'
 import { startFrom, tipsFor, tiredForWeeks, type Tip } from '../lib/feel.ts'
 import { newId } from '../lib/id.ts'
 import { dayOf, logToday, setData, type Data, type Feeling } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { Segmented } from './Segmented.tsx'
 import { Sheet } from './Sheet.tsx'
 import { Stepper } from './Stepper.tsx'
@@ -22,14 +22,13 @@ function saveFeeling(feeling: Feeling, change: { sleep?: number } = {}) {
   const now = new Date()
   const feel = { id: newId(), feeling, at: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` }
   logToday((day) => ({ ...change, feels: [...(day.feels ?? []), feel] }))
-  return () => logToday((day) => ({ feels: day.feels?.filter((f) => f.id !== feel.id) }))
 }
 
 function Choices({ onPick }: { onPick: (feeling: Exclude<Feeling, 'good'>) => void }) {
   return (
     <div className="feel-keys">
       {FEELINGS.map(({ id, name }) => (
-        <button key={id} type="button" className="key dark" onClick={() => (id === 'good' ? showToast('Good to hear', saveFeeling('good')) : onPick(id))}>
+        <button key={id} type="button" className="key dark" onClick={() => (id === 'good' ? undoable('Good to hear', () => saveFeeling('good')) : onPick(id))}>
           {name}
         </button>
       ))}
@@ -84,8 +83,11 @@ function Check({ data, today, feeling, onDone }: Props & { feeling: Exclude<Feel
     e.preventDefault()
     const now = new Date()
     setTips(tipsFor({ feeling, danger, diabetes: diabetes === 'yes', sleep, ateLately: ate === 'yes', hour: now.getHours() + now.getMinutes() / 60, bedtime, adult: start.adult, care: start.care }))
-    saveFeeling(feeling, danger ? {} : { sleep })
-    if (!danger) setData((d) => ({ ...d, diabetes: diabetes === 'yes', bedtime }))
+    const save = () => {
+      saveFeeling(feeling, danger ? {} : { sleep })
+      if (!danger) setData((d) => ({ ...d, diabetes: diabetes === 'yes', bedtime }))
+    }
+    undoable('Your answers are saved', save, { also: () => setTips(null) })
   }
 
   if (tips)

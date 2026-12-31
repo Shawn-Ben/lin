@@ -1,4 +1,5 @@
 import { checkFood, NUTRIENTS, scale, tidy, type Nutrition } from '../engine/food.ts'
+import type { DateKey } from '../lib/dates.ts'
 import type { BankFood } from '../lib/foodBank.ts'
 import { newId } from '../lib/id.ts'
 import { pastDay } from '../lib/repeat.ts'
@@ -18,6 +19,15 @@ export function addFoods(foods: Food[], day = getState().today, called?: string)
   setFoods((all) => [...all, ...foods.map(ready)], day)
   const [first, ...rest] = foods.map((f) => ready(f).name)
   showToast(`Added ${called ?? `${first}${rest.length ? ` and ${rest.length} more` : ''}`}${day < today ? ` to ${pastDay(day, today)}` : ''}`, () => setFoods((all) => all.filter((f) => !ids.includes(f.id)), day))
+}
+
+export function removeFromDay(food: Food, day: DateKey) {
+  let at = 0
+  setFoods((all) => {
+    at = all.findIndex((f) => f.id === food.id)
+    return all.filter((f) => f.id !== food.id)
+  }, day)
+  showToast(`Removed ${food.name}`, () => setFoods((all) => (all.some((f) => f.id === food.id) ? all : all.toSpliced(at, 0, food)), day))
 }
 
 export const nutritionOf = ({ kcal, protein, carbs, fat, fiber, sugar, sodium }: Nutrition): Nutrition => ({ kcal, protein, carbs, fat, fiber, sugar, sodium })

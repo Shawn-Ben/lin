@@ -34,7 +34,7 @@ export function Day({ data, day, today, onLog, onFood, onExercise, onCardio }: P
       </div>
       <section className="section" aria-labelledby="day-food">
         <h2 id="day-food">Food</h2>
-        <FoodList key={day} past day={log} onOpen={(food) => onFood({ kind: 'edit', food })} />
+        <FoodList key={day} past day={log} on={day} onTask={onFood} />
         <button type="button" className="key dark block" onClick={() => onFood({ kind: 'new' })}>
           <Plus /> Add food
         </button>

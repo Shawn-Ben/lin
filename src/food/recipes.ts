@@ -1,4 +1,4 @@
-import type { BankFood } from '../lib/foodBank.ts'
+import { knownAs, type BankFood } from '../lib/foodBank.ts'
 import { newId } from '../lib/id.ts'
 import { show } from '../lib/number.ts'
 import type { Dish, Food } from '../lib/store.ts'
@@ -92,7 +92,7 @@ export function cook(recipe: Recipe, foods: Map<string, BankFood>, home: Set<str
     const name = known.find((x) => home.has(x)) ?? known[0]
     if (!home.has(name) && name !== ALWAYS) missing.push(name)
     const food = foods.get(name)
-    const part: Food = food?.amount ? fromBank(food, amount / food.amount) : { id: '', name, amount, unit: 'g', nutrition: NOTHING, source: 'typed' }
+    const part: Food = food?.amount ? { ...fromBank(food, amount / food.amount), name } : { id: '', name, amount, unit: 'g', nutrition: NOTHING, source: 'typed' }
     parts.push({ ...part, id: `${recipe.name}-${i}`, amount })
   }
   return { recipe, parts, missing, dish: { id: '', name: recipe.name, servings: serves, cooked: null, parts, steps: recipe.steps } }
@@ -100,7 +100,7 @@ export function cook(recipe: Recipe, foods: Map<string, BankFood>, home: Set<str
 
 // The ones you can make right now come first, then the ones that need the least shopping
 export function whatToCook(recipes: Recipe[], foods: BankFood[], home: string[]): Cooked[] {
-  const byName = new Map(foods.map((f) => [f.name, f]))
+  const byName = new Map(foods.map((f) => [knownAs(f), f]))
   const have = new Set(home)
   const share = (c: Cooked) => c.missing.length / c.parts.length
   return recipes

@@ -8,6 +8,8 @@ import './ui.css'
 // `about` is a second line under the title. A new `step` starts at the top again.
 type Props = { title: string; about?: string; step?: string; onClose: () => void; onBack?: () => void; children: ReactNode }
 
+const ROOM = 140 // px above a sheet: the message, a gap, and the status bar of the phone
+
 // Slides up from the bottom. Close it with the button, Esc, a tap outside, or by dragging it down.
 export function Sheet({ open, ...props }: Props & { open: boolean }) {
   return <AnimatePresence>{open && <OpenSheet {...props} />}</AnimatePresence>
@@ -36,6 +38,20 @@ function OpenSheet({ title, about, step, onClose, onBack, children }: Props) {
       view.removeEventListener('resize', lift)
       view.removeEventListener('scroll', lift)
     }
+  }, [])
+
+  // Messages show above the sheet when there is room, and otherwise at its bottom
+  useLayoutEffect(() => {
+    const [dialog, sheet] = [host.current!, panel.current!]
+    const look = () => {
+      dialog.style.setProperty('--sheet', `${sheet.offsetHeight}px`)
+      dialog.toggleAttribute('data-room', dialog.clientHeight - sheet.offsetHeight >= ROOM)
+    }
+    look()
+    const watch = new ResizeObserver(look)
+    watch.observe(sheet)
+    watch.observe(dialog)
+    return () => watch.disconnect()
   }, [])
 
   const body = useRef<HTMLDivElement>(null)

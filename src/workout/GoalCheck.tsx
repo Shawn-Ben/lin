@@ -9,6 +9,8 @@ import { beforePlan, needsDream, newDreamProblem, planAfter, steadyKg, takePlan,
 import { show } from '../lib/number.ts'
 import { answersOf, weighIns } from '../lib/progress.ts'
 import type { AutoId, Data } from '../lib/store.ts'
+import { hideToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { dreamAsk, story, WHY_TRAIN } from './planWords.ts'
 import './levels.css'
 
@@ -37,7 +39,7 @@ function savedLine(data: Data): string {
 }
 
 // Asked after every weigh-in. The last answer is already picked, so keeping it takes one tap.
-export function AimForm({ data, today, onDone, onSkip }: { data: Data; today: DateKey; onDone: (changed: Changed) => void; onSkip: () => void }) {
+export function AimForm({ data, today, onDone, onSkip, onUndone }: { data: Data; today: DateKey; onDone: (changed: Changed) => void; onSkip: () => void; onUndone: () => void }) {
   const a = answersOf(data)!
   const kg = steadyKg(data, today) ?? a.kg
   const light = tooLight(a, kg)
@@ -54,7 +56,7 @@ export function AimForm({ data, today, onDone, onSkip }: { data: Data; today: Da
     const before = beforePlan(data)
     const next = planAfter(data, aim, asks ? dreamKg : null, today)
     if (!next) return onSkip()
-    takePlan(next)
+    undoable(aim === a.aim && !asks ? 'Your goal stays the same' : 'Your plan changed', () => takePlan(next), { also: onUndone })
     onDone({ before, next, was: a.aim })
   }
   return (
@@ -126,7 +128,7 @@ export function PlanChanged({ changed, today, onChange, onAgain, onCompare, onDo
   const cardio = AIM_RULES[answers.aim].cardio
   const kcal = changes.find((c) => c.id === 'kcal')!
   const use = (c: Change) => {
-    takePlan(next, [c.id])
+    undoable(`${NAMES[c.id].name}: ${show(c.to, 0)}`, () => takePlan(next, [c.id]), { also: () => onChange(changed) })
     onChange({ ...changed, next: { ...next, changes: changes.map((x) => (x.id === c.id ? { ...x, own: false } : x)) } })
   }
   const nothing = AIM_RULES[was].cardio === cardio && changes.every((c) => c.from === c.to)
@@ -167,6 +169,7 @@ export function PlanChanged({ changed, today, onChange, onAgain, onCompare, onDo
           className="link"
           onClick={() => {
             undoPlan(before)
+            hideToast()
             onAgain()
           }}
         >

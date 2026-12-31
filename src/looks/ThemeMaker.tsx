@@ -6,11 +6,12 @@ import '../components/Cropper.css'
 import { newId } from '../lib/id.ts'
 import { calm } from '../lib/motion.ts'
 import { openPhoto } from '../lib/photo.ts'
-import { setData, type Data } from '../lib/store.ts'
+import { getState, setData, type Data } from '../lib/store.ts'
 import { setTheme, useLight, useTheme, type Theme } from '../lib/theme.ts'
 import { showToast } from '../lib/toast.ts'
+import { takeBack, undoable } from '../lib/undo.ts'
 import { Drawn, MyPicture, PictureView } from './Backdrop.tsx'
-import { colorsOf, setLook, setPlay, useLook, usePlay } from './look.ts'
+import { colorsOf, pickLook, setPlay, useLook, usePlay } from './look.ts'
 import { BACKGROUNDS, baseOf, binaryColor, DEFAULT, faceOf, FONTS, GOTHIC_MAIN, LONGEST_PRESET, MOST_PRESETS, nameOf, ownColor, pairOf, sameLook, STYLES, THEMES, type Look, type Preset } from './looks.ts'
 import { removePicture, savePicture, START, usePicture, type Fit } from './picture.ts'
 import './ThemeMaker.css'
@@ -23,7 +24,10 @@ export function LightOrDark() {
       <Segmented<Theme>
         label="Colors"
         value={theme}
-        onChange={setTheme}
+        onChange={(next) => {
+          setTheme(next)
+          showToast(next === 'auto' ? 'Follows this device' : `${next === 'dark' ? 'Dark' : 'Light'} mode is on`, () => setTheme(theme))
+        }}
         options={[
           { id: 'dark', label: 'Dark' },
           { id: 'light', label: 'Light' },
@@ -67,7 +71,7 @@ export function ThemeMaker({ data, ...props }: MakerProps) {
         {tab === 'style' && (
           <Tiles>
             {STYLES.map((s) => (
-              <Tile key={s.id} name={s.name} on={look.style === s.id} onPick={(el) => setLook({ style: s.id }, el)}>
+              <Tile key={s.id} name={s.name} on={look.style === s.id} onPick={(el) => pickLook(`Style: ${s.name}`, { style: s.id }, el)}>
                 <Sample look={{ ...look, style: s.id, font: 'lin' }} />
               </Tile>
             ))}
@@ -76,7 +80,7 @@ export function ThemeMaker({ data, ...props }: MakerProps) {
         {tab === 'font' && (
           <Tiles>
             {FONTS.map((f) => (
-              <Tile key={f.id} name={f.name} on={look.font === f.id} onPick={(el) => setLook({ font: f.id }, el)}>
+              <Tile key={f.id} name={f.name} on={look.font === f.id} onPick={(el) => pickLook(`Font: ${f.name}`, { font: f.id }, el)}>
                 <span className="letters" aria-hidden="true" data-try={f.id || faceOf(look)}>
                   <b>Lin</b>
                   <span>250 g</span>
@@ -144,16 +148,13 @@ function Presets({ data, look, onPreset }: { data: Data; look: Look; onPreset: (
   const on = list.find((p) => sameLook(p, look))
   const at = on ? list.indexOf(on) : -1
   // Every preset gets its new place, so all devices agree on the order
-  const put = (looks: Preset[]) => setData((d) => ({ ...d, looks: looks.map((p, i) => (p.at === i ? p : { ...p, at: i })) }))
+  const put = (looks: Preset[], said: string, steps?: string) => undoable(said, () => setData((d) => ({ ...d, looks: looks.map((p, i) => (p.at === i ? p : { ...p, at: i })) })), { steps })
   const move = (by: number) => {
     const next = [...list]
     next.splice(at + by, 0, ...next.splice(at, 1))
-    put(next)
+    put(next, `Moved “${on!.name}”`, `look ${on!.id}`)
   }
-  const remove = () => {
-    put(list.filter((p) => p !== on))
-    showToast(`“${on!.name}” deleted`, () => setData((d) => ({ ...d, looks: list })))
-  }
+  const remove = () => put(list.filter((p) => p !== on), `“${on!.name}” deleted`)
   return (
     <section>
       <div className="section-top">
@@ -166,11 +167,11 @@ function Presets({ data, look, onPreset }: { data: Data; look: Look; onPreset: (
         )}
       </div>
       <div className="presets">
-        <Tile name="Default" on={sameLook(look, DEFAULT)} onPick={(el) => setLook(DEFAULT, el)}>
+        <Tile name="Default" on={sameLook(look, DEFAULT)} onPick={(el) => pickLook('Default look', DEFAULT, el)}>
           <Sample look={DEFAULT} />
         </Tile>
         {list.map((p) => (
-          <Tile key={p.id} name={p.name} on={p === on} onPick={(el) => setLook(p, el)}>
+          <Tile key={p.id} name={p.name} on={p === on} onPick={(el) => pickLook(`“${p.name}” is on`, p, el)}>
             <Sample look={p} />
           </Tile>
         ))}
@@ -211,7 +212,7 @@ function Swatch({ color }: { color: string }) {
 function Colors({ look, data, onColor }: { look: Look; data: Data; onColor: MakerProps['onColor'] }) {
   // Your own colors: what is on now, and what your presets use
   const own = [...new Set([look.color, ...data.looks.map((p) => p.color)])].filter((id) => id.startsWith('c-'))
-  const pick = (id: string, el: Element, scene?: string) => setLook({ color: id, ...(scene && look.bg === 'none' ? { bg: scene } : {}) }, el)
+  const pick = (id: string, el: Element, scene?: string) => pickLook(`Color: ${nameOf('color', id)}`, { color: id, ...(scene && look.bg === 'none' ? { bg: scene } : {}) }, el)
   return (
     <>
       <h4>My colors</h4>
@@ -258,15 +259,17 @@ function Backgrounds({ look, onPhoto, onColor }: { look: Look } & Pick<MakerProp
     openPhoto(file, 1800).then(onPhoto, (e: Error) => setProblem(e.message))
   }
   const remove = () => {
-    setLook({ bg: 'none' })
-    void removePicture()
-    showToast('Picture removed')
+    const gone = removePicture()
+    pickLook('Picture removed', { bg: 'none' }, null, async () => (await gone)())
   }
   return (
     <>
       {calm() && (
         <div className="settings">
-          <SwitchRow icon={<Brush />} name="Play backgrounds" about="This device asks for less motion, so they stay still." on={play} onChange={setPlay} />
+          <SwitchRow icon={<Brush />} name="Play backgrounds" about="This device asks for less motion, so they stay still." on={play} onChange={(on) => {
+            setPlay(on)
+            showToast(on ? 'Backgrounds move' : 'Backgrounds stay still', () => setPlay(!on))
+          }} />
         </div>
       )}
       <p className="problem" role="alert">
@@ -291,7 +294,7 @@ function Backgrounds({ look, onPhoto, onColor }: { look: Look } & Pick<MakerProp
             {binaryColor(look.bg) ? 'Change its color' : 'Give it its own color'}
           </button>
           {binaryColor(look.bg) && (
-            <button type="button" className="key dark small" onClick={(e) => setLook({ bg: 'binary' }, e.currentTarget)}>
+            <button type="button" className="key dark small" onClick={(e) => pickLook('Follows your theme', { bg: 'binary' }, e.currentTarget)}>
               Follow my theme
             </button>
           )}
@@ -320,7 +323,7 @@ function Backgrounds({ look, onPhoto, onColor }: { look: Look } & Pick<MakerProp
                   <span className="tile-name">{b.name}</span>
                 </label>
               ) : (
-                <Tile key={b.id} name={b.name} on={base === b.id} onPick={(el) => setLook({ bg: b.id }, el)}>
+                <Tile key={b.id} name={b.name} on={base === b.id} onPick={(el) => pickLook(b.id === 'none' ? 'No backdrop' : `Backdrop: ${b.name}`, { bg: b.id }, el)}>
                   <span className="scene">{b.id === 'photo' ? <MyPicture /> : b.id !== 'none' && <Drawn small bg={base === b.id ? look.bg : b.id} color={look.color} />}</span>
                 </Tile>
               ),
@@ -374,7 +377,7 @@ export function OwnColors({ what, onDone }: { what: 'theme' | 'gothic' | 'binary
   const dark = !useLight()
   const save = (e: FormEvent) => {
     e.preventDefault()
-    setLook(what === 'binary' ? { bg } : { color })
+    pickLook(what === 'binary' ? 'Your color is on' : 'Your colors are on', what === 'binary' ? { bg } : { color })
     onDone()
   }
   return (
@@ -419,9 +422,8 @@ export function PictureForm({ photo, onDone }: { photo: HTMLCanvasElement | null
     setBusy(true)
     setProblem('')
     try {
-      await savePicture(photo, fit)
-      setLook({ bg: 'photo' })
-      showToast('Your picture is on')
+      const back = await savePicture(photo, fit)
+      pickLook('Your picture is on', { bg: 'photo' }, null, back)
       onDone()
     } catch (e) {
       setProblem((e as Error).message)
@@ -482,9 +484,9 @@ export function PresetForm({ preset, data, onDone }: { preset: Preset | null; da
     if (!called) return setProblem('Give it a name first.')
     if (called.toLowerCase() === 'default' || data.looks.some((p) => p.id !== preset?.id && p.name.toLowerCase() === called.toLowerCase())) return setProblem('You already have a preset with this name.')
     const next: Preset = { id: preset?.id ?? newId(), name: called, at: preset?.at ?? data.looks.length, ...look }
+    const before = getState().data
     setData((d) => ({ ...d, looks: preset ? d.looks.map((p) => (p.id === preset.id ? next : p)) : [...d.looks, next] }))
-    setLook(look)
-    showToast(preset ? 'Preset saved' : `“${called}” is in your presets`)
+    pickLook(preset ? 'Preset saved' : `“${called}” is in your presets`, look, null, takeBack(before))
     onDone()
   }
   return (

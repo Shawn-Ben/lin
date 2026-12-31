@@ -9,7 +9,7 @@ import { AskIcon, CaloriesIcon, ChevronLeft, ChevronRight, DietIcon, FeelIcon, M
 import { PhotoTiles } from './PhotoTiles.tsx'
 import './LogMenu.css'
 
-type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onBarcode: () => void; onCardio: () => void; onWeigh: (() => void) | null; onFeel: (() => void) | null; onAsk: (() => void) | null; about: string | null }
+type Props = { anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; onPick: (id: WidgetId) => void; onFood: () => void; onPhoto: (mode: PhotoMode, file: File) => void; onBarcode: () => void; onOnline: () => void; onCardio: () => void; onWeigh: (() => void) | null; onFeel: (() => void) | null; onAsk: (() => void) | null; about: string | null }
 
 type Key = { name: string; icon: ReactNode; onClick: () => void }
 type Part = 'activity' | 'diet'
@@ -24,7 +24,7 @@ const WIDTH = 358
 const EDGE = 16
 const PADDING = 12 // the same as in LogMenu.css
 
-function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, onWeigh, onFeel, onAsk, about }: Props) {
+function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onOnline, onCardio, onWeigh, onFeel, onAsk, about }: Props) {
   const host = useRef<HTMLDialogElement>(null)
   const [from, setFrom] = useState(() => anchor.current!.getBoundingClientRect())
   useModal(host)
@@ -103,11 +103,11 @@ function Menu({ anchor, onClose, onPick, onFood, onPhoto, onBarcode, onCardio, o
           {part === null && (
             <div className="log-start">
               <Door part="activity" name={TITLE.activity} about="Workouts, cardio, steps, sleep" icon={<WorkoutIcon />} onClick={() => go('activity')} />
-              <Door part="diet" name={TITLE.diet} about="Photo, barcode, search, water" icon={<DietIcon />} onClick={() => go('diet')} />
+              <Door part="diet" name={TITLE.diet} about="Photo, barcode, online search, water" icon={<DietIcon />} onClick={() => go('diet')} />
               {onAsk && <Door name="Ask LinAI" about={poweredBy} icon={<AskIcon />} onClick={onAsk} />}
             </div>
           )}
-          {part === 'diet' && <PhotoTiles onPhoto={onPhoto} onBarcode={onBarcode} />}
+          {part === 'diet' && <PhotoTiles onPhoto={onPhoto} onBarcode={onBarcode} onOnline={onOnline} />}
           {part && (
             <div className="log-keys">
               {part === 'diet' && (

@@ -56,12 +56,14 @@ const SAID: Record<string, string> = {
   no_name: 'Choose your own name first, so your friend knows who is asking.',
 }
 
-// Returns what to tell the person, or throws the reason it didn't work
-export async function addFriend(name: string): Promise<string> {
+// Returns what to tell the person and how to undo it, or throws the reason it didn't work
+export async function addFriend(name: string): Promise<{ said: string; back: () => Promise<void> }> {
   const result = await call<string>('add_friend', { wanted: name })
   if (SAID[result]) throw new Error(SAID[result])
   await loadFriends()
-  return result === 'friends' ? `You and ${name} are friends now.` : `Request sent to ${name}.`
+  const person = state.people?.find((p) => p.name.toLowerCase() === name.toLowerCase())
+  const back = () => (!person ? Promise.reject(new Error('It can’t be undone right now. Check the list below.')) : result === 'friends' ? undoFriend(person) : removeFriend(person))
+  return { said: result === 'friends' ? `You and ${name} are friends now.` : `Request sent to ${name}.`, back }
 }
 
 export async function answerFriend(person: Person, yes: boolean) {
@@ -74,11 +76,19 @@ export async function removeFriend(person: Person) {
   await loadFriends()
 }
 
+// Takes back your last answer, removal or block. The database remembers it for a minute.
+export async function undoFriend(person: Person) {
+  const done = await call<boolean>('undo_friend', { who: person.id })
+  await loadFriends()
+  if (!done) throw new Error('It’s too late to undo that.')
+}
+
 export type Blocked = { id: string; name: string }
 export const blockedPeople = () => call<Blocked[]>('my_blocked')
 export const unblock = (id: string) => call<void>('unblock_person', { who: id })
+export const blockAgain = (id: string) => call<void>('block_person', { who: id })
 export async function blockPerson(person: Person) {
-  await call('block_person', { who: person.id })
+  await blockAgain(person.id)
   await loadFriends()
 }
 

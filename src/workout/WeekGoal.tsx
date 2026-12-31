@@ -3,6 +3,7 @@ import { Stepper } from '../components/Stepper.tsx'
 import { WEEKDAYS, WEEKDAYS_SHORT, weekOf, type DateKey } from '../lib/dates.ts'
 import { trainedDays, weekStreaks } from '../lib/progress.ts'
 import { setTrainDays, type Data } from '../lib/store.ts'
+import { undoable } from '../lib/undo.ts'
 import './levels.css'
 
 const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`
@@ -45,7 +46,7 @@ export function WeekGoal({ data, today }: { data: Data; today: DateKey }) {
             <dd>{weeks(best)}</dd>
           </div>
         </dl>
-        <Stepper label="Workouts a week" value={data.trainDays} min={1} max={7} step={1} unit="" onChange={setTrainDays} />
+        <Stepper label="Workouts a week" value={data.trainDays} min={1} max={7} step={1} unit="" onChange={(n) => undoable(`${n} ${n === 1 ? 'workout' : 'workouts'} a week`, () => setTrainDays(n), { steps: 'trainDays' })} />
       </div>
     </section>
   )

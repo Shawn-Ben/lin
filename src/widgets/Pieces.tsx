@@ -4,7 +4,7 @@ import { Minus, Plus, Resize } from '../components/Icons.tsx'
 import { add, hide, move, shownOn, type Arranged, type Size } from '../lib/arrange.ts'
 import { calm, drop, settle } from '../lib/motion.ts'
 import { arrangedOn, emptyData, setData, type Data, type PageId } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { SIZE_NAME } from './info.ts'
 import { Library } from './Library.tsx'
 import type { Piece } from './piece.tsx'
@@ -33,8 +33,7 @@ export function Pieces({ page, pieces, data, editing, onEdit }: Props) {
   const now: Arranged = { order, hidden: saved?.hidden ?? [], sizes: saved?.sizes ?? {} }
   const visible = order.filter((id) => known.get(id)!.body)
 
-  const save = (next: Arranged) => setData((d) => ({ ...d, pages: { ...d.pages, [page]: next } }))
-  const undo = () => setData((d) => ({ ...d, pages: data.pages, layout: data.layout }))
+  const save = (next: Arranged, text: string, steps?: string) => undoable(text, () => setData((d) => ({ ...d, pages: { ...d.pages, [page]: next } })), { steps })
 
   const seen = () => visible.filter((id) => slots.current.get(id)?.offsetHeight) // some have nothing to show right now
 
@@ -83,8 +82,8 @@ export function Pieces({ page, pieces, data, editing, onEdit }: Props) {
       return setDraft(latest.current)
     }
   }
-  const onDrop = () => {
-    if (draft || latest.current !== order) save({ ...now, order: latest.current })
+  const onDrop = (id: string) => {
+    if (draft || latest.current !== order) save({ ...now, order: latest.current }, `Moved ${known.get(id)!.name}`, `move ${page} ${id}`)
     setDraft(null)
   }
 
@@ -95,17 +94,14 @@ export function Pieces({ page, pieces, data, editing, onEdit }: Props) {
     const list = seen()
     const to = list.indexOf(id) + step
     if (to < 0 || to >= list.length) return
-    save({ ...now, order: move(order, order.indexOf(id), order.indexOf(list[to])) })
+    save({ ...now, order: move(order, order.indexOf(id), order.indexOf(list[to])) }, `Moved ${known.get(id)!.name}`, `move ${page} ${id}`)
     setSaid(`${known.get(id)!.name} moved to place ${to + 1} of ${list.length}`)
   }
-  const remove = (id: string) => {
-    save(hide(now, id))
-    showToast(`Removed ${known.get(id)!.name}`, undo)
-  }
+  const remove = (id: string) => save(hide(now, id), `Removed ${known.get(id)!.name}`)
   const resize = (id: string) => {
     const { sizes, name } = known.get(id)!
     const next = sizes![(sizes!.indexOf(size.get(id)!) + 1) % sizes!.length]
-    save({ ...now, sizes: { ...now.sizes, [id]: next } })
+    save({ ...now, sizes: { ...now.sizes, [id]: next } }, `${name} is now ${SIZE_NAME[next].toLowerCase()}`, `size ${page} ${id}`)
     setSaid(`${name} is now ${SIZE_NAME[next].toLowerCase()}`)
   }
 
@@ -138,7 +134,7 @@ export function Pieces({ page, pieces, data, editing, onEdit }: Props) {
                 slots={slots}
                 onStart={() => !editing && edit(true, id)}
                 onDrag={(px, py) => onDrag(id, px, py)}
-                onDrop={onDrop}
+                onDrop={() => onDrop(id)}
                 onKeyDown={(e) => onKeyDown(e, id)}
                 tools={
                   <>
@@ -179,12 +175,11 @@ export function Pieces({ page, pieces, data, editing, onEdit }: Props) {
       <Library
         open={library}
         missing={pieces.filter((p) => !order.includes(p.id))}
-        onAdd={(id) => save(add(now, id))}
+        onAdd={(id) => save(add(now, id), `Added ${known.get(id)!.name}`)}
         onReset={
           saved
             ? () => {
-                setData((d) => ({ ...d, pages: { ...d.pages, [page]: undefined }, layout: page === 'home' ? emptyData().layout : d.layout }))
-                showToast('Layout reset', undo)
+                undoable('Layout reset', () => setData((d) => ({ ...d, pages: { ...d.pages, [page]: undefined }, layout: page === 'home' ? emptyData().layout : d.layout })))
                 setLibrary(false)
               }
             : null

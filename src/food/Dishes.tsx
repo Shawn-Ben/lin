@@ -202,7 +202,7 @@ export function DishForm({ data, onTask }: { data: Data; onTask: Go }) {
         {full ? (
           <p className="note">A dish can have up to {MOST_PARTS} ingredients.</p>
         ) : (
-          accountsConnected && <BankSearch label="Search for an ingredient" raw onTyping={setSearching} onPick={(food) => onTask({ kind: 'dish-amount', food })} onType={(name) => onTask({ kind: 'dish-part', part: null, name })} />
+          accountsConnected && <BankSearch label="Search for an ingredient" raw onTyping={setSearching} onPick={(food) => onTask({ kind: 'dish-amount', food })} onType={(name) => onTask({ kind: 'dish-part', part: null, name })} onOnline={(words) => onTask({ kind: 'online', words, dish: true })} />
         )}
         <div hidden={searching}>
           {!full && (
@@ -308,7 +308,7 @@ export const DishAmount = ({ food, onDone }: { food: BankFood; onDone: () => voi
     about="How much goes into the pot?"
     action="Put it in"
     onAdd={(servings) => {
-      putPart(fromBank(food, servings))
+      showToast(`Put in ${food.name}`, putPart(fromBank(food, servings)))
       onDone()
     }}
   />
@@ -327,7 +327,7 @@ export function DishPart({ part, name = '', onDone }: { part: Food | null; name?
         if (!food.name.trim()) return setProblem('Give it a name.')
         if (isEmpty(food) && !part) return setProblem('Enter the calories, or at least one other number.')
         if (problemOf(food) === 'impossible') return
-        putPart(food)
+        showToast(part ? 'Ingredient changed' : `Put in ${food.name.trim()}`, putPart(food))
         onDone()
       }}
     >

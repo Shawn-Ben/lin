@@ -16,7 +16,7 @@ import { settle } from '../lib/motion.ts'
 import { numbersOf, takePlan, type Change } from '../lib/newPlan.ts'
 import { show } from '../lib/number.ts'
 import { latestWeight, logToday, setData, type Data } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { story } from '../workout/planWords.ts'
 import './Questions.css'
 
@@ -110,14 +110,15 @@ export function Questions({ data, today, onDone }: { data: Data; today: DateKey;
     const kg = draft.kg!
     const tuned = use && plan && scale !== 1 ? { day: today, from: plan.kcal, to: plan.kcal, scale, seen: true } : null
     const answers: Answers = { ...(draft as Answers), dreamKg: plans ? draft.dreamKg : null, day: today, planned: use }
-    setData((d) => ({ ...d, tuned, answers }))
-    if (kg !== startKg) logToday(() => ({ weight: kg }))
-    if (numbers) takePlan({ answers, changes: numbers.map((c) => (c.id === 'kcal' || c.id === 'protein' ? { ...c, own: !use } : c)) })
-    if (use && plan) showToast(`Daily goals set: ${show(plan.kcal, 0)} kcal and ${plan.protein} g of protein`)
+    undoable(use && plan ? `Daily goals set: ${show(plan.kcal, 0)} kcal and ${plan.protein} g of protein` : 'Your answers are saved', () => {
+      setData((d) => ({ ...d, tuned, answers }))
+      if (kg !== startKg) logToday(() => ({ weight: kg }))
+      if (numbers) takePlan({ answers, changes: numbers.map((c) => (c.id === 'kcal' || c.id === 'protein' ? { ...c, own: !use } : c)) })
+    })
     onDone()
   }
   const leave = () => {
-    if (!data.answers) setData((d) => ({ ...d, answers: 'later' }))
+    if (!data.answers) undoable('You can answer them later in your profile', () => setData((d) => ({ ...d, answers: 'later' })))
     onDone()
   }
 

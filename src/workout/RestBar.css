@@ -54,8 +54,8 @@
     0 16px 44px light-dark(color-mix(in srgb, var(--shade) 24%, transparent), rgb(0 0 0 / 0.75));
 }
 /* Messages and the end of the page make room for it */
-body:has(.rest-bar.floating) .toast {
-  bottom: calc(194px + env(safe-area-inset-bottom));
+body:has(.rest-bar.floating) {
+  --message-bottom: calc(194px + env(safe-area-inset-bottom));
 }
 body:has(.rest-bar.floating) .page {
   padding-bottom: 92px;

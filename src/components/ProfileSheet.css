@@ -63,7 +63,7 @@
 }
 /* One block of settings, split by thin lines */
 .settings {
-  overflow: hidden;
+  overflow: clip; /* not hidden: inside a full sheet that would let it shrink to nothing */
   border-radius: var(--radius-box);
   background: var(--raised);
 }

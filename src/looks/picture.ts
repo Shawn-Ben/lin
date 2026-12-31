@@ -54,8 +54,17 @@ const listen = (heard: () => void) => {
 }
 export const usePicture = () => useSyncExternalStore(listen, () => picture)
 
+// Both give back how to undo it
+const putBack = (kept: Kept | undefined) => async () => {
+  if (!kept) return void (await removePicture())
+  await files('readwrite', (s) => s.put(kept, 'picture')).catch(() => {})
+  show(kept)
+}
+const now = () => files<Kept | undefined>('readonly', (s) => s.get('picture')).catch(() => undefined)
+
 export async function savePicture(photo: HTMLCanvasElement | null, fit: Fit) {
-  const file = photo ? await new Promise<Blob | null>((done) => photo.toBlob(done, 'image/jpeg', 0.86)) : ((await files<Kept | undefined>('readonly', (s) => s.get('picture')))?.file ?? null)
+  const before = await now()
+  const file = photo ? await new Promise<Blob | null>((done) => photo.toBlob(done, 'image/jpeg', 0.86)) : (before?.file ?? null)
   if (!file) throw new Error('This picture couldn’t be saved. Try another one.')
   const kept: Kept = { ...fit, file }
   try {
@@ -64,8 +73,11 @@ export async function savePicture(photo: HTMLCanvasElement | null, fit: Fit) {
     throw new Error('There is no room to save this picture on this device.')
   }
   show(kept)
+  return putBack(before)
 }
 export async function removePicture() {
+  const before = await now()
   await files('readwrite', (s) => s.delete('picture')).catch(() => {})
   show(undefined)
+  return putBack(before)
 }

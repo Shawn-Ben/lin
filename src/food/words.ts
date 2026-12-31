@@ -19,5 +19,5 @@ export const WARNING: Record<FoodProblem, string> = {
   incomplete: 'Some numbers are missing. Fill them in if you know them, or save and they’ll show as not listed.',
 }
 
-const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank', barcode: 'from Open Food Facts' }
-export const sourceOf = (food: Food) => (food.homemade ? 'homemade' : SOURCE[food.source])
+const SOURCE: Record<Food['source'], string> = { photo: 'photo estimate', label: 'from the label', typed: 'typed in', bank: 'from the Food Bank', barcode: 'from Open Food Facts', usda: 'from USDA' }
+export const sourceOf = (food: Food) => (food.homemade ? 'homemade' : (SOURCE[food.source] ?? 'logged')) // ?? = saved by a newer version of the app

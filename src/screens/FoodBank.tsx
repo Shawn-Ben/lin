@@ -1,6 +1,7 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useDeferredValue, useRef, useState } from 'react'
-import { More, Pencil, Plus, Trash } from '../components/Icons.tsx'
+import { useDeferredValue, useState } from 'react'
+import { DotsButton, DotsMenu, type DotsItem, type DotsOpen } from '../components/DotsMenu.tsx'
+import { GlobeIcon, Pencil, Plus, Refresh, Trash } from '../components/Icons.tsx'
+import { PhotoTiles } from '../components/PhotoTiles.tsx'
 import type { FoodTask } from '../food/FoodSheet.tsx'
 import { SearchField } from '../food/BankSearch.tsx'
 import { newDish } from '../food/dishes.ts'
@@ -8,9 +9,7 @@ import { servingOf } from '../food/words.ts'
 import { NUTRIENT } from '../engine/food.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { HIGH, loadFoods, showFoods, TYPES, useFoodBank, type BankFood, type FoodType, type Show } from '../lib/foodBank.ts'
-import { settle } from '../lib/motion.ts'
 import { show as number } from '../lib/number.ts'
-import { useModal } from '../lib/useModal.ts'
 import './pages.css'
 import '../food/food.css'
 import '../food/bank.css'
@@ -37,14 +36,12 @@ const letterOf = (f: BankFood) => {
   return /[A-Z]/.test(first) ? first : '0–9'
 }
 
-type Open = { food: BankFood; at: DOMRect }
-
 export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
   const { foods, problem } = useFoodBank({ fresh: 2000 }) // others may have just added something
   const [typed, setTyped] = useState('')
   const [show, setShow] = useState<Show>('az')
   const [type, setType] = useState<FoodType | ''>('')
-  const [menu, setMenu] = useState<Open | null>(null)
+  const [menu, setMenu] = useState<DotsOpen | null>(null)
   const words = useDeferredValue(typed.trim()) // typing stays smooth when the list gets long
 
   if (!accountsConnected)
@@ -56,6 +53,13 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
 
   const list = foods ? showFoods(foods, words, show, type) : []
   const letters = show === 'az' && !words
+  const itemsFor = (food: BankFood): DotsItem[] => [
+    { name: 'Add to today', icon: <Plus />, onPick: () => onFood({ kind: 'bank', food }) },
+    { name: 'Edit', icon: <Pencil />, onPick: () => onFood({ kind: 'bank-save', food, log: false }) },
+    ...(food.usda ? [{ name: 'Back to USDA numbers', icon: <Refresh />, onPick: () => onFood({ kind: 'bank-reset', food }) }] : []),
+    ...(food.starter ? [] : [{ name: 'Remove', icon: <Trash />, bad: true, onPick: () => onFood({ kind: 'bank-remove', food }) }]),
+  ]
+  const noteFor = (food: BankFood) => (food.usda ? 'From USDA, and changed by someone who uses Lin.' : food.starter ? 'From USDA, so it can’t be removed.' : undefined)
   return (
     <>
       <section className="section bank-tools" aria-label="Find food">
@@ -83,14 +87,23 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
         </div>
       </section>
 
+      {!words && (
+        <section className="section" aria-labelledby="bank-add">
+          <div className="section-top">
+            <h2 id="bank-add">Add a food</h2>
+            <button type="button" className="key small" disabled={!foods} onClick={() => onFood({ kind: 'bank-save', food: { name: '' }, log: false })}>
+              <Plus /> Type it in
+            </button>
+          </div>
+          <PhotoTiles onPhoto={(mode, file) => onFood({ kind: 'photo', mode, file, bank: true })} onOnline={() => onFood({ kind: 'online', bank: true })} />
+        </section>
+      )}
+
       <section className="section" aria-labelledby="bank-title">
         <div className="section-top">
           <h2 id="bank-title" role="status">
             {foods ? `${number(list.length)} ${list.length === 1 ? 'food' : 'foods'}` : 'Foods'}
           </h2>
-          <button type="button" className="key small" disabled={!foods} onClick={() => onFood({ kind: 'bank-save', food: { name: '' }, log: false })}>
-            <Plus /> Add food
-          </button>
         </div>
         {show !== 'az' && <p className="note">{RULE(show)}</p>}
         {!foods && !problem && <p className="empty">Loading the Food Bank…</p>}
@@ -109,6 +122,11 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
           <div className="bank-none">
             <p>{words ? `Nothing matches “${words}”.` : 'No food matches these choices.'}</p>
             {words && (
+              <button type="button" className="key dark block" onClick={() => onFood({ kind: 'online', words, bank: true })}>
+                <GlobeIcon /> <span className="cut">Search “{words}” online</span>
+              </button>
+            )}
+            {words && (
               <button type="button" className="key dark block" onClick={() => onFood({ kind: 'bank-save', food: { name: words, ...(type && { type }) }, log: false })}>
                 <Plus /> <span className="cut">Add “{words}”</span>
               </button>
@@ -124,7 +142,7 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
           {list.map((f, i) => (
             <li key={f.id}>
               {letters && (i === 0 || letterOf(list[i - 1]) !== letterOf(f)) && <h3>{letterOf(f)}</h3>}
-              <div className="bank-row">
+              <div className="dots-row">
                 <button type="button" className="row" aria-haspopup="dialog" onClick={() => onFood({ kind: 'bank', food: f })}>
                   <span>
                     <b>{f.name}</b>
@@ -134,77 +152,15 @@ export function FoodBank({ onFood }: { onFood: (task: FoodTask) => void }) {
                   </span>
                   <strong>{value(f, show)}</strong>
                 </button>
-                <button type="button" className="bank-dots" aria-label={`More for ${f.name}`} aria-haspopup="dialog" onClick={(e) => setMenu({ food: f, at: e.currentTarget.getBoundingClientRect() })}>
-                  <More />
-                </button>
+                <DotsButton name={f.name} onOpen={(at) => setMenu({ name: f.name, at, items: itemsFor(f), note: noteFor(f) })} />
               </div>
             </li>
           ))}
         </ul>
-        {foods && list.length > 0 && <p className="note">Foods marked USDA in their menu use numbers from the US government’s food database. The rest were added by people who use Lin.</p>}
+        {foods && list.length > 0 && <p className="note">The first foods here use numbers from USDA, the US government’s food database. The rest were added by people who use Lin. Anyone can edit any food, and USDA’s own numbers can always be put back.</p>}
       </section>
 
-      <AnimatePresence>
-        {menu && (
-          <Menu
-            key={menu.food.id}
-            {...menu}
-            onClose={() => setMenu(null)}
-            onPick={(task) => {
-              setMenu(null)
-              onFood(task)
-            }}
-          />
-        )}
-      </AnimatePresence>
+      <DotsMenu open={menu} onClose={() => setMenu(null)} />
     </>
-  )
-}
-
-const WIDTH = 244
-const TALL = 210
-
-// Grows out of the three dots, upward when there is no room below
-function Menu({ food, at, onClose, onPick }: Open & { onClose: () => void; onPick: (task: FoodTask) => void }) {
-  const host = useRef<HTMLDialogElement>(null)
-  useModal(host)
-  const up = at.bottom + TALL > innerHeight - 20
-  const right = Math.max(16, document.documentElement.clientWidth - at.right)
-  return (
-    <motion.dialog
-      ref={host}
-      className="sheet-host"
-      aria-label={food.name}
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-    >
-      <motion.div className="sheet-dim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
-      <motion.div
-        className="bank-menu"
-        style={{ right, width: WIDTH, ...(up ? { bottom: innerHeight - at.top + 4 } : { top: at.bottom + 4 }), transformOrigin: `calc(100% - 22px) ${up ? 'calc(100% + 20px)' : '-20px'}` }}
-        initial={{ scale: 0.3, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.3, opacity: 0 }}
-        transition={{ ...settle, duration: 0.3, opacity: { duration: 0.14 } }}
-      >
-        <button type="button" onClick={() => onPick({ kind: 'bank', food })}>
-          <Plus /> Add to today
-        </button>
-        {food.starter ? (
-          <p>From USDA, so it can’t be edited or removed.</p>
-        ) : (
-          <>
-            <button type="button" onClick={() => onPick({ kind: 'bank-save', food, log: false })}>
-              <Pencil /> Edit
-            </button>
-            <button type="button" className="bad" onClick={() => onPick({ kind: 'bank-remove', food })}>
-              <Trash /> Remove
-            </button>
-          </>
-        )}
-      </motion.div>
-    </motion.dialog>
   )
 }

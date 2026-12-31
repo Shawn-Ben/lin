@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Close, Plus, SearchIcon } from '../components/Icons.tsx'
+import { ChevronRight, Close, GlobeIcon, Plus, SearchIcon } from '../components/Icons.tsx'
 import { matches, searchFoods, useFoodBank, type BankFood } from '../lib/foodBank.ts'
 import { show } from '../lib/number.ts'
 import type { Dish } from '../lib/store.ts'
@@ -37,10 +37,11 @@ type Props = {
   onNew?: (name: string) => void
   onMake?: (name: string) => void
   onType?: (name: string) => void
+  onOnline?: (words: string) => void
 }
 
 // Used while logging and cooking: pick a food from the Food Bank, or add it when it isn't there
-export function BankSearch({ label = 'Search the Food Bank', raw = false, dishes = [], onPick, onDish, onTyping, onNew, onMake, onType }: Props) {
+export function BankSearch({ label = 'Search the Food Bank', raw = false, dishes = [], onPick, onDish, onTyping, onNew, onMake, onType, onOnline }: Props) {
   const { foods, problem } = useFoodBank()
   const [typed, setTyped] = useState('')
   const words = typed.trim()
@@ -89,6 +90,11 @@ export function BankSearch({ label = 'Search the Food Bank', raw = false, dishes
             ))}
           </ul>
         </>
+      )}
+      {words && onOnline && (
+        <button type="button" className="key dark block" onClick={() => onOnline(words)}>
+          <GlobeIcon /> <span className="cut">Search “{words}” online</span>
+        </button>
       )}
       {words && onType && (
         <button type="button" className="key dark block" onClick={() => onType(words)}>

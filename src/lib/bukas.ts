@@ -111,15 +111,25 @@ export async function connectBukas(typed: string, password: string) {
   await syncBukas()
 }
 
-export async function disconnectBukas(removeTasks: boolean) {
+// Gives back how to connect again without the password. The login for that is only kept until the message with Undo is gone.
+export async function disconnectBukas(removeTasks: boolean): Promise<() => Promise<void>> {
   if (removeTasks && link) {
     const ids = Object.keys(link.sent).filter((id) => !link!.sent[id].gone)
     await commit(ids.map((id) => ({ delete: docOf(id) })))
   }
+  const [who, was] = [user, link]
   link = null
   pass = null
   saveLink()
   publish('ok')
+  return async () => {
+    if (!was || user !== who) throw new Error('Connect Bukas again in Settings.')
+    // The tasks that were removed are made again, and the ones you deleted in Bukas stay away
+    link = removeTasks ? { ...was, sent: Object.fromEntries(Object.entries(was.sent).filter(([, s]) => s.gone)) } : was
+    saveLink()
+    publish('busy')
+    await syncBukas()
+  }
 }
 
 // ---- syncing ----

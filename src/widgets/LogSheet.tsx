@@ -8,6 +8,7 @@ import { asksGoal } from '../lib/newPlan.ts'
 import { parseNumber, show } from '../lib/number.ts'
 import { cardioMinutes, dayOf, logOn, setData, setFoods, setTarget, type Data, type Day, type TargetId, type WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { goalOn } from '../lib/treats.ts'
 import { infoOf } from './info.ts'
 import { logWater } from './water.ts'
@@ -25,9 +26,9 @@ const TARGET_RANGE: Record<TargetId, { min: number; max: number; step: number }>
 }
 
 // `about` names the day when it isn't today
-type Props = { id: WidgetId | null; data: Data; day: DateKey; about?: string; onClose: () => void; onMore: () => void; onWeighed: () => void }
+type Props = { id: WidgetId | null; data: Data; day: DateKey; about?: string; onClose: () => void; onMore: () => void; onWeighed: () => void; onUnweighed: () => void }
 
-export function LogSheet({ id, data, day, about, onClose, onMore, onWeighed }: Props) {
+export function LogSheet({ id, data, day, about, onClose, onMore, onWeighed, onUnweighed }: Props) {
   // Remembers the last widget so the sheet keeps its content while it slides away
   const [shown, setShown] = useState<WidgetId>('calories')
   if (id && id !== shown) setShown(id)
@@ -36,13 +37,13 @@ export function LogSheet({ id, data, day, about, onClose, onMore, onWeighed }: P
   return (
     <Sheet open={id !== null} title={info.name} about={about} onClose={onClose}>
       {shown === 'weight' && !about && <WeightChart data={data} today={day} />}
-      {about && !EATEN.includes(shown) ? <Fix key={`${shown} ${day}`} id={shown} data={data} day={day} onClose={onClose} /> : <Form id={shown} data={data} day={day} about={about} onClose={onClose} onMore={onMore} onWeighed={onWeighed} />}
+      {about && !EATEN.includes(shown) ? <Fix key={`${shown} ${day}`} id={shown} data={data} day={day} onClose={onClose} /> : <Form id={shown} data={data} day={day} about={about} onClose={onClose} onMore={onMore} onWeighed={onWeighed} onUnweighed={onUnweighed} />}
       {target && !about && (
         <div className="sheet-goal">
-          <Stepper label="Daily goal" value={data.targets[target]} unit={info.unit} {...TARGET_RANGE[target]} onChange={(n) => setTarget(target, n)} />
+          <Stepper label="Daily goal" value={data.targets[target]} unit={info.unit} {...TARGET_RANGE[target]} onChange={(n) => undoable(`Daily goal: ${show(n)} ${info.unit}`.trim(), () => setTarget(target, n), { steps: `target ${target}` })} />
           {target === 'water' && (
             <>
-              <Stepper label="Your glass" value={data.glass} unit="ml" min={50} max={1000} step={10} onChange={(glass) => setData((d) => ({ ...d, glass }))} />
+              <Stepper label="Your glass" value={data.glass} unit="ml" min={50} max={1000} step={10} onChange={(glass) => undoable(`Your glass is ${glass} ml`, () => setData((d) => ({ ...d, glass })), { steps: 'glass' })} />
               <p className="note">The + on the water card adds one glass.</p>
             </>
           )}
@@ -90,7 +91,7 @@ function Fix({ id, data, day, onClose }: Pick<Props, 'data' | 'day' | 'onClose'>
   )
 }
 
-function Form({ id, data, day: on, about, onClose, onMore, onWeighed }: Props & { id: WidgetId }) {
+function Form({ id, data, day: on, about, onClose, onMore, onWeighed, onUnweighed }: Props & { id: WidgetId }) {
   const day = dayOf(data, on)
 
   // Goes into the day's food list too, so it can be fixed or deleted there
@@ -113,7 +114,7 @@ function Form({ id, data, day: on, about, onClose, onMore, onWeighed }: Props & 
   }
   // Asks what they want now, like after a weigh-in anywhere else.
   const weigh = (weight: number) => {
-    logOn(on, () => ({ weight: Math.round(weight * 10) / 10 }))
+    undoable('Weight saved', () => logOn(on, () => ({ weight: Math.round(weight * 10) / 10 })), { also: onUnweighed })
     onWeighed()
   }
   const water = (ml: number) => {

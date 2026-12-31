@@ -37,7 +37,7 @@ export function Privacy() {
             <b>Google</b> reads your food photos, checks foods you type in the first questions, and answers when you use LinAI or ask for recipe ideas. It gets what you type or tick there, and today’s numbers only if you turn that on. It doesn’t get your name. Google may use all of this to improve its products and people there may look at it, so keep faces and private things out. Lin doesn’t keep the photos or the chat. This part is only for people 18 and older. <Out to="https://ai.google.dev/gemini-api/terms">Google’s terms</Out>
           </li>
           <li>
-            <b>Open Food Facts</b> gets the number of a barcode you scan, but not who scanned it.
+            <b>Open Food Facts</b> gets the number of a barcode you scan. When you search online, it gets your words, and so does <b>USDA FoodData Central</b>, the US government’s food database. Neither is told who is asking.
           </li>
           <li>
             <b>Apple, Google, Mozilla or Microsoft</b> bring notifications to your phone. The text is locked, so they can’t read it.

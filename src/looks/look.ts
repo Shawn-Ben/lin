@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { calm } from '../lib/motion.ts'
+import { showToast } from '../lib/toast.ts'
 import { COLORS, palette, type ColorName, type Pair } from './colors.ts'
-import { cleanLook, DEFAULT, faceOf, pairOf, type Look } from './looks.ts'
+import { cleanLook, DEFAULT, faceOf, pairOf, sameLook, type Look } from './looks.ts'
 
 // The look that is on. It stays on this device, like Dark and Light do, so a phone and a laptop can look different.
 // Presets are in your account (lib/store.ts), so the same row shows up everywhere.
@@ -58,6 +59,17 @@ export function setLook(change: Partial<Look>, from?: Element | null) {
   const saved: Saved = { ...next, face: faceOf(next), css: pair ? cssOf(pair) : '', page }
   localStorage.setItem(KEY, JSON.stringify(saved))
   reveal(paint, from)
+}
+
+// The same with a message to undo it. `also` puts back what else changed with it, like the picture.
+export function pickLook(said: string, change: Partial<Look>, from?: Element | null, also?: () => unknown) {
+  const before = read()
+  setLook(change, from)
+  if (sameLook(before, read()) && !also) return
+  showToast(said, () => {
+    void also?.()
+    setLook(before)
+  })
 }
 
 // Back to how Lin looks for everyone

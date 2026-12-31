@@ -25,7 +25,7 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | `src/widgets` | The cards, and everything about arranging them. `Pieces.tsx` moves, resizes and removes the parts of a page. `places.ts` lists every list and card, so a new one goes in there too. |
 | `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy. `AskAi.tsx` is the chat and `Find.tsx` the search. |
 | `src/looks` | The theme maker: styles, fonts, color themes and backdrops |
-| `src/food`, `src/workout` | Logging food (photo, barcode, saved meals, recent foods), homemade dishes, recipes, exercises, saved workouts and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
+| `src/food`, `src/workout` | Logging food (photo, barcode, online search, saved meals, recent foods), adding to the Food Bank, homemade dishes, recipes, exercises, saved workouts and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
 | `src/body` | Draws the 3D body |
 | `model` | The Blender file of the body, and the two scripts that make it from Z-Anatomy |
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |
@@ -34,7 +34,8 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | `supabase/functions/ask` | Runs on Supabase. Sends a question, or the ingredients someone has at home, to Gemini and returns the answer or the recipes. |
 | `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in and the streak warning. |
 | `supabase/functions/food-lookup` | Runs on Supabase. Looks up a barcode in Open Food Facts and keeps a copy, so the next person gets it faster. |
-| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
+| `supabase/functions/food-search` | Runs on Supabase. Searches Open Food Facts and USDA FoodData Central by name, and keeps a copy of the answers. |
+| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, online searches, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
 | `public/push.js` | Shows the reminder on your phone while Lin is closed |
 | `public/theme.js` | Picks dark or light before the page shows, so it never flashes the wrong one |
 
@@ -51,6 +52,15 @@ It has the same styles, fonts, color themes and backdrops as Bukas. Lin's own lo
 - A style in `src/looks/styles.css` only changes shapes, shadows and letters, through names such as `--radius-card` and `--k-shadow`.
 - A color theme is two colors in `src/looks/looks.ts`. `src/looks/colors.ts` makes every other color from them, and keeps text readable (at least 4.5 to 1).
 - The backdrops are in `src/looks/scenes`. They stand still for people who turned on "reduce motion".
+
+## Undo
+
+Everything that saves something shows a message with an Undo button for 8 seconds. Adding something new? Make the change inside `undoable('What happened', () => …)` from `src/lib/undo.ts`.
+
+- It only puts back what that change touched, so things logged in between stay.
+- A control that is tapped many times in a row, like + and −, gets one message for all taps. Give it a name with `steps`.
+- Changes that go to the server first, such as friends and the Food Bank, use `undoOnline`. The database remembers a friendship you ended for a minute.
+- Deleting your account can't be undone, so it asks first.
 
 ## Arranging the pages
 
@@ -150,6 +160,24 @@ The phone reads the bars itself with [zxing-wasm](https://github.com/Sec-ant/zxi
 The number then goes to `food-lookup`, which asks [Open Food Facts](https://world.openfoodfacts.org). They like apps to say who is asking. If you want that, add a Supabase secret `FOOD_LOOKUP_AGENT` with an app name and an email you don't mind sharing, like `Lin/1.0 (name@example.com)`. It works without it too.
 
 Data from Open Food Facts is under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), so Lin names the source next to every scanned food. Scanned products are kept in their own table and never mixed into the Food Bank.
+
+## Searching online
+
+```bash
+npx supabase db push
+npx supabase functions deploy food-search --use-api
+```
+
+`food-search` asks Open Food Facts right away, without a key. For foods from [USDA FoodData Central](https://fdc.nal.usda.gov) it needs a free key:
+
+1. Fill in the form at https://fdc.nal.usda.gov/api-key-signup. The key comes by email.
+2. In Supabase, open Edge Functions, then Secrets. Add one with the name `USDA_API_KEY` and paste the key as the value.
+
+Never put the key in the code or in `.env.local`. USDA turns off keys it finds in public code.
+
+- It only searches after a tap on Search, because Open Food Facts allows 10 searches a minute for all of Lin together.
+- Foods from USDA are public domain, so they can go in the Food Bank. Foods from Open Food Facts can only go in someone's own log, with the source named, because of the ODbL.
+- Editing a USDA food in the Food Bank keeps the first version, so "Back to USDA numbers" always works.
 
 ## Your data
 

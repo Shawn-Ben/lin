@@ -106,6 +106,6 @@
   }
 }
 /* Messages sit above the bar instead of covering it */
-body:has(.dock) .toast {
-  bottom: calc(108px + env(safe-area-inset-bottom));
+body:has(.dock) {
+  --message-bottom: calc(108px + env(safe-area-inset-bottom));
 }

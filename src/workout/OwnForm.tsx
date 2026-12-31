@@ -4,14 +4,14 @@ import { MUSCLES, PARTS, type Muscle } from '../engine/exercises.ts'
 import { allExercises, LONGEST_EXERCISE, ownExercise } from '../lib/exercises.ts'
 import { newId } from '../lib/id.ts'
 import { setData, type Data, type Gear, type OwnExercise } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { list, title } from './words.ts'
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const put = (exercise: OwnExercise) => setData((d) => ({ ...d, own: d.own.some((e) => e.id === exercise.id) ? d.own.map((e) => (e.id === exercise.id ? exercise : e)) : [...d.own, exercise] }))
 
 // Make an exercise that isn't in the list, or change one you made. `onDone` gets its id, or null when it was removed.
-export function OwnForm({ id, data, onDone }: { id: string | null; data: Data; onDone: (id: string | null) => void }) {
+export function OwnForm({ id, data, onDone, onUndone }: { id: string | null; data: Data; onDone: (id: string | null) => void; onUndone: (id: string) => void }) {
   const before = id ? ownExercise(id) : undefined
   const [name, setName] = useState(before?.name ?? '')
   const [muscle, setMuscle] = useState(before ? `${before.main}/${before.part}` : '')
@@ -32,13 +32,11 @@ export function OwnForm({ id, data, onDone }: { id: string | null; data: Data; o
     // The same name again: brings back the one that was removed, together with its old workouts
     const old = before ?? data.own.find((x) => x.gone && same(x.name, called))
     const exercise: OwnExercise = { id: old?.id ?? `own-${newId()}`, name: title(called), main, part, helpers: helping, timed: count === 'seconds', gear }
-    put(exercise)
-    showToast(before ? 'Exercise saved' : `${exercise.name} is in your list`)
+    undoable(before ? 'Exercise saved' : `${exercise.name} is in your list`, () => put(exercise), before ? {} : { also: () => onUndone(exercise.id) })
     onDone(exercise.id)
   }
   const remove = () => {
-    put({ ...before!, gone: true })
-    showToast(`Removed ${before!.name}`, () => put(before!))
+    undoable(`Removed ${before!.name}`, () => put({ ...before!, gone: true }))
     onDone(null)
   }
 

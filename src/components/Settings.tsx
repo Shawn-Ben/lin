@@ -3,7 +3,7 @@ import { MOST_ALARMS } from '../lib/alarms.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import { connectBukas, disconnectBukas, syncBukas, useBukas } from '../lib/bukas.ts'
 import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates.ts'
-import { blockedPeople, unblock, type Blocked } from '../lib/friends.ts'
+import { blockAgain, blockedPeople, unblock, type Blocked } from '../lib/friends.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { minutes } from '../lib/restTimer.ts'
 import { LightOrDark, OwnColors, PictureForm, PresetForm, ThemeMaker } from '../looks/ThemeMaker.tsx'
@@ -11,6 +11,7 @@ import type { Preset } from '../looks/looks.ts'
 import { setData, type Alarm, type Data, type Rest } from '../lib/store.ts'
 import { syncNow, useSync } from '../lib/sync.ts'
 import { showToast } from '../lib/toast.ts'
+import { undoable, undoOnline } from '../lib/undo.ts'
 import { Ban, Bell, Brush, ChevronRight, Cloud, Info, LockIcon, ScaleIcon, Tasks, TimerIcon } from './Icons.tsx'
 import { Privacy } from './Privacy.tsx'
 import { AlarmForm, Reminders, StreakForm } from './Reminders.tsx'
@@ -105,7 +106,7 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
             name="Ask me every Saturday"
             about="Shows a weigh-in card. You can still weigh in any day from the + button."
             on={data.weighAsk}
-            onChange={(weighAsk) => setData((d) => ({ ...d, weighAsk }))}
+            onChange={(weighAsk) => undoable(weighAsk ? 'Lin asks you every Saturday' : 'Lin won’t ask on Saturdays', () => setData((d) => ({ ...d, weighAsk })), { steps: 'weighAsk' })}
           />
         )}
       </div>
@@ -146,17 +147,17 @@ function Main({ onView, data }: Omit<Props, 'view'>) {
   )
 }
 
-const rest = (change: Partial<Rest>) => setData((d) => ({ ...d, rest: { ...d.rest, ...change } }))
+const rest = (said: string, change: Partial<Rest>) => undoable(said, () => setData((d) => ({ ...d, rest: { ...d.rest, ...change } })), { steps: `rest ${Object.keys(change)}` })
 function RestSettings({ rest: { on, big, small } }: { rest: Rest }) {
   return (
     <div className="profile">
       <div className="settings">
-        <SwitchRow icon={<TimerIcon />} name="Rest timer" about="Starts by itself when you tick a finished set." on={on} onChange={(on) => rest({ on })} />
+        <SwitchRow icon={<TimerIcon />} name="Rest timer" about="Starts by itself when you tick a finished set." on={on} onChange={(on) => rest(`Rest timer ${on ? 'on' : 'off'}`, { on })} />
       </div>
       {on && (
         <>
-          <Stepper label="After big lifts" value={big} min={30} max={600} step={15} unit="sec" onChange={(big) => rest({ big })} />
-          <Stepper label="After smaller ones" value={small} min={30} max={600} step={15} unit="sec" onChange={(small) => rest({ small })} />
+          <Stepper label="After big lifts" value={big} min={30} max={600} step={15} unit="sec" onChange={(big) => rest(`${minutes(big)} after big lifts`, { big })} />
+          <Stepper label="After smaller ones" value={small} min={30} max={600} step={15} unit="sec" onChange={(small) => rest(`${minutes(small)} after smaller ones`, { small })} />
           <p className="note">Big lifts use several muscles at once, like squats, presses and rows. They need a longer break than a curl or a calf raise.</p>
           <p className="note">A website can’t ring while the phone is locked, so Lin keeps the screen on until the break is over.</p>
         </>
@@ -211,7 +212,7 @@ function BukasLogin({ again }: { again: string | null }) {
     setProblem('')
     try {
       await connectBukas(String(form.get('bukas-name')), String(form.get('bukas-password')))
-      showToast('Bukas is connected')
+      showToast('Bukas is connected', undoOnline(() => disconnectBukas(true)))
     } catch (error) {
       setProblem((error as Error).message)
       setBusy(false)
@@ -245,13 +246,12 @@ function BukasOn({ data, name, failed }: { data: Data; name: string; failed: boo
   const plan = data.schedule ?? { days: [], time: '17:00' }
   const toggle = (day: number) => {
     const days = plan.days.includes(day) ? plan.days.filter((d) => d !== day) : [...plan.days, day].sort((a, b) => a - b)
-    setData((d) => ({ ...d, schedule: { ...plan, days } }))
+    undoable('Workout days saved', () => setData((d) => ({ ...d, schedule: { ...plan, days } })), { steps: 'schedule days' })
   }
   const leave = async (remove: boolean) => {
     setBusy(true)
     try {
-      await disconnectBukas(remove)
-      showToast('Bukas is disconnected')
+      showToast('Bukas is disconnected', undoOnline(await disconnectBukas(remove)))
     } catch {
       showToast('Couldn’t reach Bukas, so nothing changed. Try again in a moment.')
       setBusy(false)
@@ -282,7 +282,10 @@ function BukasOn({ data, name, failed }: { data: Data; name: string; failed: boo
       </fieldset>
       <label className="field">
         <span>Workout time</span>
-        <input type="time" value={plan.time} onChange={(e) => e.target.value && setData((d) => ({ ...d, schedule: { ...plan, time: e.target.value } }))} />
+        <input type="time" value={plan.time} onChange={(e) => {
+          const time = e.target.value
+          if (time) undoable('Workout time saved', () => setData((d) => ({ ...d, schedule: { ...plan, time } })), { steps: 'schedule time' })
+        }} />
       </label>
       <p className="note">{plan.days.length ? 'Logging an exercise on one of these days ticks the workout in Bukas.' : 'Pick the days you train, and they show up in Bukas as Workout.'} Friends you share Workout or Personal with in Bukas can see these too.</p>
       {leaving ? (
@@ -314,7 +317,11 @@ function BlockedList() {
     try {
       await unblock(person.id)
       setPeople((all) => all?.filter((p) => p.id !== person.id) ?? null)
-      showToast(`${person.name} is unblocked`)
+      const back = async () => {
+        await blockAgain(person.id)
+        setPeople((all) => all && [...all.filter((p) => p.id !== person.id), person])
+      }
+      showToast(`${person.name} is unblocked`, undoOnline(back))
     } catch (e) {
       showToast((e as Error).message)
     }

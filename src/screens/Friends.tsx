@@ -5,13 +5,14 @@ import { Flame } from '../components/Icons.tsx'
 import { Sheet } from '../components/Sheet.tsx'
 import { accountsConnected } from '../lib/auth.ts'
 import type { DateKey } from '../lib/dates.ts'
-import { addFriend, answerFriend, blockPerson, loadFriends, removeFriend, sortFriends, streakNow, useFriends, type Person } from '../lib/friends.ts'
+import { addFriend, answerFriend, blockPerson, loadFriends, removeFriend, sortFriends, streakNow, undoFriend, useFriends, type Person } from '../lib/friends.ts'
 import { settle } from '../lib/motion.ts'
 import { cleanName, LONGEST_NAME } from '../lib/names.ts'
 import { useProfile } from '../lib/profile.ts'
 import { usesWeight } from '../lib/progress.ts'
 import type { Data, WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { undoOnline } from '../lib/undo.ts'
 import { otherCards, type Piece } from '../widgets/piece.tsx'
 import { Pieces } from '../widgets/Pieces.tsx'
 import { list } from '../widgets/places.ts'
@@ -172,7 +173,8 @@ function AddFriend({ mine }: { mine: string }) {
     setBusy(true)
     setProblem('')
     try {
-      showToast(await addFriend(wanted))
+      const { said, back } = await addFriend(wanted)
+      showToast(said, undoOnline(back))
       setName('')
     } catch (error) {
       setProblem((error as Error).message)
@@ -219,12 +221,12 @@ function AddFriend({ mine }: { mine: string }) {
 // Runs one change at a time and shows why it failed
 function useAct() {
   const [busy, setBusy] = useState(false)
-  const act = async (change: () => Promise<void>, done: string) => {
+  const act = async (change: () => Promise<void>, done: string, back: () => Promise<void>) => {
     if (busy) return
     setBusy(true)
     try {
       await change()
-      showToast(done)
+      showToast(done, undoOnline(back))
     } catch (error) {
       showToast((error as Error).message)
     } finally {
@@ -243,10 +245,10 @@ function Asking({ person, onOpen }: { person: Person; onOpen: () => void }) {
         <b>{person.name}</b>
       </button>
       <span className="friend-keys">
-        <button type="button" className="key dark small" disabled={busy} aria-label={`Decline ${person.name}`} onClick={() => act(() => answerFriend(person, false), 'Request declined')}>
+        <button type="button" className="key dark small" disabled={busy} aria-label={`Decline ${person.name}`} onClick={() => act(() => answerFriend(person, false), 'Request declined', () => undoFriend(person))}>
           Decline
         </button>
-        <button type="button" className="key small" disabled={busy} aria-label={`Accept ${person.name}`} onClick={() => act(() => answerFriend(person, true), `You and ${person.name} are friends now.`)}>
+        <button type="button" className="key small" disabled={busy} aria-label={`Accept ${person.name}`} onClick={() => act(() => answerFriend(person, true), `You and ${person.name} are friends now.`, () => undoFriend(person))}>
           Accept
         </button>
       </span>
@@ -262,7 +264,7 @@ function Asked({ person }: { person: Person }) {
       <span>
         <b>{person.name}</b>
       </span>
-      <button type="button" className="key dark small" disabled={busy} aria-label={`Take back the request to ${person.name}`} onClick={() => act(() => removeFriend(person), 'Request taken back')}>
+      <button type="button" className="key dark small" disabled={busy} aria-label={`Take back the request to ${person.name}`} onClick={() => act(() => removeFriend(person), 'Request taken back', () => undoFriend(person))}>
         Take back
       </button>
     </div>
@@ -302,7 +304,7 @@ function Friend({ person, today, onDone }: { person: Person; today: DateKey; onD
             type="button"
             className="key"
             disabled={busy}
-            onClick={() => act(() => (sure === 'remove' ? removeFriend(person) : blockPerson(person)), `${person.name} ${sure === 'remove' ? 'removed' : 'blocked'}`).then(onDone)}
+            onClick={() => act(() => (sure === 'remove' ? removeFriend(person) : blockPerson(person)), `${person.name} ${sure === 'remove' ? 'removed' : 'blocked'}`, () => undoFriend(person)).then(onDone)}
           >
             {sure === 'remove' ? 'Remove' : 'Block'}
           </button>

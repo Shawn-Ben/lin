@@ -3,6 +3,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+.section-top + .photo-tiles {
+  margin-top: 14px; /* the heading can have a button with an edge under it */
+}
 .photo-tile {
   position: relative;
   display: grid;
@@ -48,7 +51,12 @@
   font-size: 0.875rem;
   line-height: 1.25;
 }
-/* The barcode, in one line under the two photos */
+/* Barcode and online search, a bit lower than the two photos */
+.photo-tile.low {
+  min-height: 108px;
+  text-align: left;
+}
+/* Alone in its row */
 .photo-tile.wide {
   grid-column: 1 / -1;
   grid-template-columns: auto 1fr;

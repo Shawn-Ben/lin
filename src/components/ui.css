@@ -145,7 +145,7 @@
 .toast {
   position: fixed;
   z-index: 40;
-  inset: auto 16px calc(16px + env(safe-area-inset-bottom));
+  inset: auto 16px var(--message-bottom, calc(16px + env(safe-area-inset-bottom)));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -160,6 +160,21 @@
     inset 0 1px 0 var(--lip),
     0 12px 40px light-dark(color-mix(in srgb, var(--shade) 24%, transparent), rgb(0 0 0 / 0.7));
   font-weight: 500;
+  touch-action: none;
+}
+/* Over the + menu, a small menu or a party: at the top, where no buttons are */
+.messages .toast {
+  inset: calc(16px + env(safe-area-inset-top)) 16px auto;
+}
+/* In a sheet: above it when there is room, otherwise over its bottom, with room to scroll past it */
+.sheet-host:has(> .sheet) .messages .toast {
+  inset: auto 16px calc(var(--keyboard, 0px) + 16px + env(safe-area-inset-bottom));
+}
+.sheet-host[data-room]:has(> .sheet) .messages .toast {
+  bottom: calc(var(--keyboard, 0px) + var(--sheet) + 12px);
+}
+.sheet-host:not([data-room]):has(.toast) .sheet-body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 .toast button {
   min-height: 44px;

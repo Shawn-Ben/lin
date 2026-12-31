@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { DateKey } from '../lib/dates.ts'
 import { show } from '../lib/number.ts'
 import { setData, setTarget, type Data } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { easierGoal, maintainNow, pausePlan, shouldAskEating } from '../lib/treats.ts'
 import './treat.css'
 
@@ -41,9 +41,10 @@ export function EatingCheck({ data, today }: { data: Data; today: DateKey }) {
               type="button"
               className="key"
               onClick={() => {
-                setTarget('kcal', easier)
-                setData((d) => ({ ...d, tuned: { day: today, from: data.targets.kcal, to: easier, scale: d.tuned?.scale ?? 1, seen: true } }))
-                showToast(`Your daily goal is now ${show(easier, 0)} kcal`)
+                undoable(`Your daily goal is now ${show(easier, 0)} kcal`, () => {
+                  setTarget('kcal', easier)
+                  setData((d) => ({ ...d, tuned: { day: today, from: data.targets.kcal, to: easier, scale: d.tuned?.scale ?? 1, seen: true } }))
+                })
                 done()
               }}
             >
@@ -65,8 +66,11 @@ export function EatingCheck({ data, today }: { data: Data; today: DateKey }) {
           type="button"
           className="key dark"
           onClick={() => {
-            maintainNow(data)
-            pausePlan(today)
+            const stop = () => {
+              maintainNow(data)
+              pausePlan(today)
+            }
+            undoable('Your answer is saved', stop, { also: done })
             setSaid('yes')
           }}
         >
@@ -76,7 +80,7 @@ export function EatingCheck({ data, today }: { data: Data; today: DateKey }) {
           type="button"
           className="key dark"
           onClick={() => {
-            setData((d) => ({ ...d, eatingAsked: today }))
+            undoable('Your answer is saved', () => setData((d) => ({ ...d, eatingAsked: today })), { also: done })
             setSaid('no')
           }}
         >

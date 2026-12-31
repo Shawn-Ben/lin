@@ -194,6 +194,6 @@
   pointer-events: auto;
 }
 /* Messages sit above the arrange bar instead of covering it */
-body:has(.edit-bar) .toast {
-  bottom: calc(86px + env(safe-area-inset-bottom));
+body:has(.edit-bar) {
+  --message-bottom: calc(86px + env(safe-area-inset-bottom));
 }

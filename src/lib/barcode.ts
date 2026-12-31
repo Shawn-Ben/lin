@@ -26,13 +26,13 @@ export function readCode(typed: string, short = false): string | null {
 const within = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= max ? v : null)
 
 // One serving, or 100 g when the product doesn't say how much that is
-export function toReading(food: Product): Reading {
+export function toReading(food: Product, source: 'barcode' | 'usda' = 'barcode'): Reading {
   const per100 = { ...NOTHING }
   for (const k of NUTRIENTS) per100[k] = within(food.per100?.[k], NUTRIENT[k].max)
   const amount = food.serving ?? 100
   const name = food.name || food.brand || 'Packaged food'
   const servings = food.pack && food.pack > amount ? Math.round((food.pack / amount) * 10) / 10 : null
-  return { foods: [{ id: newId(), name, amount, unit: food.unit === 'ml' ? 'ml' : 'g', nutrition: scale(per100, amount / 100), source: 'barcode' }], servings }
+  return { foods: [{ id: newId(), name, amount, unit: food.unit === 'ml' ? 'ml' : 'g', nutrition: scale(per100, amount / 100), source }], servings }
 }
 
 export type Found = { food: Product; numbers: boolean } | null // numbers = false when the product is known but its label isn't

@@ -6,8 +6,8 @@ import { fromKey, weekday, WEEKDAYS, WEEKDAYS_SHORT, type DateKey } from '../lib
 import { show } from '../lib/number.ts'
 import { answersOf } from '../lib/progress.ts'
 import { dayOf, setData, type Data } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
 import { budget, cancelTreat, goalOn, largestTreat, nextTreat, planTreat, treatDays, treatFor, usesCalories, usualMeal } from '../lib/treats.ts'
+import { undoable } from '../lib/undo.ts'
 import './treat.css'
 
 const LITTLE = 100 // kcal. A treat smaller than this on top of a usual meal needs no plan
@@ -42,10 +42,7 @@ export function TreatMeal({ data, today }: { data: Data; today: DateKey }) {
           <button
             type="button"
             className="link"
-            onClick={() => {
-              cancelTreat(next.day)
-              showToast('Treat meal removed')
-            }}
+            onClick={() => undoable('Treat meal removed', () => cancelTreat(next.day))}
           >
             Remove this plan
           </button>
@@ -100,7 +97,7 @@ function Plan({ data, today, onDone }: { data: Data; today: DateKey; onDone: () 
         </div>
       </fieldset>
       <Stepper label="How big" value={kcal} unit="kcal" min={least} max={most} step={50} onChange={setAsked} />
-      <Stepper label="Meals a day" value={data.meals} unit="meals" min={3} max={6} step={1} onChange={(meals) => setData((d) => ({ ...d, meals }))} />
+      <Stepper label="Meals a day" value={data.meals} unit="meals" min={3} max={6} step={1} onChange={(meals) => undoable(`${meals} meals a day`, () => setData((d) => ({ ...d, meals })), { steps: 'meals' })} />
       <dl className="treat-sum">
         <div>
           <dt>{name}</dt>
@@ -122,8 +119,7 @@ function Plan({ data, today, onDone }: { data: Data; today: DateKey; onDone: () 
         type="button"
         className="key block"
         onClick={() => {
-          planTreat(day, kcal, today)
-          showToast(`Planned for ${name}`, () => cancelTreat(day))
+          undoable(`Planned for ${name}`, () => planTreat(day, kcal, today))
           onDone()
         }}
       >

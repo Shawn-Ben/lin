@@ -18,8 +18,15 @@ export type BankFood = Nutrition & {
   amount: number | null // what that serving weighs
   unit: 'g' | 'ml'
   vitamins: Vitamin[] // the ones it is high in
-  starter: boolean // from USDA, can't be changed
+  starter: boolean // from USDA: can be edited and put back, but not removed
+  usda?: string // the name it has at USDA, only there when someone changed the food
 }
+
+// The Food Bank only takes letters, numbers and simple signs
+export const nameToShare = (name: string) => name.replace(/[^A-Za-z0-9À-ÖØ-öø-ÿ ,.'’&()%/+!:½¼¾⅓⅔-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim()
+
+// Recipes and "What’s at home?" know the USDA foods by their first name
+export const knownAs = (food: BankFood) => food.usda ?? food.name
 
 export type High = Exclude<Nutrient, 'fat'> | 'vitamins'
 export type Show = 'az' | High
@@ -118,7 +125,7 @@ const TOO_MANY = 'You’ve reached today’s limit for changing the Food Bank. T
 const SAID: Record<string, string> = {
   exists: 'The Food Bank already has a food with that name.',
   invalid: 'Something here isn’t allowed. Check the name and the numbers.',
-  locked: 'This food came from USDA, so it can’t be changed.',
+  locked: 'This food came from USDA, so it can’t be removed.',
   gone: 'Someone already removed this food.',
   too_many: TOO_MANY,
 }
@@ -129,7 +136,27 @@ async function change(name: string, args: Record<string, unknown>, good: string)
   throw new Error(SAID[result] ?? SAID.invalid)
 }
 
-export type FoodDraft = Omit<BankFood, 'id' | 'starter'> & { id?: string }
-export const saveFood = (food: FoodDraft) => change('save_food', { food }, 'saved')
+export type FoodDraft = Omit<BankFood, 'id' | 'starter' | 'usda'> & { id?: string }
+const put = ({ id, name, type, serving, amount, unit, kcal, protein, carbs, fat, fiber, sugar, sodium, vitamins }: FoodDraft) => change('save_food', { food: { id, name, type, serving, amount, unit, kcal, protein, carbs, fat, fiber, sugar, sodium, vitamins } }, 'saved')
+const now = () => read().foods ?? []
+
+// Both give back how to undo it
+export async function saveFood(food: FoodDraft): Promise<() => Promise<void>> {
+  const before = food.id ? now().find((f) => f.id === food.id) : undefined
+  await put(food)
+  if (before) return () => (before.starter && !before.usda ? resetFood(before).then(() => {}) : put(before))
+  const added = now().find((f) => plain(f.name) === plain(food.name))
+  return () => (added ? removeFood(added) : Promise.reject(new Error('It can’t be undone right now. Open its menu in the Food Bank and remove it there.')))
+}
+export async function resetFood(food: BankFood): Promise<() => Promise<void>> {
+  const result = await call<string>('reset_food', { which: food.id })
+  if (result === 'exists') throw new Error(`Another food is called ${food.usda} now. Rename or remove that one first.`)
+  if (result !== 'reset') {
+    if (result === 'gone') loadFoods()
+    throw new Error(SAID[result] ?? SAID.invalid)
+  }
+  await loadFoods()
+  return () => put(food)
+}
 export const removeFood = (food: BankFood) => change('remove_food', { which: food.id }, 'removed')
 export const restoreFood = (food: BankFood) => change('restore_food', { which: food.id }, 'restored')

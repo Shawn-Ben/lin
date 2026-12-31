@@ -4,8 +4,9 @@ import { WEEKDAYS, WEEKDAYS_SHORT } from '../lib/dates.ts'
 import { newId } from '../lib/id.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { reminderNow, turnOffReminder, turnOnReminder, watchReminder, type Reminder } from '../lib/reminders.ts'
-import { setData, type Alarm, type Data } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { getState, setData, type Alarm, type Data } from '../lib/store.ts'
+import { currentToast, showToast } from '../lib/toast.ts'
+import { takeBack, undoable, undoOnline } from '../lib/undo.ts'
 import { Bell, Plus } from './Icons.tsx'
 import { SwitchRow } from './Switch.tsx'
 import './Reminders.css'
@@ -24,7 +25,7 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
         <b>{alarmName(a)}</b>
         <small>{alarmDays(a.days)}</small>
       </button>
-      <Toggle name={`${alarmName(a)}, ${clock(a.time)}`} on={a.on} onChange={(on) => putAlarm({ ...a, on })} />
+      <Toggle name={`${alarmName(a)}, ${clock(a.time)}`} on={a.on} onChange={(on) => undoable(`${alarmName(a)} is ${on ? 'on' : 'off'}`, () => putAlarm({ ...a, on }), { steps: `alarm ${a.id}` })} />
     </li>
   )
   const rows = alarms.map((a) => ({ time: a.time, row: row(a) }))
@@ -39,7 +40,7 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
             <b>Weigh-in</b>
             <small>Every Saturday, unless you already weighed in</small>
           </div>
-          <Toggle name="Weigh-in" on={data.weighRemind} onChange={(weighRemind) => setData((d) => ({ ...d, weighRemind }))} />
+          <Toggle name="Weigh-in" on={data.weighRemind} onChange={(weighRemind) => undoable(`Weigh-in reminder is ${weighRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, weighRemind })), { steps: 'weighRemind' })} />
         </li>
       ),
     })
@@ -53,7 +54,7 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
             <b>Streak warning</b>
             <small>Only when your streak is about to end</small>
           </button>
-          <Toggle name="Streak warning" on={data.streakRemind} onChange={(streakRemind) => setData((d) => ({ ...d, streakRemind }))} />
+          <Toggle name="Streak warning" on={data.streakRemind} onChange={(streakRemind) => undoable(`Streak warning is ${streakRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, streakRemind })), { steps: 'streakRemind' })} />
         </li>
       ),
     })
@@ -107,14 +108,17 @@ function DeviceRow() {
       document.removeEventListener('visibilitychange', look)
     }
   }, [])
+  const put = async (on: boolean) => {
+    if (!on) await turnOffReminder()
+    const next = on ? await turnOnReminder() : 'off'
+    setNow(next)
+    return next
+  }
   const change = async (on: boolean) => {
     setBusy(true)
     try {
-      if (on) setNow(await turnOnReminder())
-      else {
-        await turnOffReminder()
-        setNow('off')
-      }
+      const next = await put(on)
+      if (!on || next === 'on') showToast(`Notifications are ${on ? 'on' : 'off'} for this device`, undoOnline(() => put(!on)))
     } catch (e) {
       showToast((e as Error).message)
       setNow(await reminderNow())
@@ -138,7 +142,7 @@ export function StreakForm({ data, onDone }: { data: Data; onDone: () => void })
   const [time, setTime] = useState(data.streakTime)
   const save = (e: FormEvent) => {
     e.preventDefault()
-    setData((d) => ({ ...d, streakTime: time, streakRemind: true }))
+    undoable(`Streak warning at ${clock(time)}`, () => setData((d) => ({ ...d, streakTime: time, streakRemind: true })))
     onDone()
   }
   return (
@@ -173,15 +177,26 @@ export function AlarmForm({ alarm, full, onDone }: { alarm: Alarm | null; full: 
     const next: Alarm = { id: alarm?.id ?? newId(), text: text.trim(), days, time, on: true }
     // The very first time, the phone asks for permission. That has to start right from this tap.
     const first = 'Notification' in window && Notification.permission === 'default' ? turnOnReminder() : reminderNow()
+    const before = getState().data
     putAlarm(next)
+    const takeIt = takeBack(before)
+    let undone = false
+    const back = () => {
+      undone = true
+      takeIt()
+    }
+    const mine = `reminder ${next.id}`
+    showToast('Reminder saved', back, mine)
     onDone()
+    // Asking the phone can take a while. What it says only shows when nothing newer is on screen.
     const device = await first.catch(() => 'off' as Reminder)
-    showToast(device === 'on' ? `Next one: ${nextInWords(next, new Date())}` : 'Reminder saved. This device doesn’t have notifications on yet.')
+    const shown = currentToast()
+    if (undone || (shown && shown.steps !== mine)) return
+    showToast(device === 'on' ? `Next one: ${nextInWords(next, new Date())}` : 'Reminder saved. This device doesn’t have notifications on yet.', back, mine)
   }
   const remove = () => {
     if (!alarm) return
-    setData((d) => ({ ...d, alarms: d.alarms.filter((a) => a.id !== alarm.id) }))
-    showToast('Reminder deleted', () => putAlarm(alarm))
+    undoable('Reminder deleted', () => setData((d) => ({ ...d, alarms: d.alarms.filter((a) => a.id !== alarm.id) })))
     onDone()
   }
   return (

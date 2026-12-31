@@ -12,6 +12,7 @@ import { ruleOf } from '../lib/newPlan.ts'
 import { answersOf } from '../lib/progress.ts'
 import { setData, type Data, type Gear } from '../lib/store.ts'
 import { suggest, type Pick } from '../lib/suggest.ts'
+import { undoable } from '../lib/undo.ts'
 import type { CardioTask } from './Cardio.tsx'
 import type { WorkoutTask } from './ExerciseSheet.tsx'
 import { WHY_TRAIN } from './planWords.ts'
@@ -41,7 +42,7 @@ export function TrainToday({ data, today, onExercise, onCardio }: { data: Data; 
       <Segmented<Gear>
         label="What you can use"
         value={data.gear}
-        onChange={(gear) => setData((d) => ({ ...d, gear }))}
+        onChange={(gear) => undoable(gear === 'gym' ? 'Showing gym exercises' : gear === 'dumbbells' ? 'Showing dumbbell exercises' : 'Showing exercises without gear', () => setData((d) => ({ ...d, gear })), { steps: 'gear' })}
         options={[
           { id: 'gym', label: 'Gym' },
           { id: 'dumbbells', label: 'Dumbbells' },

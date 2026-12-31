@@ -190,6 +190,10 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
           setMenu(false)
           setFood({ kind: 'barcode' })
         }}
+        onOnline={() => {
+          setMenu(false)
+          setFood({ kind: 'online' })
+        }}
         onCardio={() => {
           setMenu(false)
           setCardio({ id: null })
@@ -235,6 +239,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
           setWidget(null)
           setWeigh('aim')
         }}
+        onUnweighed={() => setWeigh(null)}
       />
       <FoodSheet task={food} onTask={setFood} data={data} day={day} about={about} />
       <ExerciseSheet task={workout} data={data} day={day} about={about} onClose={() => setWorkout(null)} onNext={setWorkout} onRankUp={setRankUp} />

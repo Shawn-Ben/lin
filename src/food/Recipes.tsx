@@ -4,12 +4,13 @@ import { Stepper } from '../components/Stepper.tsx'
 import { ASK_PROBLEM, askAi, problemOf, type AskProblem } from '../lib/askAi.ts'
 import { accountsConnected } from '../lib/auth.ts'
 import type { DateKey } from '../lib/dates.ts'
-import { searchFoods, useFoodBank, type BankFood } from '../lib/foodBank.ts'
+import { knownAs, searchFoods, useFoodBank, type BankFood } from '../lib/foodBank.ts'
 import { show } from '../lib/number.ts'
 import { isAdult } from '../lib/progress.ts'
 import { pastDay } from '../lib/repeat.ts'
 import { getState, setData, type Data } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { usesCalories } from '../lib/treats.ts'
 import { SearchField } from './BankSearch.tsx'
 import { asFood, dropDish, fromDish, MOST_DISHES, putDish, servingOfDish } from './dishes.ts'
@@ -95,7 +96,7 @@ export function RecipeList({ data, onTask }: { data: Data; onTask: Go }) {
   const found = whatToCook(RECIPES, foods, data.atHome)
   const ready = found.filter((c) => !c.missing.length)
   const open = (recipe: Recipe) => onTask({ kind: 'recipe', recipe, back: true })
-  const byName = new Map(foods.map((f) => [f.name, f]))
+  const byName = new Map(foods.map((f) => [knownAs(f), f]))
   const fresh = mine.flatMap((r) => cook(r, byName, new Set(data.atHome)) ?? [])
 
   const ask = async () => {
@@ -163,11 +164,11 @@ export function AtHome({ data, onDone }: { data: Data; onDone: () => void }) {
   const full = home.size >= MOST_AT_HOME
   const flip = (name: string) => {
     if (!KNOWN.has(name) && !others.includes(name)) setOthers([...others, name])
-    setData((d) => ({ ...d, atHome: d.atHome.includes(name) ? d.atHome.filter((n) => n !== name) : [...d.atHome, name] }))
+    undoable(`${shortName(name)} ${home.has(name) ? 'unticked' : 'ticked'}`, () => setData((d) => ({ ...d, atHome: d.atHome.includes(name) ? d.atHome.filter((n) => n !== name) : [...d.atHome, name] })), { steps: `home ${name}` })
   }
-  const exists = new Set(foods.map((f) => f.name))
+  const exists = new Set(foods.map(knownAs))
   const words = typed.trim()
-  const groups = words ? [{ name: 'Found in the Food Bank', foods: searchFoods(foods, words, 'raw').slice(0, 14).map((f) => f.name) }] : [...(others.length ? [{ name: 'Your own picks', foods: others }] : []), ...KITCHEN]
+  const groups = words ? [{ name: 'Found in the Food Bank', foods: searchFoods(foods, words, 'raw').slice(0, 14).map(knownAs) }] : [...(others.length ? [{ name: 'Your own picks', foods: others }] : []), ...KITCHEN]
   const count = whatToCook(RECIPES, foods, data.atHome).length
 
   return (
@@ -202,11 +203,7 @@ export function AtHome({ data, onDone }: { data: Data; onDone: () => void }) {
           <button
             type="button"
             className="link danger"
-            onClick={() => {
-              const before = data.atHome
-              setData((d) => ({ ...d, atHome: [] }))
-              showToast('Unticked everything', () => setData((d) => ({ ...d, atHome: before })))
-            }}
+            onClick={() => undoable('Unticked everything', () => setData((d) => ({ ...d, atHome: [] })))}
           >
             Untick everything
           </button>
@@ -222,7 +219,7 @@ const MOST_SERVES = 12
 export function RecipeView({ recipe, data, day, onTask }: { recipe: Recipe; data: Data; day: DateKey; onTask: Go }) {
   const { foods } = useFoodBank()
   const [serves, setServes] = useState(recipe.serves)
-  const byName = new Map<string, BankFood>((foods ?? []).map((f) => [f.name, f]))
+  const byName = new Map<string, BankFood>((foods ?? []).map((f) => [knownAs(f), f]))
   const cooked = cook(recipe, byName, new Set(data.atHome), serves)
   if (!cooked) return <p className="empty">This recipe uses a food that is no longer in the Food Bank.</p>
   const { today } = getState()

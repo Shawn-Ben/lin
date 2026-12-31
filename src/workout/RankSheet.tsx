@@ -5,6 +5,7 @@ import { RANKS } from '../engine/levels.ts'
 import { show } from '../lib/number.ts'
 import { figureOf, levelsOf } from '../lib/progress.ts'
 import { setData, type Data } from '../lib/store.ts'
+import { undoable } from '../lib/undo.ts'
 import './levels.css'
 
 export function RankSheet({ open, data, onClose }: { open: boolean; data: Data; onClose: () => void }) {
@@ -31,7 +32,7 @@ function Ranks({ data }: { data: Data }) {
         <Segmented
           label="Body to show"
           value={figureOf(data).sex}
-          onChange={(figure) => setData((d) => ({ ...d, figure }))}
+          onChange={(figure) => undoable(`Showing a ${figure} body`, () => setData((d) => ({ ...d, figure })), { steps: 'figure' })}
           options={[
             { id: 'male', label: 'Male' },
             { id: 'female', label: 'Female' },

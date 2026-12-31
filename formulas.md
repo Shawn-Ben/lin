@@ -807,7 +807,7 @@ Raw and cooked versions are separate foods, and the app must show which one was 
 ### 10.6 Where it runs
 
 ```
-iPhone app → Supabase Edge Function "food-lookup" → saved copy → outside source
+iPhone app → Supabase Edge Function "food-lookup" (barcode) or "food-search" (words) → saved copy → outside source
 ```
 
 - **USDA key stays on the server.** USDA switches off keys found in public code. Its limit is 1,000 requests an hour.
@@ -815,6 +815,8 @@ iPhone app → Supabase Edge Function "food-lookup" → saved copy → outside s
 - It asks apps to identify themselves with a name and contact email. Use a project email, not your personal one.
 - Send only the barcode or search words, **never** who is asking.
 - If a source is down, use the next one and tell the user.
+- A search result shows the calories of one serving when the source lists one, else of 100 g or ml.
+- Results where the calories are more than 30% (and 40 kcal) away from 4/4/9 are likely typing mistakes, so they come last [A].
 
 ### 10.7 Licences
 

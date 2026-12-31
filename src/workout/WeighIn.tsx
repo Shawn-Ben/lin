@@ -10,6 +10,7 @@ import { show } from '../lib/number.ts'
 import { answersOf, comparisons, figureOf, levelsOf, nextSaturday, usesWeight, weighInDue, type WeighIn } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
 import { dayOf, latestWeight, logToday, setData, type Data } from '../lib/store.ts'
+import { undoable } from '../lib/undo.ts'
 import { AimForm, PlanChanged, type Changed } from './GoalCheck.tsx'
 import './levels.css'
 
@@ -25,7 +26,7 @@ export function WeighInCard({ data, today, onWeigh }: { data: Data; today: DateK
         <button type="button" className="key" onClick={onWeigh}>
           Weigh in
         </button>
-        <button type="button" className="link" onClick={() => setData((d) => ({ ...d, weighSkip: saturday }))}>
+        <button type="button" className="link" onClick={() => undoable('Skipped this week’s weigh-in', () => setData((d) => ({ ...d, weighSkip: saturday })))}>
           Skip this week
         </button>
       </div>
@@ -42,12 +43,14 @@ export function WeighInSheet({ task, onTask, onAnswers, ...props }: Props & { ta
   const [shown, setShown] = useState<WeighTask>('log') // keeps its content while it slides away
   const [changed, setChanged] = useState<Changed | null>(null)
   if (task && task !== shown) setShown(task)
+  const close = () => onTask(null)
   return (
     <Sheet open={task !== null} title={TITLES[shown]} onClose={() => onTask(null)}>
-      {shown === 'log' && <LogForm {...props} onDone={() => onTask(asksGoal(props.data) ? 'aim' : 'compare')} />}
+      {shown === 'log' && <LogForm {...props} onUndone={close} onDone={() => onTask(asksGoal(props.data) ? 'aim' : 'compare')} />}
       {shown === 'aim' && (
         <AimForm
           {...props}
+          onUndone={close}
           onSkip={() => onTask('compare')}
           onDone={(c) => {
             setChanged(c)
@@ -61,14 +64,14 @@ export function WeighInSheet({ task, onTask, onAnswers, ...props }: Props & { ta
   )
 }
 
-function LogForm({ data, today, onDone }: Props & { onDone: () => void }) {
+function LogForm({ data, today, onUndone, onDone }: Props & { onUndone: () => void; onDone: () => void }) {
   const last = latestWeight(data)
   const [kg, setKg] = useState<number | null>(() => dayOf(data, today).weight)
   const [problem, setProblem] = useState('')
   const save = (e: FormEvent) => {
     e.preventDefault()
     if (!kg || kg < 25) return setProblem('Enter your weight, from 25 to 350 kg.')
-    logToday(() => ({ weight: Math.round(kg * 10) / 10 }))
+    undoable('Weight saved', () => logToday(() => ({ weight: Math.round(kg * 10) / 10 })), { also: onUndone })
     onDone()
   }
   return (

@@ -5,6 +5,7 @@ import { openPhoto } from '../lib/photo.ts'
 import { changeName, changePhoto, useProfile } from '../lib/profile.ts'
 import { emptyData, setData, type Data } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
+import { undoOnline } from '../lib/undo.ts'
 import { checkForUpdate, version } from '../lib/update.ts'
 import { Avatar } from './Avatar.tsx'
 import { Cropper } from './Cropper.tsx'
@@ -60,7 +61,7 @@ function Menu({ user, data, onLeave, onAnswers, onClose, onName, onSettings, onP
     setProblem('')
     try {
       await changePhoto(null)
-      showToast('Photo removed', () => void changePhoto(before).catch((e: Error) => showToast(e.message)))
+      showToast('Photo removed', undoOnline(() => changePhoto(before)))
     } catch (e) {
       setProblem((e as Error).message)
     }
@@ -176,6 +177,7 @@ function PhotoInput({ label, className, onPick, children }: { label?: string; cl
 }
 
 function Fit({ photo, onDone }: { photo: HTMLCanvasElement; onDone: () => void }) {
+  const before = useProfile().profile.photo
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const save = async (picture: string) => {
@@ -183,7 +185,7 @@ function Fit({ photo, onDone }: { photo: HTMLCanvasElement; onDone: () => void }
     setProblem('')
     try {
       await changePhoto(picture)
-      showToast('Photo saved')
+      showToast('Photo saved', undoOnline(() => changePhoto(before)))
       onDone()
     } catch (e) {
       setProblem((e as Error).message)
@@ -207,8 +209,9 @@ function Name({ onDone }: { onDone: () => void }) {
     setBusy(true)
     setProblem('')
     try {
+      const before = profile.name
       await changeName(name)
-      showToast(`Your name is ${cleanName(name)}`)
+      showToast(`Your name is ${cleanName(name)}`, status === 'needs_name' || before === cleanName(name) ? undefined : undoOnline(() => changeName(before)))
       onDone()
     } catch (error) {
       setProblem((error as Error).message)
