@@ -73,13 +73,76 @@ export const DETAILS: Record<string, Detail> = {
   cable_crunch: d(false, false),
   plank: d(false, false),
   side_plank: d(false, false),
+  incline_barbell_press: d(true, true),
+  dumbbell_bench_press: d(true, true),
+  high_cable_fly: d(false, true),
+  bridge_dumbbell_press: d(true, false),
+  decline_push_up: d(true, true),
+  incline_push_up: d(true, true),
+  deadlift: d(true, false, 'intermediate'),
+  barbell_shrug: d(false, false),
+  dumbbell_row: d(true, false),
+  incline_dumbbell_row: d(true, false),
+  backpack_row: d(true, false),
+  inverted_row: d(true, false),
+  iyt_raise: d(false, false),
+  backpack_shrug: d(false, false),
+  superman: d(false, false),
+  cable_lateral_raise: d(false, false),
+  face_pull: d(false, false),
+  reverse_machine_fly: d(false, false),
+  bent_arm_lateral_raise: d(false, false),
+  pike_push_up: d(true, true),
+  bottle_lateral_raise: d(false, false),
+  wall_lateral_hold: d(false, false),
+  reverse_snow_angel: d(false, false),
+  behind_body_cable_curl: d(false, true),
+  dumbbell_curl: d(false, false),
+  concentration_curl: d(false, false),
+  spider_curl: d(false, false),
+  reverse_curl: d(false, false),
+  backpack_curl: d(false, false),
+  self_resisted_curl: d(false, false),
+  towel_curl: d(false, false),
+  lying_triceps_extension: d(false, false),
+  dumbbell_overhead_extension: d(false, true),
+  dumbbell_kickback: d(false, false),
+  diamond_push_up: d(true, true),
+  chair_dip: d(true, true),
+  backpack_overhead_extension: d(false, true),
+  goblet_squat: d(true, true),
+  bodyweight_squat: d(true, true),
+  split_squat: d(true, true),
+  straight_leg_raise: d(false, false),
+  reverse_nordic: d(false, true, 'intermediate'),
+  dumbbell_leg_curl: d(false, false),
+  straight_leg_bridge: d(false, false),
+  one_leg_deadlift: d(true, true, 'intermediate'),
+  sliding_leg_curl: d(false, false),
+  nordic_curl: d(false, false, 'intermediate'),
+  hip_abduction_machine: d(false, false),
+  side_lying_leg_raise: d(false, false),
+  side_step_up: d(true, false),
+  one_leg_calf_raise: d(false, true),
+  dumbbell_seated_calf_raise: d(false, true),
+  bent_knee_calf_raise: d(false, true),
+  hanging_knee_raise: d(false, false),
+  cable_wood_chop: d(false, false),
+  crunch: d(false, false),
+  reverse_crunch: d(false, false),
+  bicycle_crunch: d(false, false),
+  dead_bug: d(false, false),
 }
 
+// Needs things from home, such as a backpack with books, a towel or a wall. Only offered to people without gear.
+export const AT_HOME = ['backpack_row', 'backpack_shrug', 'bottle_lateral_raise', 'wall_lateral_hold', 'backpack_curl', 'self_resisted_curl', 'towel_curl', 'backpack_overhead_extension']
+// Bodyweight exercises for when there is nothing better. With gear they come last.
+export const SPARE = ['push_up', 'decline_push_up', 'incline_push_up', 'inverted_row', 'iyt_raise', 'superman', 'pike_push_up', 'reverse_snow_angel', 'diamond_push_up', 'chair_dip', 'bodyweight_squat', 'split_squat', 'straight_leg_raise', 'reverse_nordic', 'straight_leg_bridge', 'one_leg_deadlift', 'sliding_leg_curl', 'nordic_curl', 'side_lying_leg_raise', 'side_step_up', 'one_leg_calf_raise', 'bent_knee_calf_raise', 'crunch', 'reverse_crunch', 'bicycle_crunch', 'dead_bug']
 // What can be done without a gym. The pull-up still needs a bar.
-export const WITH_DUMBBELLS = ['incline_dumbbell_press', 'dumbbell_fly', 'push_up', 'pull_up', 'overhead_press', 'dumbbell_lateral_raise', 'rear_delt_fly', 'dumbbell_shrug', 'incline_dumbbell_curl', 'hammer_curl', 'bulgarian_split_squat', 'romanian_deadlift', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank']
-export const WITHOUT_GEAR = ['push_up', 'pull_up', 'bulgarian_split_squat', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank']
-export const BODYWEIGHT = [...WITHOUT_GEAR, 'chest_dip', 'back_extension'] // the last two need a bar or a bench
-export const TIMED = ['plank', 'side_plank'] // counted in seconds instead of reps
+export const WITH_DUMBBELLS = ['incline_dumbbell_press', 'dumbbell_fly', 'pull_up', 'overhead_press', 'dumbbell_lateral_raise', 'rear_delt_fly', 'dumbbell_shrug', 'incline_dumbbell_curl', 'hammer_curl', 'bulgarian_split_squat', 'romanian_deadlift', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank', 'dumbbell_bench_press', 'bridge_dumbbell_press', 'dumbbell_row', 'incline_dumbbell_row', 'bent_arm_lateral_raise', 'dumbbell_curl', 'concentration_curl', 'spider_curl', 'reverse_curl', 'lying_triceps_extension', 'dumbbell_overhead_extension', 'dumbbell_kickback', 'goblet_squat', 'dumbbell_leg_curl', 'dumbbell_seated_calf_raise', ...SPARE]
+export const WITHOUT_GEAR = ['pull_up', 'bulgarian_split_squat', 'hip_thrust', 'standing_calf_raise', 'plank', 'side_plank', ...SPARE, ...AT_HOME]
+export const BODYWEIGHT = [...WITHOUT_GEAR, 'chest_dip', 'back_extension', 'hanging_knee_raise'] // the last three need a bar or a bench
+export const TIMED = ['plank', 'side_plank', 'wall_lateral_hold'] // counted in seconds instead of reps
 
 export const WEEKLY_AIM = 10 // sets per muscle (section 3.1)
 export const WANTED_AIM = 14 // for a muscle someone wants to build

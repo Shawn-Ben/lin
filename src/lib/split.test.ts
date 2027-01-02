@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { EXERCISES, MUSCLES, type Muscle } from '../engine/exercises.ts'
+import { AT_HOME, SPARE } from '../engine/training.ts'
 import { flatten, unflatten } from './flat.ts'
 import { daysFor, FEW, fillDay, fillSplit, minutesOf, overdone, OWN_KINDS, SPLIT_IDS, SPLITS, splitFor, tiredFor, turnOf } from './split.ts'
 import { emptyData, type Data, type Day, type Gear, type Routine, type Split } from './store.ts'
@@ -101,7 +102,10 @@ test('the exercises follow what hurts, what you know and what you want to build'
 test('Lin picks the plan that fits the days and the gear', () => {
   const pick = (trainDays: number, gear: Gear = 'gym') => splitFor({ ...emptyData(), trainDays, gear }, TODAY)
   expect([1, 2, 3, 4, 5, 6, 7].map((n) => pick(n))).toEqual(['full', 'full', 'full', 'upper_lower', 'ppl_ul', 'ppl', 'ppl'])
-  expect(pick(6, 'none')).toBe('full')
+  expect(pick(6, 'none')).toBe('ppl') // there is enough to do at home too
+  // most of it hurts: workouts that are too short, so full body
+  const sore = Object.fromEntries(EXERCISES.filter((e) => e.main !== 'quads' && e.main !== 'chest').map((e) => [e.id, TODAY]))
+  expect(splitFor({ ...emptyData(), trainDays: 6, pain: sore }, TODAY)).toBe('full')
   expect([1, 2, 3, 4].map((n) => daysFor('full', n))).toEqual([2, 2, 3, 3])
   expect([3, 4, 5, 6].map((n) => daysFor('ppl', n))).toEqual([3, 3, 6, 6])
   expect(daysFor('own', 5)).toBe(5)
@@ -113,12 +117,18 @@ test('no plan trains a muscle too much, except six days a week', () => {
   expect(fillSplit({ ...emptyData(), trainDays: 6 }, TODAY, 'ppl').map((w) => w.exercises.length)).toEqual([5, 5, 5])
 })
 
-test('without gear: big lifts instead of leaving muscles out, and nothing silly', () => {
-  const pull = fillDay(emptyData(), TODAY, 'pull', 'dumbbells')
-  expect(pull[0]).toBe('pull_up')
-  expect(fillDay(emptyData(), TODAY, 'pull', 'none')).toEqual(['pull_up'])
-  expect(fillDay(emptyData(), TODAY, 'core', 'none').sort()).toEqual(['plank', 'side_plank'])
-  expect(fillDay(emptyData(), TODAY, 'full', 'none')).toContain('bulgarian_split_squat') // helps the quads
+test('at home there is enough for every workout, and nothing silly', () => {
+  for (const gear of ['dumbbells', 'none'] as Gear[])
+    for (const id of SPLIT_IDS) {
+      const all = fillSplit(emptyData(), TODAY, id, gear)
+      for (const w of all) expect(w.exercises.length, `${id} ${w.name} ${gear}`).toBeGreaterThanOrEqual(5)
+      const hit = new Set<Muscle>(all.flatMap((w) => w.exercises.flatMap((e) => [by(e).main, ...by(e).helpers])))
+      expect(MUSCLES.filter((m) => !hit.has(m)), `${id} ${gear}`).toEqual([])
+    }
+  expect(fillDay(emptyData(), TODAY, 'pull', 'dumbbells')[0]).toBe('dumbbell_row')
+  expect(fillDay(emptyData(), TODAY, 'pull', 'none')).toContain('backpack_row')
+  // with gear, bodyweight exercises wait until there is nothing better, and things from home stay at home
+  for (const kind of ['push', 'pull', 'legs', 'upper', 'arms'] as const) expect(fillDay(emptyData(), TODAY, kind).filter((e) => SPARE.includes(e) || AT_HOME.includes(e)), kind).toEqual([])
 })
 
 test('says so when most of a workout trained hard yesterday', () => {

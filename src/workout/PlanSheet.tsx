@@ -175,7 +175,7 @@ function Look({ id, data, today, draft, gear, aiming, problem, onDraft, onGear, 
       )}
       {!own && few.length > 0 && (
         <p className="note">
-          Not much fits {list(few.map((w) => w.name))} {gear === 'none' ? 'without gear' : 'with what you can use'}.{id !== 'full' && ' Full body works better then.'}
+          Not much fits {list(few.map((w) => w.name))} with what you can use.{id !== 'full' && ' Full body works better then.'}
         </p>
       )}
       {much.length > 0 && (

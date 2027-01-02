@@ -5,7 +5,7 @@ import { Segmented } from '../components/Segmented.tsx'
 import { PARTS, type Exercise } from '../engine/exercises.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { exerciseOf } from '../lib/exercises.ts'
-import { settle } from '../lib/motion.ts'
+import { leave, settle } from '../lib/motion.ts'
 import { minutesOf, setsOf, takeTurn, tiredFor, type Turn } from '../lib/split.ts'
 import { dayOf, type Data, type Routine } from '../lib/store.ts'
 import { hurts, isHard, nextFor } from '../lib/suggest.ts'
@@ -74,7 +74,7 @@ export function PlanToday({ data, today, turn: { at, now, done, next, round }, o
       <ul className="rows">
         <AnimatePresence initial={false} mode="popLayout">
           {now.exercises.map((place) => (
-            <motion.li key={`${now.id} ${place}`} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={settle}>
+            <motion.li key={`${now.id} ${place}`} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={leave} transition={settle}>
               <ExerciseRow data={data} today={today} id={shown(place)} onOpen={onExercise} task={start(place)} />
             </motion.li>
           ))}

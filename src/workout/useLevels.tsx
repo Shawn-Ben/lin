@@ -118,7 +118,7 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
       <AnimatePresence initial={false}>
         {picked && (
           <motion.div key="parts" className="parts-fold" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={settle}>
-            <Parts group={picked} week={week} own={data.own} single={single} onPick={(one) => pick(picked, one === single ? null : one)} />
+            <Parts data={data} today={today} group={picked} week={week} single={single} onPick={(one) => pick(picked, one === single ? null : one)} />
           </motion.div>
         )}
       </AnimatePresence>

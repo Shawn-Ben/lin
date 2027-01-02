@@ -58,6 +58,21 @@ The most important **[A]** items are listed in [section 8](#8-approved-decisions
 | S37 | Ramos-Campo 2024 (split or full body, meta-analysis), DOI 10.1519/JSC.0000000000004774 | Abstract only |
 | S38 | Pedersen 2022 (upper/lower or full body), PMC9107721 | Full text |
 | S39 | Evangelista 2021 (split or full body), PMC8372753 | Full text |
+| S40 | [ACE 2014](https://www.acefitness.org/continuing-education/prosource/research-special-issue-2015/5319/ace-study-reveals-best-biceps-exercises/) (8 biceps exercises, 16 people) | Search summary only |
+| S41 | Counts 2016 (curls without a weight), PMID 27329807 | Abstract only |
+| S42 | [ACE 2011](https://www.acefitness.org/certifiednewsarticle/1562/ace-study-identifies-best-triceps-exercises/) (8 triceps exercises, 15 women) | Search summary only |
+| S43 | [ACE 2014](https://www.acefitness.org/continuing-education/prosource/research-special-issue-2015/5320/dynamite-delts-ace-research-identifies-top-shoulder-exercises/) (10 shoulder exercises, 16 men) | Search summary only |
+| S44 | [ACE 2018](https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/) (8 back exercises, 19 men) | Search summary only |
+| S45 | Ekstrom 2008 (lower back exercises), PMID 19195137 | Abstract only |
+| S46 | Ekstrom 2003 (trapezius exercises), PMID 12774999 | Abstract only |
+| S47 | Moore 2020 (gluteus medius review, 56 studies), PMC7727410 | Abstract and part of the text |
+| S48 | Wei 2023 (bodyweight or barbell squats), PMC10439966 | Full text |
+| S49 | Kinoshita 2023 (standing or seated calf raises), PMC10753835 | Full text |
+| S50 | Alonso-Fernandez 2019 (reverse Nordic), PMID 30293403 | Abstract only |
+| S51 | Cabral 2022 (flat or incline bench press), PMID 34644424 | Abstract only |
+| S52 | Mausehund 2019 (split squats), PMID 29870422 | Abstract only |
+| S53 | Escamilla 2006 (ab exercises), PMID 16649890 | Abstract only |
+| S54 | [High-density EMG of 9 hamstring exercises](https://eprints.glos.ac.uk/8862/) (2019) | Search summary only |
 
 Food data: [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/), [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide), [DOST-FNRI PhilFCT](https://i.fnri.dost.gov.ph/fct/library).
 
@@ -850,7 +865,7 @@ iPhone app → Supabase Edge Function "food-lookup" (barcode) or "food-search" (
 | `metCode` | 02052 |
 | `cues` | The six parts in 11.5 |
 
-The starter list has 34 exercises. Their region and position tags come from general anatomy, **not from your papers** [A].
+The list has 93 exercises: the first 34, and 59 more since 2 January 2027 ([11.6](#116-something-for-every-muscle-and-any-gear)). Their region and position tags come from general anatomy, **not from your papers** [A].
 
 **The specific muscles in each group** (approved on 2026-12-30) are those regions with a name:
 
@@ -932,6 +947,36 @@ Every exercise card has the same six parts:
 - **Stretched half-reps:** optional for intermediate and advanced users; early evidence only (S29).
 - Form cards are general guidance and cannot see the user. Show "stop if it hurts" on every card.
 
+### 11.6 Something for every muscle and any gear
+
+There are 26 specific muscles and 3 kinds of gear, so 78 lists. Before 2 January 2027, 29 of them were empty. Now each one has an exercise whose main work is that muscle, and a test fails if one is ever empty again.
+
+**What the sources say about the new ones:**
+
+| Muscle | Exercise | Finding |
+|---|---|---|
+| Upper chest | Incline barbell press | At 45 degrees the work moves up toward the collarbone [P: S51] |
+| Biceps | Concentration curl | More biceps activity than the 7 others tested [P: S40] |
+| Biceps | Self-resisted curl | Curling as hard as possible **without a weight** grew the arms about as much as 70% of max, in 13 people. Strength grew less [P: S41] |
+| Triceps | Diamond push-up, kickback, chair dip | The top 3 of 8 exercises [P: S42] |
+| Side and rear delts | Bent-arm lateral raise, chest-supported row | Among the highest of 10 exercises [P: S43] |
+| Middle back | Inverted row, I-Y-T raise | Among the best 4 of 8 [P: S44] |
+| Upper traps | Shrugs | The highest of 10 exercises, with one arm at a time [P: S46] |
+| Lower back | Superman | 77 to 82% of the strongest squeeze. Bridges and arm or leg raises stayed under 50% [P: S45] |
+| Quads | Bodyweight squat | Muscle thickness grew with bodyweight and with barbell squats, but 13 women are too few to call them equal [P: S48] |
+| Quads | Split squat | About the same quad activity as other one-leg squats [P: S52] |
+| Rectus femoris | Reverse Nordic curl | Thicker after 8 weeks in 26 people. Nobody trained another way to compare with [P: S50] |
+| Hamstrings | Straight-leg bridge | Among the highest of 9 exercises [P: S54] |
+| Gluteus medius | Side-lying leg raise, side step-up | Often above 40%, which counts as high, but studies differ a lot [P: S47] |
+| Soleus | Any calf raise | Grew about the same standing and seated. The upper calf grew much more standing [P: S49] |
+| Front abs | Hanging knee raise, reverse crunch | Among the highest. The versions tested used straps and a sloped bench [P: S53] |
+
+- Most of these measured **muscle activity**, not growth. High activity doesn't prove that a muscle grows more.
+- No study here measured the short and long head of the biceps apart for these curls. Which head a curl is listed under comes from the position of the arm: in front of the body for the short head, beside or behind it for the long head [A].
+- Push-ups with the feet up or the hands up are listed under upper and lower chest because of the angle, like an incline and a decline press. I found no study that measured those two parts in push-ups [A].
+- The exercises that aren't in the table are common ones, listed by general anatomy [A].
+- **No gear** may use things from home: a backpack with books, water bottles, a towel, a chair, a step, a heavy table or a wall. The card says when something mustn't slide or tip.
+
 ---
 
 ## 12. New flags and decisions
@@ -1004,7 +1049,10 @@ Everything here is an assumption [A], added while building. The approved rules a
 
 **When someone taps a muscle on the body,** the list shows only that muscle, or that part of it, until they let go of it:
 
-- First its own exercises. When there are fewer than 3, exercises that help that muscle come after them, with a line that says so.
+- First its own exercises. When there are fewer than 3, exercises that help that muscle fill the list up to 3, with a line that says so.
+- For a whole group: the best 2 of every part, so the list stays short. Tapping one part shows all of that part. What was done today and what someone added themselves always stays.
+- Under each muscle next to the body: the names of its first 3 exercises that fit the gear.
+- With a gym or dumbbells, bodyweight exercises come last and only fill the list up to 3. Things from home, such as a backpack, only show up without gear (11.6).
 - Exercises from the last 6 weeks first, then big lifts. Harder ones come last for people who are new to lifting.
 - What was done today stays in the list with a tick. What hurt in the last 14 days is left out.
 
@@ -1142,6 +1190,7 @@ Each of the first 6 questions can be skipped on its own.
 ### 13.16 Swapping an exercise (11.3, 11.4)
 
 - First come exercises for the same part of the muscle, then other parts of it. Exercises that only help that muscle are shown when there are fewer than 3 others, because their sets count half (3.1).
+- Other parts of the muscle only fill the list up to 8.
 - Left out: what hurt in the last 14 days, what was done today, and what comes later in the same workout.
 - A swap is for today. To change it for good there is a tick, which reminds people that about 6 weeks with one exercise makes progress easier to see (11.4).
 
@@ -1185,7 +1234,7 @@ So the app says "pick the days you can keep up" [P: S37], and recommends by the 
 
 | Workouts a week | Plan | Why |
 |---|---|---|
-| 1 to 3, or too little gear for the others | Full body A, B | A missed day costs the least |
+| 1 to 3, or when too much hurts for the others | Full body A, B | A missed day costs the least |
 | 4 | Upper A, Lower A, Upper B, Lower B | Everything twice |
 | 5 | Push, Pull, Legs, Upper, Lower | Everything twice |
 | 6 or 7 | Push, Pull, Legs, two rounds | Everything twice |
@@ -1206,6 +1255,7 @@ most of its muscles were trained yesterday → say that resting is fine
 ```
 +4 the right part of the muscle    +3 done in the last 6 weeks    +1.5 big lift    +0.3 stretched position (11.2)
 −2.5 already in another workout of the plan, so Upper A and Upper B differ
+−2   a bodyweight exercise, when there is a gym or there are dumbbells (not for one done in the last 6 weeks)
 never: no gear for it, hurt in the last 14 days, twice in one workout
 ```
 

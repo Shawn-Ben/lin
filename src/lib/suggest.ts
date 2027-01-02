@@ -1,5 +1,5 @@
-import { MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
-import { DETAILS, nextLoad, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
+import { MUSCLES, PARTS, type Exercise, type Muscle } from '../engine/exercises.ts'
+import { AT_HOME, DETAILS, nextLoad, SPARE, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
 import { HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
 import { addDays, weekOf, type DateKey } from './dates.ts'
 import { allExercises, isTimed } from './exercises.ts'
@@ -28,12 +28,15 @@ export function isBeginner(data: Data, today: DateKey) {
 // Nobody checked how hard your own exercises are, so they count as fine for beginners. One that works several muscles is a big lift.
 export const detailOf = (e: Exercise): Detail => DETAILS[e.id] ?? { compound: e.helpers.length > 0, stretched: false, level: 'beginner' }
 export function canDo(data: Data, exercise: string, gear: Gear): boolean {
-  if (gear === 'gym') return true
+  if (gear === 'gym') return !AT_HOME.includes(exercise)
   const needs = data.own.find((e) => e.id === exercise)?.gear
   if (needs) return needs === 'none' || needs === gear
   return (gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(exercise)
 }
 export const isRecent = (data: Data, exercise: string, today: DateKey) => Object.keys(data.days).some((d) => d > addDays(today, -KEEP) && data.days[d].sets.some((s) => s.exercise === exercise))
+export const isOwn = (data: Data, id: string) => data.own.some((e) => e.id === id)
+// With gear around, bodyweight exercises come last, unless you already do them
+export const isSpare = (data: Data, e: Exercise, today: DateKey, gear: Gear) => gear !== 'none' && SPARE.includes(e.id) && !isRecent(data, e.id, today)
 // Harder to learn than someone new to lifting should start with
 export const isHard = (data: Data, e: Exercise, today: DateKey) => isBeginner(data, today) && detailOf(e).level !== 'beginner' && !isRecent(data, e.id, today)
 
@@ -78,7 +81,7 @@ export function suggest(data: Data, today: DateKey): Suggested {
   const worth = (e: Exercise) => {
     const { compound, stretched } = detailOf(e)
     const covered = [...thisWeek, ...picked.map((p) => p.id)].some((id) => all.some((x) => x.id === id && x.main === e.main && x.part === e.part))
-    return (recent.has(e.id) ? 3 : 0) + (covered ? 0 : 2) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0)
+    return (recent.has(e.id) ? 3 : 0) + (covered ? 0 : 2) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0) - (isSpare(data, e, today, data.gear) ? 2 : 0)
   }
   while (picked.length < goal.exercises - doneToday.length) {
     const options = free
@@ -107,15 +110,23 @@ export function suggest(data: Data, today: DateKey): Suggested {
   }
 }
 
-// Everything for one muscle, for when someone taps it on the body. What was done today stays in the list.
+// Everything for one muscle, for when someone taps it on the body. What was done today and what someone
+// added themselves always stays in the list.
 const ENOUGH = 3
+const PER_PART = 2 // for a whole group. Tapping one part of it shows the rest.
 export function exercisesFor(data: Data, today: DateKey, muscle: Muscle, part: string | null): Exercise[] {
   const done = new Set(dayOf(data, today).sets.map((s) => s.exercise))
   const all = allExercises(data).filter((e) => done.has(e.id) || (canDo(data, e.id, data.gear) && !hurts(data, e.id, today)))
-  const worth = (e: Exercise) => (isHard(data, e, today) ? -5 : 0) + (isRecent(data, e.id, today) ? 3 : 0) + (detailOf(e).compound ? 1.5 : 0) + (detailOf(e).stretched ? 0.3 : 0)
+  const spare = (e: Exercise) => !done.has(e.id) && isSpare(data, e, today, data.gear)
+  const worth = (e: Exercise) => (done.has(e.id) ? 9 : 0) + (isHard(data, e, today) ? -5 : 0) + (isRecent(data, e.id, today) ? 3 : 0) + (detailOf(e).compound ? 1.5 : 0) + (detailOf(e).stretched ? 0.3 : 0) - (spare(e) ? 2 : 0)
   const best = (list: Exercise[]) => list.sort((a, b) => worth(b) - worth(a))
-  const own = best(all.filter((e) => e.main === muscle && (!part || e.part === part)))
+  const ofPart = (id: string, most: number) => {
+    const own = best(all.filter((e) => e.main === muscle && e.part === id))
+    const good = own.filter((e) => !spare(e))
+    return [...good.filter((e, i) => i < most || done.has(e.id) || isOwn(data, e.id)), ...own.filter(spare).slice(0, Math.max(0, Math.min(most, ENOUGH) - good.length))]
+  }
+  const own = part ? ofPart(part, Infinity) : best(PARTS[muscle].flatMap((p) => ofPart(p.id, PER_PART)))
   // Exercises that only help that muscle are for when there is little else
   const help = best(all.filter((e) => e.main !== muscle && (part ? e.helps?.[muscle] === part : e.helpers.includes(muscle))))
-  return own.length < ENOUGH ? [...own, ...help.slice(0, ENOUGH)] : own
+  return own.length < ENOUGH ? [...own, ...help.slice(0, ENOUGH - own.length)] : own
 }

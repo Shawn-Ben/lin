@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { Segmented } from '../components/Segmented.tsx'
 import type { DateKey } from '../lib/dates.ts'
-import { settle } from '../lib/motion.ts'
+import { leave, settle } from '../lib/motion.ts'
 import { ruleOf } from '../lib/newPlan.ts'
 import { answersOf } from '../lib/progress.ts'
 import { setData, type Data, type Gear } from '../lib/store.ts'
@@ -38,7 +38,7 @@ export function TrainToday({ data, today, onExercise, onCardio, onPlan }: Props)
       <ul className="rows">
         <AnimatePresence initial={false} mode="popLayout">
           {picks.map((p) => (
-            <motion.li key={p.exercise.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={settle}>
+            <motion.li key={p.exercise.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={leave} transition={settle}>
               <Row pick={p} onExercise={onExercise} />
             </motion.li>
           ))}

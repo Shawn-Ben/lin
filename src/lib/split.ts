@@ -7,7 +7,7 @@ import { newId } from './id.ts'
 import { trainingOf } from './newPlan.ts'
 import { answersOf, isRested, restOf } from './progress.ts'
 import { dayOf, lastTime, logOn, setData, setTrainDays, type Data, type Gear, type Routine, type Split, type SplitId } from './store.ts'
-import { canDo, detailOf, hurts, isHard, isRecent } from './suggest.ts'
+import { canDo, detailOf, hurts, isHard, isRecent, isSpare } from './suggest.ts'
 
 // Workout plans: which workout comes when, like push, pull, legs. Formulas.md section 13.20.
 
@@ -66,14 +66,14 @@ export function fillDay(data: Data, today: DateKey, kind: Kind, gear: Gear = dat
     if (picked.length === most) break
     const worth = (e: Exercise) => {
       const { compound, stretched } = detailOf(e)
-      return (part === e.part ? 4 : 0) + (isRecent(data, e.id, today) ? 3 : 0) - (used.includes(e.id) ? 2.5 : 0) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0)
+      return (part === e.part ? 4 : 0) + (isRecent(data, e.id, today) ? 3 : 0) - (used.includes(e.id) ? 2.5 : 0) + (compound ? 1.5 : 0) + (stretched ? 0.3 : 0) - (isSpare(data, e, today, gear) ? 2 : 0)
     }
     const from = (list: Exercise[], works = (e: Exercise) => e.main === main) => list.filter((e) => works(e) && (!only || e.part === part) && !picked.includes(e)).sort((a, b) => worth(b) - worth(a)).at(0)
     let best = from(easy)
     // Harder to learn is better than leaving a muscle out, or than a shrug in the place of a pull-up
     const big = from(able.filter((e) => detailOf(e).compound))
     if (big && part && (!best || (best.part !== part && !detailOf(best).compound))) best = big
-    // Without gear nothing trains only your quads, but a split squat helps them
+    // Nothing left for your quads, because it hurt? A split squat helps them
     const reached = picked.some((p) => p.main === main || p.helpers.includes(main))
     if (!best && !only && !reached) best = from(able) ?? from(able, (e) => detailOf(e).compound && (base.some(([m]) => m === e.main) || (LOWER.includes(main) && LOWER.includes(e.main))) && e.helpers.includes(main))
     if (best) picked.push(best)

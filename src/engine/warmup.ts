@@ -8,7 +8,7 @@ const REPS = 6
 const MANY = 15 // a set this long starts light enough to warm you up by itself
 const LIGHT = 10 // kg. Below this there is nothing lighter worth picking up.
 const BAR = 20 // kg, an empty barbell
-const WITH_BAR = ['barbell_bench_press', 'barbell_row', 'barbell_back_squat']
+const WITH_BAR = ['barbell_bench_press', 'barbell_row', 'barbell_back_squat', 'incline_barbell_press', 'deadlift']
 export const WARM_REST = 60 // seconds between the two
 
 // `warm` = this muscle already did an exercise today, so only the heavier one is left

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:fitness-app:engine-spec:0.5.0",
+  "$id": "urn:fitness-app:engine-spec:0.6.0",
   "title": "Fitness app calculation engine",
   "description": "Inputs and outputs for each engine module. Formulas and rules are in formulas.md. Module schemas are at #/modules/<name>/input and /output.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "approved",
   "units": "metric",
   "sources": {
@@ -2016,6 +2016,844 @@
           "secondaryMuscles": [
             "shoulders"
           ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "incline_barbell_press",
+          "name": "Incline barbell press",
+          "jointType": "compound",
+          "pattern": "incline_press",
+          "primaryMuscle": "chest",
+          "region": "upper",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_bench_press",
+          "name": "Dumbbell bench press",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "middle",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "high_cable_fly",
+          "name": "High-to-low cable fly",
+          "jointType": "isolation",
+          "pattern": "fly",
+          "primaryMuscle": "chest",
+          "region": "lower",
+          "secondaryMuscles": [
+            "front shoulders"
+          ],
+          "equipment": "cable",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "bridge_dumbbell_press",
+          "name": "Glute bridge floor press",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "lower",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "decline_push_up",
+          "name": "Decline push-up (feet up)",
+          "jointType": "compound",
+          "pattern": "incline_press",
+          "primaryMuscle": "chest",
+          "region": "upper",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders",
+            "core"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "incline_push_up",
+          "name": "Incline push-up (hands up)",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "chest",
+          "region": "lower",
+          "secondaryMuscles": [
+            "triceps",
+            "front shoulders",
+            "core"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "deadlift",
+          "name": "Deadlift",
+          "jointType": "compound",
+          "pattern": "hinge",
+          "primaryMuscle": "back",
+          "region": "lower back",
+          "secondaryMuscles": [
+            "glutes",
+            "hamstrings"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "intermediate",
+          "metCode": "02052"
+        },
+        {
+          "id": "barbell_shrug",
+          "name": "Barbell shrug",
+          "jointType": "isolation",
+          "pattern": "shrug",
+          "primaryMuscle": "back",
+          "region": "upper traps",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_row",
+          "name": "One-arm dumbbell row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "lats",
+          "secondaryMuscles": [
+            "biceps",
+            "middle back"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "incline_dumbbell_row",
+          "name": "Chest-supported dumbbell row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "middle back",
+          "secondaryMuscles": [
+            "biceps",
+            "rear shoulders"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "backpack_row",
+          "name": "Backpack row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "lats",
+          "secondaryMuscles": [
+            "biceps",
+            "middle back"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "inverted_row",
+          "name": "Inverted row",
+          "jointType": "compound",
+          "pattern": "row",
+          "primaryMuscle": "back",
+          "region": "middle back",
+          "secondaryMuscles": [
+            "biceps",
+            "rear shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "iyt_raise",
+          "name": "I-Y-T raise",
+          "jointType": "isolation",
+          "pattern": "rear_fly",
+          "primaryMuscle": "back",
+          "region": "middle back",
+          "secondaryMuscles": [
+            "rear shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "backpack_shrug",
+          "name": "Backpack shrug",
+          "jointType": "isolation",
+          "pattern": "shrug",
+          "primaryMuscle": "back",
+          "region": "upper traps",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "superman",
+          "name": "Superman",
+          "jointType": "isolation",
+          "pattern": "hip_extension",
+          "primaryMuscle": "back",
+          "region": "lower back",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "cable_lateral_raise",
+          "name": "Cable lateral raise",
+          "jointType": "isolation",
+          "pattern": "lateral_raise",
+          "primaryMuscle": "shoulders",
+          "region": "side",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "face_pull",
+          "name": "Face pull",
+          "jointType": "isolation",
+          "pattern": "rear_fly",
+          "primaryMuscle": "shoulders",
+          "region": "rear",
+          "secondaryMuscles": [
+            "middle back"
+          ],
+          "equipment": "cable",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "reverse_machine_fly",
+          "name": "Reverse machine fly",
+          "jointType": "isolation",
+          "pattern": "rear_fly",
+          "primaryMuscle": "shoulders",
+          "region": "rear",
+          "secondaryMuscles": [
+            "middle back"
+          ],
+          "equipment": "machine",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "bent_arm_lateral_raise",
+          "name": "Bent-arm lateral raise",
+          "jointType": "isolation",
+          "pattern": "lateral_raise",
+          "primaryMuscle": "shoulders",
+          "region": "side",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "pike_push_up",
+          "name": "Pike push-up",
+          "jointType": "compound",
+          "pattern": "vertical_press",
+          "primaryMuscle": "shoulders",
+          "region": "front",
+          "secondaryMuscles": [
+            "triceps"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "bottle_lateral_raise",
+          "name": "Water bottle lateral raise",
+          "jointType": "isolation",
+          "pattern": "lateral_raise",
+          "primaryMuscle": "shoulders",
+          "region": "side",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "wall_lateral_hold",
+          "name": "Wall lateral raise hold",
+          "jointType": "isolation",
+          "pattern": "lateral_raise",
+          "primaryMuscle": "shoulders",
+          "region": "side",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "reverse_snow_angel",
+          "name": "Reverse snow angel",
+          "jointType": "isolation",
+          "pattern": "rear_fly",
+          "primaryMuscle": "shoulders",
+          "region": "rear",
+          "secondaryMuscles": [
+            "middle back"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "behind_body_cable_curl",
+          "name": "Behind-the-body cable curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_curl",
+          "name": "Dumbbell curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "concentration_curl",
+          "name": "Concentration curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "short head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "spider_curl",
+          "name": "Spider curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "short head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "reverse_curl",
+          "name": "Reverse curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "brachialis",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "backpack_curl",
+          "name": "Backpack curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "self_resisted_curl",
+          "name": "Self-resisted curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "short head",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "towel_curl",
+          "name": "Towel curl",
+          "jointType": "isolation",
+          "pattern": "curl",
+          "primaryMuscle": "biceps",
+          "region": "brachialis",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "lying_triceps_extension",
+          "name": "Lying triceps extension",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_overhead_extension",
+          "name": "Dumbbell overhead extension",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "dumbbell_kickback",
+          "name": "Dumbbell kickback",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "side head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "diamond_push_up",
+          "name": "Diamond push-up (hands close)",
+          "jointType": "compound",
+          "pattern": "horizontal_press",
+          "primaryMuscle": "triceps",
+          "region": "side head",
+          "secondaryMuscles": [
+            "chest",
+            "front shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "chair_dip",
+          "name": "Chair dip",
+          "jointType": "compound",
+          "pattern": "dip",
+          "primaryMuscle": "triceps",
+          "region": "side head",
+          "secondaryMuscles": [
+            "chest",
+            "front shoulders"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "backpack_overhead_extension",
+          "name": "Backpack overhead extension",
+          "jointType": "isolation",
+          "pattern": "triceps_extension",
+          "primaryMuscle": "triceps",
+          "region": "long head",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "goblet_squat",
+          "name": "Goblet squat",
+          "jointType": "compound",
+          "pattern": "squat",
+          "primaryMuscle": "quads",
+          "region": "vasti",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02052"
+        },
+        {
+          "id": "bodyweight_squat",
+          "name": "Bodyweight squat",
+          "jointType": "compound",
+          "pattern": "squat",
+          "primaryMuscle": "quads",
+          "region": "vasti",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "split_squat",
+          "name": "Split squat",
+          "jointType": "compound",
+          "pattern": "lunge",
+          "primaryMuscle": "quads",
+          "region": "vasti",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "straight_leg_raise",
+          "name": "Seated straight-leg raise",
+          "jointType": "isolation",
+          "pattern": "knee_extension",
+          "primaryMuscle": "quads",
+          "region": "rectus femoris",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "reverse_nordic",
+          "name": "Reverse Nordic curl",
+          "jointType": "isolation",
+          "pattern": "knee_extension",
+          "primaryMuscle": "quads",
+          "region": "rectus femoris",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "intermediate",
+          "metCode": "02056"
+        },
+        {
+          "id": "dumbbell_leg_curl",
+          "name": "Dumbbell leg curl",
+          "jointType": "isolation",
+          "pattern": "knee_curl",
+          "primaryMuscle": "hamstrings",
+          "region": "knee side",
+          "secondaryMuscles": [
+            "calves"
+          ],
+          "equipment": "free_weight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "straight_leg_bridge",
+          "name": "Straight-leg bridge",
+          "jointType": "isolation",
+          "pattern": "hip_extension",
+          "primaryMuscle": "hamstrings",
+          "region": "hip side",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "one_leg_deadlift",
+          "name": "One-leg Romanian deadlift",
+          "jointType": "compound",
+          "pattern": "hinge",
+          "primaryMuscle": "hamstrings",
+          "region": "hip side",
+          "secondaryMuscles": [
+            "glutes"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "intermediate",
+          "metCode": "02056"
+        },
+        {
+          "id": "sliding_leg_curl",
+          "name": "Sliding leg curl",
+          "jointType": "isolation",
+          "pattern": "knee_curl",
+          "primaryMuscle": "hamstrings",
+          "region": "knee side",
+          "secondaryMuscles": [
+            "glutes",
+            "calves"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "nordic_curl",
+          "name": "Nordic curl",
+          "jointType": "isolation",
+          "pattern": "knee_curl",
+          "primaryMuscle": "hamstrings",
+          "region": "knee side",
+          "secondaryMuscles": [
+            "calves"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "intermediate",
+          "metCode": "02056"
+        },
+        {
+          "id": "hip_abduction_machine",
+          "name": "Hip abduction machine",
+          "jointType": "isolation",
+          "pattern": "hip_abduction",
+          "primaryMuscle": "glutes",
+          "region": "gluteus medius",
+          "secondaryMuscles": [],
+          "equipment": "machine",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "side_lying_leg_raise",
+          "name": "Side-lying leg raise",
+          "jointType": "isolation",
+          "pattern": "hip_abduction",
+          "primaryMuscle": "glutes",
+          "region": "gluteus medius",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "side_step_up",
+          "name": "Side step-up",
+          "jointType": "compound",
+          "pattern": "lunge",
+          "primaryMuscle": "glutes",
+          "region": "gluteus medius",
+          "secondaryMuscles": [
+            "quads"
+          ],
+          "equipment": "bodyweight",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "one_leg_calf_raise",
+          "name": "One-leg calf raise",
+          "jointType": "isolation",
+          "pattern": "calf_raise",
+          "primaryMuscle": "calves",
+          "region": "gastrocnemius",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "dumbbell_seated_calf_raise",
+          "name": "Seated dumbbell calf raise",
+          "jointType": "isolation",
+          "pattern": "calf_raise",
+          "primaryMuscle": "calves",
+          "region": "soleus",
+          "secondaryMuscles": [],
+          "equipment": "free_weight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "bent_knee_calf_raise",
+          "name": "Bent-knee calf raise",
+          "jointType": "isolation",
+          "pattern": "calf_raise",
+          "primaryMuscle": "calves",
+          "region": "soleus",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "lengthened",
+          "level": "beginner",
+          "metCode": "02056"
+        },
+        {
+          "id": "hanging_knee_raise",
+          "name": "Hanging knee raise",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "front abs",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "cable_wood_chop",
+          "name": "Cable wood chop",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "obliques",
+          "secondaryMuscles": [],
+          "equipment": "cable",
+          "hardestPosition": "mid",
+          "level": "beginner",
+          "metCode": "02054"
+        },
+        {
+          "id": "crunch",
+          "name": "Crunch",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "front abs",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "reverse_crunch",
+          "name": "Reverse crunch",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "front abs",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "bicycle_crunch",
+          "name": "Bicycle crunch",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "obliques",
+          "secondaryMuscles": [],
+          "equipment": "bodyweight",
+          "hardestPosition": "shortened",
+          "level": "beginner",
+          "metCode": "02024"
+        },
+        {
+          "id": "dead_bug",
+          "name": "Dead bug",
+          "jointType": "isolation",
+          "pattern": "core",
+          "primaryMuscle": "core",
+          "region": "deep core",
+          "secondaryMuscles": [],
           "equipment": "bodyweight",
           "hardestPosition": "mid",
           "level": "beginner",

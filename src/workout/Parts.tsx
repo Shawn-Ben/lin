@@ -3,12 +3,16 @@ import { EXERCISES, HIDDEN, PARTS, type Muscle } from '../engine/exercises.ts'
 import type { Level } from '../engine/levels.ts'
 import { partSets } from '../engine/volume.ts'
 import { show } from '../lib/number.ts'
-import type { DoneSet, OwnExercise } from '../lib/store.ts'
+import type { DateKey } from '../lib/dates.ts'
+import type { Data, DoneSet } from '../lib/store.ts'
+import { exercisesFor } from '../lib/suggest.ts'
 
-// The specific muscles in a group, with this week's sets and what trains each one
-export function Parts({ group, week, own, single, onPick }: { group: Muscle; week: DoneSet[]; own: OwnExercise[]; single: string | null; onPick: (part: string) => void }) {
-  const { of, loose } = partSets(week, group, [...EXERCISES, ...own])
-  const listed = [...EXERCISES, ...own.filter((e) => !e.gone)]
+const NAMES = 3 // tapping the muscle shows the rest
+
+// The specific muscles in a group, with this week's sets and what trains each one with the gear you have
+export function Parts({ data, today, group, week, single, onPick }: { data: Data; today: DateKey; group: Muscle; week: DoneSet[]; single: string | null; onPick: (part: string) => void }) {
+  const { of, loose } = partSets(week, group, [...EXERCISES, ...data.own])
+  const names = (part: string) => exercisesFor(data, today, group, part).filter((e) => e.main === group).slice(0, NAMES).map((e) => e.name).join(', ')
   return (
     <>
       <h3 className="sr-only">Muscles in this group</h3>
@@ -18,7 +22,7 @@ export function Parts({ group, week, own, single, onPick }: { group: Muscle; wee
             <button type="button" aria-pressed={single === p.id} onClick={() => onPick(p.id)}>
               <span>
                 <b>{p.name}</b> {p.note && <i>{p.note}</i>}
-                <small>{listed.filter((e) => e.main === group && e.part === p.id).map((e) => e.name).join(', ')}</small>
+                <small>{names(p.id)}</small>
                 {single === p.id && p.id === HIDDEN && <small>It lies under the other muscles, so it can’t light up on the body.</small>}
               </span>
               <strong>
