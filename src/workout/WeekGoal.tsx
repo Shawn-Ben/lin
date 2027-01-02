@@ -8,7 +8,7 @@ import './levels.css'
 
 const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`
 
-export function WeekGoal({ data, today }: { data: Data; today: DateKey }) {
+export function WeekGoal({ data, today, onRecap }: { data: Data; today: DateKey; onRecap: (() => void) | null }) {
   const done = trainedDays(data, today)
   const left = data.trainDays - done.length
   const { now, best } = weekStreaks(data, today)
@@ -47,6 +47,11 @@ export function WeekGoal({ data, today }: { data: Data; today: DateKey }) {
           </div>
         </dl>
         <Stepper label="Workouts a week" value={data.trainDays} min={1} max={7} step={1} unit="" onChange={(n) => undoable(`${n} ${n === 1 ? 'workout' : 'workouts'} a week`, () => setTrainDays(n), { steps: 'trainDays' })} />
+        {onRecap && (
+          <button type="button" className="link week-back" onClick={onRecap}>
+            Look back on your weeks
+          </button>
+        )}
       </div>
     </section>
   )

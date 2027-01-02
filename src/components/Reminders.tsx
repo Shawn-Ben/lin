@@ -7,14 +7,15 @@ import { reminderNow, turnOffReminder, turnOnReminder, watchReminder, type Remin
 import { getState, setData, type Alarm, type Data } from '../lib/store.ts'
 import { currentToast, showToast } from '../lib/toast.ts'
 import { takeBack, undoable, undoOnline } from '../lib/undo.ts'
-import { Bell, Plus } from './Icons.tsx'
+import { Bell, Flame, Plus } from './Icons.tsx'
 import { SwitchRow } from './Switch.tsx'
 import './Reminders.css'
 
 const putAlarm = (alarm: Alarm) =>
   setData((d) => ({ ...d, alarms: d.alarms.some((a) => a.id === alarm.id) ? d.alarms.map((a) => (a.id === alarm.id ? alarm : a)) : [...d.alarms, alarm] }))
 
-const WEIGH = '08:00' // the same hour is in the database
+const WEIGH = '08:00' // the same hours are in the database
+const RECAP = '19:00'
 
 export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (alarm: Alarm | null) => void; onStreak: () => void }) {
   const { alarms } = data
@@ -29,7 +30,7 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
     </li>
   )
   const rows = alarms.map((a) => ({ time: a.time, row: row(a) }))
-  // The two that Lin has by itself. People whose doctor should set their goals get neither, and the database checks that too.
+  // The ones that Lin has by itself. People whose doctor should set their goals don't get the first two, and the database checks that too.
   if (usesWeight(data) && data.weighAsk)
     rows.push({
       time: WEIGH,
@@ -58,13 +59,35 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
         </li>
       ),
     })
+  rows.push({
+    time: RECAP,
+    row: (
+      <li key="recap" className={data.recapRemind ? 'alarm' : 'alarm off'}>
+        <div className="alarm-open">
+          <strong>{clock(RECAP)}</strong>
+          <b>Weekly recap</b>
+          <small>Every Sunday, when you logged something that week</small>
+        </div>
+        <Toggle name="Weekly recap" on={data.recapRemind} onChange={(recapRemind) => undoable(`Weekly recap reminder is ${recapRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, recapRemind })), { steps: 'recapRemind' })} />
+      </li>
+    ),
+  })
   rows.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0))
   return (
     <div className="profile">
       <div className="settings">
         <DeviceRow />
       </div>
-      {rows.length > 0 && <ul className="settings alarms">{rows.map((r) => r.row)}</ul>}
+      <ul className="settings alarms">{rows.map((r) => r.row)}</ul>
+      <div className="settings">
+        <SwitchRow
+          icon={<Flame lit={data.cheerRemind} />}
+          name="Cheers from friends"
+          about={`Once a day per friend, between ${clock('07:00')} and ${clock('22:00')}`}
+          on={data.cheerRemind}
+          onChange={(cheerRemind) => undoable(`Notifications for cheers are ${cheerRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, cheerRemind })), { steps: 'cheerRemind' })}
+        />
+      </div>
       {alarms.length < MOST_ALARMS ? (
         <button type="button" className="key block" onClick={() => onOpen(null)}>
           <Plus /> Add reminder

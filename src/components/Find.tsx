@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { accountsConnected } from '../lib/auth.ts'
+import type { DateKey } from '../lib/dates.ts'
 import { useFoodBank } from '../lib/foodBank.ts'
 import { settle } from '../lib/motion.ts'
 import { searchAll, type Go } from '../lib/search.ts'
@@ -12,10 +13,10 @@ import './Find.css'
 const FIRST = 4 // of each kind, until you ask for more
 const MOST = 40
 
-type Props = { data: Data; here?: PageId; onGo: (go: Go) => void; onOpen: () => void; children: ReactNode }
+type Props = { data: Data; today: DateKey; here?: PageId; onGo: (go: Go) => void; onOpen: () => void; children: ReactNode }
 
 // The round search button beside the arrange button. It grows into a field over the title (its children), and looks through all of Lin.
-export function Find({ data, here, onGo, onOpen, children }: Props) {
+export function Find({ data, today, here, onGo, onOpen, children }: Props) {
   const [open, setOpen] = useState(false)
   const { foods, problem } = useFoodBank({ on: open })
   const [typed, setTyped] = useState('')
@@ -25,7 +26,7 @@ export function Find({ data, here, onGo, onOpen, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   const words = typed.trim()
-  const found = useMemo(() => (open ? searchAll(words, { data, foods, account: accountsConnected, here }) : []), [open, words, data, foods, here])
+  const found = useMemo(() => (open ? searchAll(words, { data, today, foods, account: accountsConnected, here }) : []), [open, words, data, today, foods, here])
   const count = found.reduce((n, f) => n + f.hits.length, 0)
 
   const start = () => {

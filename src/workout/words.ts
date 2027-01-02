@@ -1,6 +1,6 @@
 import { PARTS, type Muscle } from '../engine/exercises.ts'
-import type { Next } from '../engine/training.ts'
-import { isTimed } from '../lib/exercises.ts'
+import { BODYWEIGHT, type Next, type Session } from '../engine/training.ts'
+import { isTimed, ownExercise } from '../lib/exercises.ts'
 import { show } from '../lib/number.ts'
 import type { DoneSet } from '../lib/store.ts'
 
@@ -34,4 +34,10 @@ const WHY: Record<Next['why'], string> = {
 }
 export function describeNext(exercise: string, next: Next): string {
   return `${amountOf(exercise, next)}, ${isTimed(exercise) ? '5 seconds longer' : WHY[next.why]}`
+}
+// One line for a list: what to try, or how to start with something new
+export function adviceOn(exercise: string, next: Next | null, last: Session | null): string {
+  if (next && last) return `Try ${describeNext(exercise, next)}. Last time ${amountOf(exercise, last)}`
+  if (isTimed(exercise)) return 'New for you. Hold for 20 to 30 seconds'
+  return BODYWEIGHT.includes(exercise) || ownExercise(exercise)?.gear === 'none' ? 'New for you. Stop with 2 reps left' : 'New for you, so start light'
 }

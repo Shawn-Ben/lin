@@ -5,7 +5,7 @@ import { addDays, weekOf, type DateKey } from './dates.ts'
 import { allExercises, isTimed } from './exercises.ts'
 import { trainingOf } from './newPlan.ts'
 import { answersOf, isRested, restOf } from './progress.ts'
-import { dayOf, exercisesOf, setsThisWeek, type Data, type DoneSet } from './store.ts'
+import { dayOf, exercisesOf, setsThisWeek, type Data, type DoneSet, type Gear } from './store.ts'
 
 // What to train today: formulas.md sections 11.3 and 13.13. Rested muscles only, the ones with the fewest sets this week first.
 export type Pick = { exercise: Exercise; sets: number; next: Next | null; last: Session | null }
@@ -24,6 +24,18 @@ export function isBeginner(data: Data, today: DateKey) {
   const first = Object.keys(data.days).filter((d) => data.days[d].sets.length).sort()[0]
   return !first || first > addDays(today, -182)
 }
+
+// Nobody checked how hard your own exercises are, so they count as fine for beginners. One that works several muscles is a big lift.
+export const detailOf = (e: Exercise): Detail => DETAILS[e.id] ?? { compound: e.helpers.length > 0, stretched: false, level: 'beginner' }
+export function canDo(data: Data, exercise: string, gear: Gear): boolean {
+  if (gear === 'gym') return true
+  const needs = data.own.find((e) => e.id === exercise)?.gear
+  if (needs) return needs === 'none' || needs === gear
+  return (gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(exercise)
+}
+export const isRecent = (data: Data, exercise: string, today: DateKey) => Object.keys(data.days).some((d) => d > addDays(today, -KEEP) && data.days[d].sets.some((s) => s.exercise === exercise))
+// Harder to learn than someone new to lifting should start with
+export const isHard = (data: Data, e: Exercise, today: DateKey) => isBeginner(data, today) && detailOf(e).level !== 'beginner' && !isRecent(data, e.id, today)
 
 const topSet = (sets: DoneSet[]): Session | null => {
   const known = sets.filter((s) => s.reps)
@@ -54,17 +66,8 @@ export function suggest(data: Data, today: DateKey): Suggested {
   const recent = new Set(Object.keys(data.days).filter((d) => d > addDays(today, -KEEP)).flatMap((d) => data.days[d].sets.map((s) => s.exercise)))
   const thisWeek = new Set(weekOf(today).flatMap((d) => dayOf(data, d).sets.filter((s) => s.rpe >= HARD_SET_MIN_RPE).map((s) => s.exercise)))
   const all = allExercises(data)
-  const gearOf = new Map(data.own.map((e) => [e.id, e.gear]))
-  // Nobody checked how hard your own exercises are, so they count as fine for beginners. One that works several muscles is a big lift.
-  const detailOf = (e: Exercise): Detail => DETAILS[e.id] ?? { compound: e.helpers.length > 0, stretched: false, level: 'beginner' }
-  const canDo = (id: string) => {
-    const needs = gearOf.get(id)
-    if (data.gear === 'gym') return true
-    if (needs) return needs === 'none' || needs === data.gear
-    return (data.gear === 'dumbbells' ? WITH_DUMBBELLS : WITHOUT_GEAR).includes(id)
-  }
   const fits = (e: Exercise) =>
-    canDo(e.id) && !doneToday.includes(e.id) && !hurts(data, e.id, today) && (!beginner || detailOf(e).level === 'beginner' || recent.has(e.id))
+    canDo(data, e.id, data.gear) && !doneToday.includes(e.id) && !hurts(data, e.id, today) && (!beginner || detailOf(e).level === 'beginner' || recent.has(e.id))
 
   const picked: Exercise[] = []
   const free = MUSCLES.filter((m) => isRested(rest[m]))

@@ -65,6 +65,68 @@ button.friend:focus-visible {
 .friend-streak.lit svg {
   color: var(--ember);
 }
+/* The cheer key sits next to the row, because a button can't be inside another button */
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.friend-row .friend {
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+}
+.cheer {
+  flex: none;
+}
+.cheer.small {
+  min-width: 88px; /* the same for "Cheer" and "Cheered", so nothing moves when you tap */
+}
+.cheer.small svg {
+  display: none;
+}
+/* No room for the word on the smallest phones */
+@media (max-width: 359px) {
+  .cheer.small {
+    min-width: 46px;
+    padding: 0 12px;
+  }
+  .cheer.small svg {
+    display: block;
+  }
+  .cheer.small span {
+    display: none; /* the key still has its name for screen readers */
+  }
+}
+/* Their flame jumps when you cheer */
+.friend-row:has(.cheer.sent) strong svg,
+.cheer.block.sent svg {
+  animation: cheered 0.5s var(--spring);
+}
+@keyframes cheered {
+  40% {
+    transform: translateY(-5px) scale(1.35);
+  }
+}
+.cheers {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cheers > span {
+  display: flex;
+  flex: none;
+}
+.cheers .avatar + .avatar {
+  margin-left: -12px;
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.cheers b {
+  font-weight: 600;
+}
+.friend-sheet .cheer {
+  margin-top: 8px;
+}
 .friend-keys {
   display: flex;
   gap: 8px;

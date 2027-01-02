@@ -33,6 +33,7 @@ export const TableIcon = () => <Line><rect x="4" y="4.500" width="16" height="15
 export const Ban = () => <Line><circle cx="12" cy="12" r="8.500" /><path d="m6 6 12 12" /></Line>
 export const Info = () => <Line><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 8h.01" /></Line>
 export const Turn = () => <Line><path d="M20 12c0 2.200-3.600 4-8 4s-8-1.800-8-4 3.600-4 8-4c2.600 0 4.900.6 6.400 1.600M19 5.500v4.300h-4.300" /></Line>
+export const SwapIcon = () => <Line size={20}><path d="M4 8.500h14M14.500 5 18 8.500 14.500 12M20 15.500H6M9.500 12 6 15.500 9.500 19" /></Line>
 export const Arrange = () => <Line><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="16" height="7" rx="2" /></Line>
 export const Resize = () => <Line size={20}><path d="M14 5h5v5M10 19H5v-5M19 5l-5.5 5.5M5 19l5.5-5.5" /></Line>
 export const Eye = ({ off }: { off: boolean }) => (

@@ -23,19 +23,19 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | --- | --- |
 | `src/screens` | The login page, the 6 first-time questions, and the pages: Home, Workout, Diet, Food Bank, Friends. `Shell.tsx` holds the bottom bar, the + menu, the search and the sheets. |
 | `src/widgets` | The cards, and everything about arranging them. `Pieces.tsx` moves, resizes and removes the parts of a page. `places.ts` lists every list and card, so a new one goes in there too. |
-| `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy. `AskAi.tsx` is the chat and `Find.tsx` the search. |
+| `src/components` | Parts used on several pages, such as the sheets, and everything in Settings: reminders, rest timer, your data, privacy. `Recap.tsx` is the look back on your week. `AskAi.tsx` is the chat and `Find.tsx` the search. |
 | `src/looks` | The theme maker: styles, fonts, color themes and backdrops |
-| `src/food`, `src/workout` | Logging food (photo, barcode, online search, saved meals, recent foods), adding to the Food Bank, homemade dishes, recipes, exercises, saved workouts and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
+| `src/food`, `src/workout` | Logging food (photo, barcode, online search, saved meals, recent foods), adding to the Food Bank, homemade dishes, recipes, exercises, workout plans, saved workouts, swaps, warm-up sets and cardio, meal ideas, treat meals, supplements, what to train, form tips, the rest timer, progress charts, levels, the weigh-in and the goal question after it |
 | `src/body` | Draws the 3D body |
 | `model` | The Blender file of the body, and the two scripts that make it from Z-Anatomy |
 | `src/engine` | The math. Rules come from `formulas.md` and `engine_spec.json`. |
 | `src/lib` | Saved data, syncing between devices, login, dates, photo sending, the connection to Bukas |
 | `supabase/functions/read-food` | Runs on Supabase. Sends a food photo, or typed food names, to Gemini and returns the answer. |
 | `supabase/functions/ask` | Runs on Supabase. Sends a question, or the ingredients someone has at home, to Gemini and returns the answer or the recipes. |
-| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in and the streak warning. |
+| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in, the streak warning, the weekly recap and cheers from friends. |
 | `supabase/functions/food-lookup` | Runs on Supabase. Looks up a barcode in Open Food Facts and keeps a copy, so the next person gets it faster. |
 | `supabase/functions/food-search` | Runs on Supabase. Searches Open Food Facts and USDA FoodData Central by name, and keeps a copy of the answers. |
-| `supabase/migrations` | The database: names, photos, friends, blocking, the Food Bank, scanned products, online searches, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
+| `supabase/migrations` | The database: names, photos, friends, cheers, blocking, the Food Bank, scanned products, online searches, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
 | `public/push.js` | Shows the reminder on your phone while Lin is closed |
 | `public/theme.js` | Picks dark or light before the page shows, so it never flashes the wrong one |
 
@@ -65,6 +65,16 @@ Everything that saves something shows a message with an Undo button for 8 second
 ## Arranging the pages
 
 Home, Workout, Diet and Friends are made of pieces. The order, the hidden ones and the sizes are saved per page. Cards can change size, lists stay full width. Friend requests, problems and questions from Lin always stay at the top and can't be moved. The rules are in `src/lib/arrange.ts`.
+
+## Workout plans
+
+A plan is a few workouts that take turns, such as push, pull, legs. Everything about them is in `src/lib/split.ts`:
+
+- `SPLITS` is the list of plans, and `KINDS` says which muscles each kind of day trains. To add a plan, add it to `SPLITS`, and its id to `SplitId` in `src/lib/store.ts`.
+- `fillDay` picks the exercises, and `turnOf` works out which workout is next from what was logged. Nothing extra is saved for that.
+- The plan has its own workouts, so choosing one never touches the saved workouts.
+
+The reasons and the papers behind it are in section 13.20 of `formulas.md`.
 
 ## Levels and the 3D body
 

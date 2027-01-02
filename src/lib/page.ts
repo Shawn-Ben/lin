@@ -36,3 +36,14 @@ export function openDay(day: DateKey) {
   } else location.replace(`#day/${day}`) // from one day to the next, so going back leaves all of them at once
 }
 export const leaveDay = () => goTo(from)
+
+// "#recap" isn't a page: it opens last week's look back on top of Home. The notification on Sunday uses it.
+export function watchRecap(open: () => void) {
+  const look = () => {
+    if (location.hash !== '#recap') return
+    history.replaceState(null, '', '#home')
+    open()
+  }
+  look()
+  return watch(look)
+}

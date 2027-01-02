@@ -306,6 +306,12 @@
   letter-spacing: calc(-0.02em * var(--tight));
 }
 
+/* `link` has room around it for a finger */
+.week-back {
+  justify-self: start;
+  margin: -10px 0 0 -8px;
+}
+
 /* Ranks */
 .rank-how {
   display: grid;

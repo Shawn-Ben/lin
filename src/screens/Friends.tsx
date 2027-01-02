@@ -5,7 +5,7 @@ import { Flame } from '../components/Icons.tsx'
 import { Sheet } from '../components/Sheet.tsx'
 import { accountsConnected } from '../lib/auth.ts'
 import type { DateKey } from '../lib/dates.ts'
-import { addFriend, answerFriend, blockPerson, loadFriends, removeFriend, sortFriends, streakNow, undoFriend, useFriends, type Person } from '../lib/friends.ts'
+import { addFriend, answerFriend, blockPerson, cheer, cheersFor, loadFriends, removeFriend, seeCheers, sortFriends, streakNow, takeBackCheer, undoFriend, useFriends, type Person } from '../lib/friends.ts'
 import { settle } from '../lib/motion.ts'
 import { cleanName, LONGEST_NAME } from '../lib/names.ts'
 import { useProfile } from '../lib/profile.ts'
@@ -13,6 +13,7 @@ import { usesWeight } from '../lib/progress.ts'
 import type { Data, WidgetId } from '../lib/store.ts'
 import { showToast } from '../lib/toast.ts'
 import { undoOnline } from '../lib/undo.ts'
+import { list as inWords } from '../workout/words.ts'
 import { otherCards, type Piece } from '../widgets/piece.tsx'
 import { Pieces } from '../widgets/Pieces.tsx'
 import { list } from '../widgets/places.ts'
@@ -36,6 +37,10 @@ export function Friends({ data, today, editing, onEdit, onLog, onName }: Props) 
     return () => clearInterval(timer)
   }, [status])
 
+  useEffect(() => {
+    if (document.visibilityState === 'visible') seeCheers()
+  }, [people])
+
   if (!accountsConnected)
     return (
       <section className="section">
@@ -55,6 +60,7 @@ export function Friends({ data, today, editing, onEdit, onLog, onName }: Props) 
   const friends = sortFriends(people ?? [], today)
   const asking = people?.filter((p) => p.state === 'asked_me') ?? []
   const asked = people?.filter((p) => p.state === 'asked_by_me') ?? []
+  const cheers = cheersFor(friends, today)
   const shown = [...friends, ...asking].find((p) => p.id === open) ?? null
 
   const add = (
@@ -72,19 +78,22 @@ export function Friends({ data, today, editing, onEdit, onLog, onName }: Props) 
           const { days, lit } = streakNow(p, today)
           return (
             <Row key={p.id}>
-              <button type="button" className="friend" aria-haspopup="dialog" onClick={() => setOpen(p.id)}>
-                <Avatar name={p.name} photo={p.photo} size={52} lit={lit} />
-                <span>
-                  <b>{p.name}</b>
-                  <small>{lit ? 'Locked in today' : 'Not yet today'}</small>
-                </span>
-                <strong className={days ? 'lit' : undefined}>
-                  <Flame lit={days > 0} size={22} />
-                  <span className="sr-only">Streak: </span>
-                  {days}
-                  <span className="sr-only"> {days === 1 ? 'day' : 'days'}</span>
-                </strong>
-              </button>
+              <div className="friend-row">
+                <button type="button" className="friend" aria-haspopup="dialog" onClick={() => setOpen(p.id)}>
+                  <Avatar name={p.name} photo={p.photo} size={52} lit={lit} />
+                  <span>
+                    <b>{p.name}</b>
+                    <small>{lit ? 'Locked in today' : 'Not yet today'}</small>
+                  </span>
+                  <strong className={days ? 'lit' : undefined}>
+                    <Flame lit={days > 0} size={22} />
+                    <span className="sr-only">Streak: </span>
+                    {days}
+                    <span className="sr-only"> {days === 1 ? 'day' : 'days'}</span>
+                  </strong>
+                </button>
+                <CheerKey person={p} today={today} />
+              </div>
             </Row>
           )
         })}
@@ -132,6 +141,19 @@ export function Friends({ data, today, editing, onEdit, onLog, onName }: Props) 
               </Row>
             ))}
           </List>
+        </section>
+      )}
+
+      {cheers && !editing && (
+        <section className="section cheers" aria-label="Cheers">
+          <span aria-hidden="true">
+            {cheers.from.slice(0, 3).map((p) => (
+              <Avatar key={p.id} name={p.name} photo={p.photo} size={40} />
+            ))}
+          </span>
+          <p>
+            <b>{inWords(cheers.from.length > 3 ? [...cheers.from.slice(0, 2).map((p) => p.name), `${cheers.from.length - 2} more`] : cheers.from.map((p) => p.name))}</b> cheered you on {cheers.when}
+          </p>
         </section>
       )}
 
@@ -236,6 +258,31 @@ function useAct() {
   return { busy, act }
 }
 
+// Goes in and stays in for the rest of the day. Tapping again takes it back.
+function CheerKey({ person, today, wide = false }: { person: Person; today: DateKey; wide?: boolean }) {
+  const { busy, act } = useAct()
+  const [sent, setSent] = useState(false) // just now, so the flame jumps only then
+  const on = person.cheered_by_me === today
+  const send = () => {
+    setSent(true)
+    return cheer(person, today)
+  }
+  const back = () => takeBackCheer(person, today)
+  return (
+    <button
+      type="button"
+      className={`key dark cheer ${wide ? 'block' : 'small'}${sent && on ? ' sent' : ''}`}
+      aria-pressed={on}
+      aria-label={wide ? undefined : `Cheer for ${person.name}`}
+      aria-disabled={busy || undefined}
+      onClick={() => (on ? act(back, 'Cheer taken back', send) : act(send, `You cheered for ${person.name}`, back))}
+    >
+      <Flame lit={on} size={20} />
+      <span>{wide ? (on ? 'You cheered today' : `Cheer for ${person.name}`) : on ? 'Cheered' : 'Cheer'}</span>
+    </button>
+  )
+}
+
 function Asking({ person, onOpen }: { person: Person; onOpen: () => void }) {
   const { busy, act } = useAct()
   return (
@@ -286,6 +333,7 @@ function Friend({ person, today, onDone }: { person: Person; today: DateKey; onD
             {days ? `${days}-day streak` : 'No streak right now'}
           </p>
           <p className="note">{lit ? `${person.name} reached a goal today.` : `${person.name} hasn’t reached a goal yet today.`}</p>
+          <CheerKey person={person} today={today} wide />
         </>
       ) : (
         <p className="note">{person.name} wants to be friends. Friends see each other’s name, photo and streak.</p>

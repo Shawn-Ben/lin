@@ -11,7 +11,8 @@ const TARGET_LEFT = 2 // reps left at RPE 8
 // Reps to aim for, close to how the person already trains: heavy, usual or light
 const aimFor = (reps: number) => (reps <= 6 ? 5 : reps <= 12 ? 8 : 15)
 const stepFor = (kg: number) => (kg < 20 ? 1 : 2.5)
-const down = (kg: number) => Math.max(1, Math.floor(kg / stepFor(kg) + 1e-9) * stepFor(kg))
+// To a weight that exists: whole kilos up to 20, then steps of 2.5
+export const down = (kg: number) => Math.max(1, Math.floor(kg / stepFor(kg) + 1e-9) * stepFor(kg))
 const spare = ({ reps, rpe }: Session) => reps - aimFor(reps) + (10 - rpe - TARGET_LEFT)
 
 export function nextLoad(last: Session, before: Session | null, beginner: boolean): Next {

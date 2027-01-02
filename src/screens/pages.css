@@ -42,6 +42,9 @@
 .section .empty + .rows + .key {
   margin-top: 0;
 }
+.row small {
+  text-wrap: pretty; /* no single number on a last line */
+}
 .rows summary {
   cursor: pointer;
   list-style: none;

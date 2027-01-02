@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { Avatar } from '../components/Avatar.tsx'
 import { Find } from '../components/Find.tsx'
 import { Arrange, Check, ChevronLeft } from '../components/Icons.tsx'
+import type { DateKey } from '../lib/dates.ts'
 import { goTo, leaveDay, type Page } from '../lib/page.ts'
 import { useProfile } from '../lib/profile.ts'
 import type { Go } from '../lib/search.ts'
@@ -15,10 +16,10 @@ function greeting() {
   return hour < 5 ? 'Up late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-type Props = { data: Data; page: Page; about?: string; editing: boolean; onEdit: ((on: boolean) => void) | null; onGo: ((go: Go) => void) | null; onProfile: () => void }
+type Props = { data: Data; today: DateKey; page: Page; about?: string; editing: boolean; onEdit: ((on: boolean) => void) | null; onGo: ((go: Go) => void) | null; onProfile: () => void }
 
 // The first row of every page. Your photo keeps the same place in the corner while the page under it changes.
-export function Top({ data, page, about, editing, onEdit, onGo, onProfile }: Props) {
+export function Top({ data, today, page, about, editing, onEdit, onGo, onProfile }: Props) {
   const { profile } = useProfile()
   const title = (
     <motion.div key={page} className="top-title" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
@@ -45,7 +46,7 @@ export function Top({ data, page, about, editing, onEdit, onGo, onProfile }: Pro
         </button>
       )}
       {onGo ? (
-        <Find data={data} here={page === 'food-bank' || page === 'day' ? undefined : page} onGo={onGo} onOpen={() => editing && onEdit?.(false)}>
+        <Find data={data} today={today} here={page === 'food-bank' || page === 'day' ? undefined : page} onGo={onGo} onOpen={() => editing && onEdit?.(false)}>
           {title}
         </Find>
       ) : (

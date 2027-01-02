@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus } from '../components/Icons.tsx'
 import { CARDIO, describe, hours } from '../lib/cardio.ts'
 import { addDays, type DateKey } from '../lib/dates.ts'
@@ -8,12 +8,15 @@ import { settle } from '../lib/motion.ts'
 import { openDay } from '../lib/page.ts'
 import { usesWeight } from '../lib/progress.ts'
 import { describeDay } from '../lib/repeat.ts'
+import { turnOf } from '../lib/split.ts'
 import { dayOf, exercisesOf, type Data, type WidgetId } from '../lib/store.ts'
 import { cardPiece, otherCards, type Piece } from '../widgets/piece.tsx'
 import { Pieces } from '../widgets/Pieces.tsx'
 import { list } from '../widgets/places.ts'
 import { CardioSection, type CardioTask } from '../workout/Cardio.tsx'
 import type { WorkoutTask } from '../workout/ExerciseSheet.tsx'
+import { PlanSheet, type PlanTask } from '../workout/PlanSheet.tsx'
+import { PlanToday } from '../workout/PlanToday.tsx'
 import { ProgressList } from '../workout/Progress.tsx'
 import { TrainToday } from '../workout/TrainToday.tsx'
 import { RoutineList, RoutineSheet, type RoutineTask } from '../workout/Routines.tsx'
@@ -24,10 +27,12 @@ import { WeighInCard, type WeighTask } from '../workout/WeighIn.tsx'
 import { describeSets } from '../workout/words.ts'
 import './pages.css'
 
-type Props = { data: Data; today: DateKey; editing: boolean; onEdit: (on: boolean) => void; onLog: (id: WidgetId) => void; onExercise: (task: WorkoutTask) => void; onRanks: () => void; onWeigh: (task: WeighTask) => void; onProgress: (exercise: string) => void; onCardio: (task: CardioTask) => void }
+type Props = { data: Data; today: DateKey; editing: boolean; onEdit: (on: boolean) => void; onLog: (id: WidgetId) => void; onExercise: (task: WorkoutTask) => void; onRanks: () => void; onWeigh: (task: WeighTask) => void; onProgress: (exercise: string) => void; onCardio: (task: CardioTask) => void; onRecap: (() => void) | null }
 
-export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRanks, onWeigh, onProgress, onCardio }: Props) {
+export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRanks, onWeigh, onProgress, onCardio, onRecap }: Props) {
   const [routine, setRoutine] = useState<RoutineTask | null>(null)
+  const [plan, setPlan] = useState<PlanTask | null>(null)
+  const turn = useMemo(() => turnOf(data, today), [data, today])
   const done = exercisesOf(dayOf(data, today))
   const recent = Object.keys(data.days)
     .filter((d) => d < today && (exercisesOf(data.days[d]).length || data.days[d].cardio?.length))
@@ -39,7 +44,7 @@ export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRan
   const levels = useLevels({ data, today, onRanks, onCompare: () => onWeigh('compare'), onWeigh: weight ? () => onWeigh('log') : null })
 
   const now = done.map((e) => e.exercise)
-  const unsaved = now.length > 1 && data.routines.length < MOST_ROUTINES && !data.routines.some((r) => sameExercises(r.exercises, now))
+  const unsaved = now.length > 1 && data.routines.length < MOST_ROUTINES && ![...data.routines, ...(data.split?.workouts ?? [])].some((r) => sameExercises(r.exercises, now))
   const todayList = (
     <section className="section" aria-labelledby="today-title">
       <h2 id="today-title">Today</h2>
@@ -118,12 +123,12 @@ export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRan
   )
   const pieces: Piece[] = [
     { ...list('level'), body: levels.card },
-    { ...list('train'), body: <TrainToday data={data} today={today} onExercise={onExercise} onCardio={onCardio} /> },
+    { ...list('train'), body: turn ? <PlanToday data={data} today={today} turn={turn} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('yours')} /> : <TrainToday data={data} today={today} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('choose')} /> },
     { ...list('today'), body: todayList },
     { ...list('routines'), body: <RoutineList data={data} today={today} onExercise={onExercise} onTask={setRoutine} /> },
     { ...list('muscle-levels'), body: levels.muscles },
     { ...list('cardio'), body: <CardioSection data={data} today={today} onOpen={onCardio} /> },
-    { ...list('week'), body: <WeekGoal data={data} today={today} /> },
+    { ...list('week'), body: <WeekGoal data={data} today={today} onRecap={onRecap} /> },
     { ...list('progress'), body: <ProgressList data={data} today={today} onOpen={onProgress} /> },
     cardPiece('muscles', cards, 'large'),
     cardPiece('workout', cards, 'wide'),
@@ -137,6 +142,7 @@ export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRan
       {!editing && <WeighInCard data={data} today={today} onWeigh={() => onWeigh('log')} />}
       <Pieces page="workout" pieces={[...pieces, ...otherCards(pieces, cards, weight ? [] : ['weight'])]} data={data} editing={editing} onEdit={onEdit} />
       <RoutineSheet task={routine} data={data} onClose={() => setRoutine(null)} />
+      <PlanSheet task={plan} data={data} today={today} onClose={() => setPlan(null)} />
     </>
   )
 }

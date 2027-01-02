@@ -5,7 +5,9 @@ import { CARD_WORDS, LISTS, nameOf, pageOf, type ListId } from '../widgets/place
 import { WIDGETS } from '../widgets/info.ts'
 import { plain, searchFoods, type BankFood } from './foodBank.ts'
 import { allExercises } from './exercises.ts'
+import type { DateKey } from './dates.ts'
 import { usesWeight } from './progress.ts'
+import { recapWeeks } from './recap.ts'
 import type { Data, Dish, PageId, WidgetId } from './store.ts'
 import { usesCalories } from './treats.ts'
 
@@ -16,6 +18,7 @@ export type Go =
   | { to: 'exercise'; id: string }
   | { to: 'place'; id: ListId | WidgetId }
   | { to: 'page'; page: PageId | 'food-bank' }
+  | { to: 'recap' }
   | { to: 'setting'; view: 'menu' | 'name' | SettingsView }
 export type Hit = { key: string; name: string; note: string; go: Go }
 export type Found = { title: string; hits: Hit[] }
@@ -52,10 +55,10 @@ const rank = (name: string, wanted: string) => {
   return text === wanted ? 0 : text.startsWith(wanted) ? 1 : text.split(/[^a-z0-9]+/).some((w) => w.startsWith(wanted.split(/\s+/)[0])) ? 2 : 3
 }
 
-type Options = { data: Data; foods: BankFood[] | null; account: boolean; here?: PageId }
+type Options = { data: Data; today: DateKey; foods: BankFood[] | null; account: boolean; here?: PageId }
 
 // Looks through all of Lin. The kind with the best match comes first, and inside a kind the best name.
-export function searchAll(typed: string, { data, foods, account, here }: Options): Found[] {
+export function searchAll(typed: string, { data, today, foods, account, here }: Options): Found[] {
   const wanted = plain(typed).trim()
   if (!wanted) return []
   const fits = (name: string, words = '') => has(`${name} ${words}`, wanted)
@@ -67,10 +70,11 @@ export function searchAll(typed: string, { data, foods, account, here }: Options
     const page = pageOf(data, id, here)
     return fits(nameOf(id), words) ? [{ key: `place ${id}`, name: nameOf(id), note: page ? `On ${PAGE_NAME[page]}` : 'Not on your pages. Tap to add it back.', go: { to: 'place', id } }] : []
   }
-  const hidden: string[] = [...(account ? [] : ['recipes', 'asked', 'add', 'friends']), ...(usesCalories(data) ? [] : ['treat']), ...(usesWeight(data) ? [] : ['weight']), 'bank']
+  const hidden: string[] = [...(account ? [] : ['recipes', 'asked', 'add', 'friends']), ...(usesCalories(data) ? [] : ['treat']), ...(usesWeight(data) ? [] : ['weight']), 'bank', 'recap']
   const inLin: Hit[] = [
     ...(Object.keys(PAGE_NAME) as PageId[]).flatMap((page): Hit[] => (fits(PAGE_NAME[page]) ? [{ key: page, name: PAGE_NAME[page], note: 'Page', go: { to: 'page', page } }] : [])),
     ...(fits('Food Bank', LISTS.bank.words) ? [{ key: 'food-bank', name: 'Food Bank', note: LISTS.bank.about, go: { to: 'page', page: 'food-bank' } } as Hit] : []),
+    ...(fits(LISTS.recap.name, LISTS.recap.words) && recapWeeks(data, today).length ? [{ key: 'recap', name: LISTS.recap.name, note: 'Look back on your weeks', go: { to: 'recap' } } as Hit] : []),
     ...WIDGETS.filter((w) => !hidden.includes(w.id)).flatMap((w) => place(w.id, CARD_WORDS[w.id])),
     ...(Object.entries(LISTS) as [ListId, { words?: string }][]).filter(([id]) => !hidden.includes(id)).flatMap(([id, l]) => place(id, l.words ?? '')),
     ...SETTINGS.filter((s) => (account || !s.account) && fits(s.name, s.words)).map((s): Hit => ({ key: `set ${s.view}`, name: s.name, note: s.view === 'menu' || s.view === 'settings' ? 'Behind your photo' : 'In Settings', go: { to: 'setting', view: s.view } })),

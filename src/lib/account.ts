@@ -7,7 +7,7 @@ import { showToast } from './toast.ts'
 
 // Removes what this device keeps about one account
 function forget(id: string) {
-  const mine = [`fitness.${id}`, `lin.sync.${id}`, `lin.bukas.${id}`, `lin.profile.${id}`, `lin.dish.${id}`, 'lin.rest', 'lin.foods', 'lin.reminder']
+  const mine = [`fitness.${id}`, `lin.sync.${id}`, `lin.bukas.${id}`, `lin.profile.${id}`, `lin.dish.${id}`, `lin.cheers.${id}`, 'lin.rest', 'lin.foods', 'lin.reminder']
   const login = Object.keys(localStorage).filter((k) => /^sb-.+-auth-token/.test(k))
   for (const key of [...mine, ...login]) localStorage.removeItem(key)
 }

@@ -39,6 +39,8 @@ export type Day = {
   closed: string[] // which goals were reached; saved, so changing a target later never rewrites past days
   feels?: Feel[] // the "How are you feeling?" checks. Days from before that existed don't have it.
   cardio?: Cardio[]
+  swaps?: Record<string, string> // in saved workouts: the usual exercise -> what you did instead on this day
+  turn?: string // the workout of your plan that you picked for this day, when it wasn't the next in line
 }
 
 export type CardioKind = 'run' | 'walk' | 'ride'
@@ -59,6 +61,8 @@ export type SavedMeal = { id: string; name: string; foods: Omit<Food, 'id'>[] }
 // Something you cook. `cooked` is what all of it weighs when it's done, in grams, if you weighed it.
 export type Dish = { id: string; name: string; servings: number; cooked: number | null; parts: Food[]; steps?: string[] } // steps come from a recipe
 export type Routine = { id: string; name: string; exercises: string[] } // a workout you do often, like push day
+export type SplitId = 'full' | 'upper_lower' | 'ppl' | 'ucl' | 'ppl_ul' | 'own'
+export type Split = { id: SplitId; since: DateKey; workouts: Routine[] } // your workout plan. The workouts come one after the other, whatever day it is.
 export type PageId = 'home' | 'workout' | 'diet' | 'friends'
 export type Rest = { on: boolean; big: number; small: number } // seconds between sets: big lifts, and everything else
 
@@ -98,6 +102,7 @@ export type Data = {
   dishes: Dish[]
   atHome: string[] // foods you have at home, by their name in the Food Bank
   routines: Routine[]
+  split: Split | null
   glass: number // ml, what the + on the water card adds
   pages: Partial<Record<PageId, Arranged>> // how you arranged each page. Missing = the usual way
   looks: Preset[] // saved in the theme maker
@@ -105,6 +110,8 @@ export type Data = {
   rest: Rest
   streakRemind: boolean // a notification in the evening when a streak is about to end
   streakTime: string // "20:00"
+  recapRemind: boolean // a notification on Sunday evening, when there is a week to look back on
+  cheerRemind: boolean // a notification when a friend cheers you on
 }
 
 const EMPTY_DAY: Day = { kcal: 0, protein: 0, foods: [], water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] }
@@ -158,6 +165,7 @@ export function emptyData(): Data {
     dishes: [],
     atHome: [],
     routines: [],
+    split: null,
     glass: 250,
     pages: {},
     looks: [],
@@ -165,6 +173,8 @@ export function emptyData(): Data {
     rest: { on: true, big: 120, small: 90 },
     streakRemind: true,
     streakTime: '20:00',
+    recapRemind: true,
+    cheerRemind: true,
   }
 }
 

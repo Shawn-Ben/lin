@@ -1,7 +1,10 @@
+import { useMemo } from 'react'
 import { FeelCard, type FeelTask } from '../components/Feel.tsx'
 import { Goals } from '../components/Goals.tsx'
+import { RecapCard } from '../components/Recap.tsx'
 import { Streak } from '../components/Streak.tsx'
 import type { DateKey } from '../lib/dates.ts'
+import { recapDue } from '../lib/recap.ts'
 import { currentDevice, needsInstallGuide } from '../lib/install.ts'
 import { dayOf, emptyData, type Data, type WidgetId } from '../lib/store.ts'
 import { cardPiece, type Piece } from '../widgets/piece.tsx'
@@ -22,10 +25,13 @@ type Props = {
   onLog: (id: WidgetId) => void
   onWeigh: () => void
   onFeel: (task: FeelTask) => void
+  onRecap: (monday: DateKey) => void
 }
 
-export function Home({ data, today, editing, onEdit, onOpen, onLog, onWeigh, onFeel }: Props) {
+export function Home({ data, today, editing, onEdit, onOpen, onLog, onWeigh, onFeel, onRecap }: Props) {
+  const recap = useMemo(() => recapDue(data, today), [data, today])
   const pieces: Piece[] = [
+    { ...list('recap'), body: recap && <RecapCard recap={recap} onOpen={() => onRecap(recap.monday)} /> },
     { ...list('streak'), body: <Streak data={data} today={today} /> },
     ...emptyData().layout.map((l) => cardPiece(l.id, { data, today, onOpen, onLog }, l.size)),
     { ...list('feel'), body: dayOf(data, today).feels?.length ? null : <FeelCard data={data} today={today} onFeel={onFeel} /> },

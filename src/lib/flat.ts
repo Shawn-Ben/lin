@@ -3,7 +3,7 @@ import { fromKey, type DateKey } from './dates.ts'
 import type { Goal } from './repeat.ts'
 import { toPreset } from '../looks/looks.ts'
 import { PARTS, type Muscle } from '../engine/exercises.ts'
-import { cardioMinutes, emptyData, type Alarm, type Cardio, type Data, type Day, type Dish, type DoneSet, type Feel, type Food, type OwnExercise, type Routine, type SavedMeal, type TargetId, type Treat } from './store.ts'
+import { cardioMinutes, emptyData, type Alarm, type Cardio, type Data, type Day, type Dish, type DoneSet, type Feel, type Food, type OwnExercise, type Routine, type SavedMeal, type Split, type TargetId, type Treat } from './store.ts'
 
 // Syncing works on small pieces, so two devices can change different things at the same time without losing either.
 // Each piece has a path like "day/2026-12-31/water". Anything that is still at its starting value is left out.
@@ -11,7 +11,7 @@ export type Flat = Record<string, unknown>
 
 const NUMBERS = ['water', 'steps', 'sleep', 'weight'] as const
 const TOTALS = ['kcal', 'protein'] as const
-const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime', 'atHome', 'glass', 'pages', 'askNumbers'] as const
+const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime', 'recapRemind', 'cheerRemind', 'atHome', 'glass', 'pages', 'askNumbers', 'split'] as const
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const round = (n: number) => Math.round(n * 10) / 10
@@ -35,6 +35,8 @@ function flatDay(key: DateKey, day: Day): Flat {
   for (const c of day.cardio ?? []) out[`${at}cardio/${c.id}`] = c
   for (const c of day.closed) out[`${at}closed/${c}`] = true
   for (const f of day.feels ?? []) out[`${at}feel/${f.id}`] = f
+  for (const [from, to] of Object.entries(day.swaps ?? {})) out[`${at}swap/${from}`] = to
+  if (day.turn) out[`${at}turn`] = day.turn
   ;[...new Set(day.sets.map((s) => s.exercise))].forEach((exercise, i) => {
     out[`${at}sets/${exercise}`] = { i, sets: day.sets.filter((s) => s.exercise === exercise) } satisfies Group
   })
@@ -77,6 +79,8 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 const isOwn = (v: unknown): v is OwnExercise => isObject(v) && typeof v.id === 'string' && typeof v.name === 'string' && Array.isArray(v.helpers) && (PARTS[v.main as Muscle]?.some((p) => p.id === v.part) ?? false)
 
+const isSplit = (v: unknown): v is Split => isObject(v) && typeof v.since === 'string' && Array.isArray(v.workouts) && v.workouts.length > 0 && v.workouts.every((w) => isObject(w) && typeof w.id === 'string' && Array.isArray(w.exercises) && w.exercises.length > 0)
+
 export function unflatten(flat: Flat): Data {
   const data = emptyData()
   const groups: Record<DateKey, Group[]> = {}
@@ -88,6 +92,7 @@ export function unflatten(flat: Flat): Data {
     const [kind, first, second] = path.split('/', 3)
     const rest = path.split('/').slice(2).join('/')
     if (kind === 'target' && first in data.targets && typeof value === 'number') data.targets[first as TargetId] = value
+    else if (kind === 'set' && first === 'split') data.split = isSplit(value) ? value : null
     else if (kind === 'set' && (SETTINGS as readonly string[]).includes(first)) Object.assign(data, { [first]: value })
     else if (kind === 'goal' && isObject(value)) data.goals.push(value as Goal)
     else if (kind === 'alarm' && isObject(value) && Array.isArray(value.days) && typeof value.time === 'string') data.alarms.push(value as Alarm)
@@ -110,6 +115,8 @@ export function unflatten(flat: Flat): Data {
       else if (second === 'cardio' && isObject(value) && typeof value.seconds === 'number') (day.cardio ??= []).push(value as Cardio)
       else if (second === 'closed') day.closed.push(name)
       else if (second === 'feel' && isObject(value)) (day.feels ??= []).push(value as Feel)
+      else if (second === 'swap' && typeof value === 'string') (day.swaps ??= {})[name] = value
+      else if (second === 'turn' && typeof value === 'string') day.turn = value
       else if (second === 'sets' && isObject(value) && Array.isArray(value.sets)) (groups[first] ??= []).push(value as Group)
     }
   }

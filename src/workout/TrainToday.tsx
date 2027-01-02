@@ -1,28 +1,23 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo } from 'react'
 import { Segmented } from '../components/Segmented.tsx'
-import { gains } from '../engine/aims.ts'
-import { BODYWEIGHT } from '../engine/training.ts'
-import { CARDIO } from '../lib/cardio.ts'
 import type { DateKey } from '../lib/dates.ts'
-import { isTimed, ownExercise } from '../lib/exercises.ts'
 import { settle } from '../lib/motion.ts'
-import { cardioToday } from '../lib/move.ts'
 import { ruleOf } from '../lib/newPlan.ts'
 import { answersOf } from '../lib/progress.ts'
 import { setData, type Data, type Gear } from '../lib/store.ts'
 import { suggest, type Pick } from '../lib/suggest.ts'
 import { undoable } from '../lib/undo.ts'
 import type { CardioTask } from './Cardio.tsx'
+import { CardioRow } from './CardioRow.tsx'
 import type { WorkoutTask } from './ExerciseSheet.tsx'
 import { WHY_TRAIN } from './planWords.ts'
-import { amountOf, describeNext, fullPart, list } from './words.ts'
+import { adviceOn, fullPart, list } from './words.ts'
 
-const HOW = { walk: 'Fast enough to breathe harder, but you can still talk', run: 'An easy pace. Running counts double', ride: 'A steady pace' }
+type Props = { data: Data; today: DateKey; onExercise: (task: WorkoutTask) => void; onCardio: (task: CardioTask) => void; onPlan: () => void }
 
-export function TrainToday({ data, today, onExercise, onCardio }: { data: Data; today: DateKey; onExercise: (task: WorkoutTask) => void; onCardio: (task: CardioTask) => void }) {
+export function TrainToday({ data, today, onExercise, onCardio, onPlan }: Props) {
   const { picks, muscles, done, most, resting } = useMemo(() => suggest(data, today), [data, today])
-  const move = useMemo(() => cardioToday(data, today), [data, today])
   const aim = ruleOf(data) && answersOf(data)!.aim
   return (
     <section className="section" aria-labelledby="train-title">
@@ -56,19 +51,12 @@ export function TrainToday({ data, today, onExercise, onCardio }: { data: Data; 
               <Row pick={p} onExercise={onExercise} />
             </motion.li>
           ))}
-          {move && (
-            <motion.li key="move" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={settle}>
-              <button type="button" className="row" onClick={() => onCardio({ id: null, start: move })}>
-                <span>
-                  <b>{CARDIO[move.kind].name}</b>
-                  <small>{aim && gains(aim) ? 'An easy pace, so you keep your energy for lifting' : HOW[move.kind]}</small>
-                </span>
-                <strong>{move.minutes} min</strong>
-              </button>
-            </motion.li>
-          )}
+          <CardioRow key="move" data={data} today={today} onCardio={onCardio} />
         </AnimatePresence>
       </ul>
+      <button type="button" className="key dark block" onClick={onPlan}>
+        Choose workout plan
+      </button>
     </section>
   )
 }
@@ -79,7 +67,7 @@ function Row({ pick: { exercise, sets, next, last }, onExercise }: { pick: Pick;
       <span>
         <b>{exercise.name}</b>
         <small>{fullPart(exercise.main, exercise.part)}</small>
-        <small>{next && last ? `Try ${describeNext(exercise.id, next)}. Last time ${amountOf(exercise.id, last)}` : isTimed(exercise.id) ? 'New for you. Hold for 20 to 30 seconds' : BODYWEIGHT.includes(exercise.id) || ownExercise(exercise.id)?.gear === 'none' ? 'New for you. Stop with 2 reps left' : 'New for you, so start light'}</small>
+        <small>{adviceOn(exercise.id, next, last)}</small>
       </span>
       <strong>{sets} sets</strong>
     </button>

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, ChevronRight, Close, Plus } from '../components/Icons.tsx'
+import { Check, ChevronRight, Close, Plus, SwapIcon } from '../components/Icons.tsx'
 import { NumberField } from '../components/NumberField.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Sheet } from '../components/Sheet.tsx'
@@ -17,13 +17,16 @@ import { minutes, startRest, stopRest } from '../lib/restTimer.ts'
 import { dayOf, getState, lastTime, saveSets, setData, type Data, type DoneSet, type Routine } from '../lib/store.ts'
 import { hurts, nextFor } from '../lib/suggest.ts'
 import { showToast } from '../lib/toast.ts'
+import { takeBack } from '../lib/undo.ts'
 import { ExerciseOptions } from './ExerciseOptions.tsx'
 import { FORM, STOP } from './form.ts'
 import { OwnForm } from './OwnForm.tsx'
 import { ExerciseProgress } from './Progress.tsx'
 import { rankUpBetween, type RankUp } from './rankUp.ts'
 import { RestBar } from './RestBar.tsx'
-import { nextIn } from './routines.ts'
+import { nextIn, routineOf, standIn, swapIn, swapOn } from './routines.ts'
+import { SwapList } from './SwapList.tsx'
+import { WarmUp } from './WarmUp.tsx'
 import { amountOf, describeNext, describeSets, list, partName, title } from './words.ts'
 import './workout.css'
 
@@ -32,25 +35,26 @@ type Effort = keyof typeof EFFORT
 const effortOf = (rpe: number): Effort => (rpe < 7 ? 'easy' : rpe < 10 ? 'hard' : 'max')
 
 // null means a new one. `pick` is the suggestion that was tapped, with how many sets to start with.
-// `routine` is the saved workout you are going through: its next exercise comes when this one is saved.
-export type WorkoutTask = { exercise: string | null; pick?: string; sets?: number; routine?: string }
+// `routine` is the saved workout you are going through: its next exercise comes when this one is saved. `place` is the exercise
+// whose turn it is there. That is another one than `pick` when you swapped it today.
+export type WorkoutTask = { exercise: string | null; pick?: string; sets?: number; routine?: string; place?: string }
 // `about` names the day when it isn't today
 type Props = { data: Data; day: DateKey; about?: string; onClose: () => void; onNext: (task: WorkoutTask) => void; onRankUp: (up: RankUp) => void }
 
-// What the sheet shows on top of the sets: making or changing your own exercise, or how one went so far
-type Side = { show: 'own'; id: string | null } | { show: 'progress'; id: string } | null
+// What the sheet shows on top of the sets: making or changing your own exercise, how one went so far, or what to do instead
+type Side = { show: 'own'; id: string | null } | { show: 'progress'; id: string } | { show: 'swap' } | null
 
 export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | null }) {
   const [side, setSide] = useState<Side>(null)
-  const heading = !side ? (task?.exercise ? 'Edit exercise' : (task?.routine && props.data.routines.find((r) => r.id === task.routine)?.name) || 'Add exercise') : side.show === 'progress' ? (exerciseOf(side.id)?.name ?? 'Progress') : side.id ? 'Change exercise' : 'Your own exercise'
-  const routine = props.data.routines.find((r) => r.id === task?.routine)
+  const heading = !side ? (task?.exercise ? 'Edit exercise' : routineOf(props.data, task?.routine)?.name || 'Add exercise') : side.show === 'progress' ? (exerciseOf(side.id)?.name ?? 'Progress') : side.show === 'swap' ? 'Swap exercise' : side.id ? 'Change exercise' : 'Your own exercise'
+  const routine = routineOf(props.data, task?.routine)
   const close = () => {
     setSide(null)
     props.onClose()
   }
   return (
     <Sheet open={task !== null} title={heading} about={side ? undefined : props.about} onClose={close} onBack={side ? () => setSide(null) : undefined}>
-      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} sets={task?.sets} routine={routine} {...props} onClose={close} side={side} onSide={setSide} />
+      <Form key={`${props.day} ${task?.exercise ?? task?.pick ?? 'new'}`} start={task?.exercise ?? null} pick={task?.pick} place={task?.place} sets={task?.sets} routine={routine} {...props} onClose={close} side={side} onSide={setSide} />
     </Sheet>
   )
 }
@@ -58,9 +62,9 @@ export function ExerciseSheet({ task, ...props }: Props & { task: WorkoutTask | 
 type Row = { id: string; kg: number | null; reps: number | null; done?: boolean }
 const toRow = ({ kg, reps }: { kg: number | null; reps: number | null }): Row => ({ id: newId(), kg, reps })
 
-type FormProps = Props & { start: string | null; pick?: string; sets?: number; routine?: Routine; side: Side; onSide: (side: Side) => void }
+type FormProps = Props & { start: string | null; pick?: string; place?: string; sets?: number; routine?: Routine; side: Side; onSide: (side: Side) => void }
 
-function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClose, onNext, onRankUp, side, onSide }: FormProps) {
+function Form({ start, pick: picked, place: turn, sets = 1, routine, data, day, about, onClose, onNext, onRankUp, side, onSide }: FormProps) {
   const doneOn = (id: string) => dayOf(data, day).sets.filter((s) => s.exercise === id)
   const rowsFor = (id: string): Row[] => {
     const done = doneOn(id)
@@ -74,6 +78,8 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
 
   const all = allExercises(data)
   const [id, setId] = useState(() => start ?? picked ?? (all.find((e) => !doneOn(e.id).length) ?? all[0]).id)
+  const [place, setPlace] = useState(turn ?? picked ?? null) // whose turn it is in the saved workout
+  const [planned, setPlanned] = useState(place ?? id) // what swapping starts from, also after a swap
   const [rows, setRows] = useState(() => rowsFor(id))
   const [before, setBefore] = useState(() => doneOn(id)) // the sets from before this form was opened
   const [touched, setTouched] = useState(false)
@@ -103,6 +109,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
   const pick = (next: string) => {
     const done = doneOn(next)
     setId(next)
+    setPlanned(next)
     setBefore(done)
     setProblem(null)
     setHurt(data.pain[next] === day)
@@ -166,6 +173,44 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
   })
   useEffect(() => () => latest.current?.(), [])
 
+  // Something else for the same muscle. Finished sets stay with the exercise they were done on, and only what is left moves over.
+  const swap = (to: Exercise, always: boolean) => {
+    const was = { id, place, planned, before, rows, touched, live, effort, hurt }
+    const old = getState().data
+    if (live) saveSets(id, toSets(usable(rows)), day)
+    if (hurt && painful) setPain(day)
+    const instead = routine && place
+    if (instead && always) swapIn(routine, place, to.id, day)
+    else if (instead) swapOn(day, place, to.id)
+    const takeIt = takeBack(old)
+    const next = nextFor(old, to.id, day)?.next // its own last numbers: kilos never move from one exercise to another
+    setId(to.id)
+    if (instead && always) {
+      setPlace(to.id)
+      setPlanned(to.id)
+    }
+    setBefore([])
+    setRows(Array.from({ length: Math.max(1, left.length) }, () => toRow({ kg: next?.kg ?? null, reps: next?.reps ?? null })))
+    setTouched(false)
+    setLive(false)
+    setProblem(null)
+    setHurt(false)
+    onSide(null)
+    showToast(instead && always ? `${to.name} is in ${routine.name} now` : `Swapped for ${to.name.toLowerCase()}`, () => {
+      takeIt()
+      if (formNow.current.id !== to.id) return
+      setId(was.id)
+      setPlace(was.place)
+      setPlanned(was.planned)
+      setBefore(was.before)
+      setRows(was.rows)
+      setTouched(was.touched)
+      setLive(was.live)
+      setEffort(was.effort)
+      setHurt(was.hurt)
+      setProblem(null)
+    })
+  }
   const undo = () => {
     saveSets(id, before, day)
     if (painful) setPain(painBefore)
@@ -173,8 +218,8 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
   const finish = () => {
     latest.current = null
     setLive(false)
-    const next = routine && picked ? nextIn(routine, getState().data, day, picked) : null
-    if (next) onNext({ exercise: null, pick: next, routine: routine!.id })
+    const next = routine && place ? nextIn(routine, getState().data, day, place) : null
+    if (next) onNext({ exercise: null, pick: standIn(getState().data, day, next), place: next, routine: routine!.id })
     else onClose()
   }
   const save = (list: Row[]) => {
@@ -207,6 +252,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
   }
 
   if (side?.show === 'progress') return <ExerciseProgress exercise={side.id} data={data} today={getState().today} />
+  if (side?.show === 'swap') return <SwapList from={exerciseOf(planned) ?? exercise} now={id} routine={place ? routine : undefined} place={routine ? place : null} data={data} day={day} onPick={swap} />
   if (side?.show === 'own')
     return (
       <OwnForm
@@ -221,11 +267,12 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
     )
 
   const training = live && left.length > 0 && left.length < count
+  const canSwap = start === null && !about && !before.length && left.length > 0
   return (
     <form className="sets-form" onSubmit={submit} noValidate>
-      {routine && picked && (
+      {routine && place && (
         <p className="routine-now">
-          Exercise {routine.exercises.indexOf(picked) + 1} of {routine.exercises.length}
+          Exercise {routine.exercises.indexOf(place) + 1} of {routine.exercises.length}
           {!live && (
             <button type="button" className="link" onClick={finish}>
               Skip this one
@@ -240,19 +287,26 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
             <ExerciseOptions list={all} also={exercise} />
           </select>
         </label>
-        {ownExercise(id) && !ownExercise(id)!.gone ? (
-          <button type="button" className="link" onClick={() => onSide({ show: 'own', id })}>
-            Change this exercise
-          </button>
-        ) : (
-          start === null &&
-          !live &&
-          data.own.length < MOST_OWN && (
-            <button type="button" className="link" onClick={() => onSide({ show: 'own', id: null })}>
-              Not in the list? Add your own
+        <div className="pick-more">
+          {ownExercise(id) && !ownExercise(id)!.gone ? (
+            <button type="button" className="link" onClick={() => onSide({ show: 'own', id })}>
+              Change this exercise
             </button>
-          )
-        )}
+          ) : (
+            start === null &&
+            !live &&
+            data.own.length < MOST_OWN && (
+              <button type="button" className="link" onClick={() => onSide({ show: 'own', id: null })}>
+                Not in the list? Add your own
+              </button>
+            )
+          )}
+          {canSwap && (
+            <button type="button" className="key dark small" aria-label={`Swap ${name.toLowerCase()} for something similar`} onClick={() => onSide({ show: 'swap' })}>
+              <SwapIcon /> Swap
+            </button>
+          )}
+        </div>
       </div>
       {last && (
         <button type="button" className="last-time" onClick={() => onSide({ show: 'progress', id })}>
@@ -267,7 +321,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
       )}
       {sore ? (
         <p className="note">
-          This one hurt you {describeDay(data.pain[id], day).toLowerCase()}. Pick another exercise for the same muscle, and see a doctor or physio if it keeps hurting.
+          This one hurt you {describeDay(data.pain[id], day).toLowerCase()}. Tap Swap for another one that works the same muscle, and see a doctor or physio if it keeps hurting.
         </p>
       ) : (
         next && (
@@ -284,6 +338,9 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
         )
       )}
       {FORM[id] && <Tips id={id} />}
+      {big && !about && !live && !before.length && (
+        <WarmUp key={id} exercise={id} day={day} kg={rows[0].kg} reps={rows[0].reps} warm={dayOf(data, day).sets.some((s) => s.main === main)} pause={data.rest.on ? pause : null} />
+      )}
 
       <div>
         <div className={about ? 'set-row set-head' : 'set-row set-head live'} aria-hidden="true">
@@ -367,7 +424,7 @@ function Form({ start, pick: picked, sets = 1, routine, data, day, about, onClos
         <input type="checkbox" checked={hurt} onChange={(e) => setHurt(e.target.checked)} />
         <span>It hurt</span>
       </label>
-      {hurt && <p className="note">Stop this one for now. Lin leaves it out of its suggestions for 2 weeks. If it hurts sharply or doesn’t go away, see a doctor or physio.</p>}
+      {hurt && <p className="note">Stop this one for now.{canSwap && ' You can swap it at the top.'} Lin leaves it out of its suggestions for 2 weeks. If it hurts sharply or doesn’t go away, see a doctor or physio.</p>}
       <div className="food-actions">
         <button type="submit" className="key block">
           {training ? `Save the ${count - left.length} finished ${count - left.length === 1 ? 'set' : 'sets'}` : 'Save exercise'}

@@ -52,6 +52,12 @@ The most important **[A]** items are listed in [section 8](#8-approved-decisions
 | S31 | ACSM 2009 (activity for weight loss), PMID 19127177 | Abstract only |
 | S32 | Paluch 2022 (steps a day), PMC9289978 | Search summary only |
 | S33 | Murphy and Koehler 2022 (eating less and muscle), PMID 34623696 | Abstract only |
+| S34 | Ribeiro 2020 (warm-up sets for bench press and squat), PMC7558980 | Full text |
+| S35 | Iversen 2021 (training in little time), PMC8449772 | Full text |
+| S36 | Neves 2025 (warming up again between lifts), PMC12115624 | Full text |
+| S37 | Ramos-Campo 2024 (split or full body, meta-analysis), DOI 10.1519/JSC.0000000000004774 | Abstract only |
+| S38 | Pedersen 2022 (upper/lower or full body), PMC9107721 | Full text |
+| S39 | Evangelista 2021 (split or full body), PMC8372753 | Full text |
 
 Food data: [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/), [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide), [DOST-FNRI PhilFCT](https://i.fnri.dost.gov.ph/fct/library).
 
@@ -1126,3 +1132,78 @@ Each of the first 6 questions can be skipped on its own.
 - Starting a saved workout fills in the sets of the last time. The advice from 13.1 stays next to it. A set only counts once the person saves it, so skipped exercises add nothing.
 - Food copied from the day before keeps its time of day. Otherwise a whole copied day would look like one big meal in the check from 13.4.
 - A recent food that is added again gets the time it was added.
+
+### 13.16 Swapping an exercise (11.3, 11.4)
+
+- First come exercises for the same part of the muscle, then other parts of it. Exercises that only help that muscle are shown when there are fewer than 3 others, because their sets count half (3.1).
+- Left out: what hurt in the last 14 days, what was done today, and what comes later in the same workout.
+- A swap is for today. To change it for good there is a tick, which reminds people that about 6 weeks with one exercise makes progress easier to see (11.4).
+
+### 13.17 Warm-up sets
+
+```
+set 1 = 40% of today's weight × 6        set 2 = 80% of today's weight × 6        [P: S34]
+rest 60 s after set 1, and the normal rest after set 2                            [A]
+```
+
+- S34 tested this on 40 trained men with 3 × 6 at 80% of their max. Both warm-up sets together worked best for the bench press, and the 80% set alone for the squat. The 40% set alone was the weakest. The app keeps both for every big lift, so there is one rule to remember [A].
+- S35 recommends warming up with the lift itself, mainly before heavy weights. It found no proof that warming up prevents injuries, so the app never says that.
+- When the muscle already did an exercise today, only the 80% set is left. In S36 (22 men) warming up again helped the squat after the bench press, but not the bench press after the squat [D, then A].
+- Only for big lifts, from 10 kg and up to 15 reps. A barbell never goes below 20 kg [A].
+- Warm-up sets are not saved and don't count as sets or XP, because they are far from hard (3.1).
+
+### 13.18 The weekly recap
+
+- Shown on Sunday for this week and on Monday for last week.
+- Averages only use days with something logged, and leave out today because it isn't over. The app says how many days that were, so 2 logged days don't look like a whole week.
+- The weight is the average of the week's weigh-ins, compared with the last earlier week that has one, up to 8 weeks back.
+- Nobody under 18 and nobody with a health reason sees calories or weight here.
+- It says what happened and never judges a number.
+
+### 13.19 Cheers
+
+- One flame a day for each friend. It only reacts to what friends can already see: the streak and whether today is locked in.
+- No counts, no ranking and no XP for it. A cheer disappears after 3 days.
+
+### 13.20 Workout plans
+
+**Which plan is best?** None, when the number of sets is the same:
+
+| Source | Finding |
+|---|---|
+| **S37 meta-analysis of 14 studies, 392 people (2024)** | Split and full body gave about the same strength and muscle |
+| S38: 50 women new to lifting, 12 weeks | No difference between 2 full-body days and 4 upper/lower days |
+| S39: 67 people new to lifting, 8 weeks | No difference between training a muscle 2 or 4 times a week |
+
+So the app says "pick the days you can keep up" [P: S37], and recommends by the workout goal [A]:
+
+| Workouts a week | Plan | Why |
+|---|---|---|
+| 1 to 3, or too little gear for the others | Full body A, B | A missed day costs the least |
+| 4 | Upper A, Lower A, Upper B, Lower B | Everything twice |
+| 5 | Push, Pull, Legs, Upper, Lower | Everything twice |
+| 6 or 7 | Push, Pull, Legs, two rounds | Everything twice |
+
+Upper, Core, Legs is there for people who want it. It trains the upper body once a week, and the app says so.
+
+**Whose turn it is** [A]. The workouts come one after the other, whatever day it is:
+
+```
+a workout counts when at least half of its exercises were done that day, also when they were logged without the plan
+next = the one after the last workout that counted
+picking another one for today → the plan goes on after that one
+most of its muscles did hard sets yesterday → say that resting is fine
+```
+
+**Filling a workout** [A]. Every kind of day is a list of muscles, the most important first. For each one the app takes the exercise that fits best:
+
+```
++4 the right part of the muscle    +3 done in the last 6 weeks    +1.5 big lift    +0.3 stretched position (11.2)
+−2.5 already in another workout of the plan, so Upper A and Upper B differ
+never: no gear for it, hurt in the last 14 days, twice in one workout
+```
+
+- Exercises that are harder to learn are only for people who did them before, or when a muscle would be left out otherwise.
+- A muscle someone wants to build moves up 3 places and gets one more exercise when there is room.
+- A workout has one exercise more than 13.13 gives for the goal (5 or 6), and not that extra one from 6 workouts a week. With 3 sets each that is about 45 minutes: 45 seconds for a set, and the rest time from Settings.
+- More than 20 hard sets a week for a muscle → a note about recovery (3.1). Only 6 days of Push, Pull, Legs gets there, for the shoulders.

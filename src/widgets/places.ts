@@ -6,11 +6,12 @@ type Place = { page: PageId; name: string; about: string; words?: string } // wo
 
 // Every list on every page. The pages, "Add widgets" and the search all take the names from here.
 export const LISTS = {
+  recap: { page: 'home', name: 'Your week', about: 'A look back, on Sunday and Monday', words: 'weekly recap summary review' },
   streak: { page: 'home', name: 'Streak', about: 'Your days in a row', words: 'flame earlier days calendar' },
   feel: { page: 'home', name: 'How I feel', about: 'A check that fits today’s plan to how you are', words: 'mood tired sleepy energy' },
   goals: { page: 'home', name: 'Goals', about: 'Things you want to repeat, to tick off', words: 'habits to do list' },
   level: { page: 'workout', name: 'Your level', about: 'The body you can turn, with your rank', words: 'rank xp body model copper silver gold' },
-  train: { page: 'workout', name: 'What to train', about: 'What fits today, from your answers and rest', words: 'plan program routine exercise' },
+  train: { page: 'workout', name: 'What to train', about: 'Your workout plan, or what fits today', words: 'choose workout plan program routine split exercise push pull legs upper lower core full body' },
   today: { page: 'workout', name: 'Today’s workout', about: 'Exercises you did today', words: 'sets log' },
   routines: { page: 'workout', name: 'Saved workouts', about: 'Exercises you do together, like push day', words: 'routine split program push pull legs' },
   'muscle-levels': { page: 'workout', name: 'Muscle levels', about: 'Every muscle with its level', words: 'chest back legs arms rank' },

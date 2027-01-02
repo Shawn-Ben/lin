@@ -154,8 +154,67 @@
   padding: 6px 16px 16px;
 }
 
-.exercise-pick .link {
-  margin: 4px 0 -10px -8px;
+/* Warm-up sets, folded like the tips. The box is 20 and its keys sit 6 from the edge. */
+.warm ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 6px 0;
+  list-style: none;
+}
+.warm li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.warm li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.warm li small {
+  margin-left: auto;
+  padding-right: 10px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+.warm .note {
+  padding-top: 8px;
+}
+
+/* Something else for the same muscle */
+.swap-list {
+  display: grid;
+  gap: 18px;
+}
+.swap-list small {
+  display: block;
+}
+.swap-usual {
+  color: var(--accent);
+}
+.ask-tick small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.pick-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+.pick-more:empty {
+  display: none;
+}
+.pick-more .link {
+  margin-left: -8px;
+  text-align: left;
+}
+.pick-more .key {
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
 }
 .last-time {
   display: flex;

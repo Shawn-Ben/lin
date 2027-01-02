@@ -7,10 +7,10 @@ import type { DateKey } from '../lib/dates.ts'
 import { allExercises, exerciseOf } from '../lib/exercises.ts'
 import { settle } from '../lib/motion.ts'
 import type { Data, Routine } from '../lib/store.ts'
-import { showToast } from '../lib/toast.ts'
+import { undoable } from '../lib/undo.ts'
 import { ExerciseOptions } from './ExerciseOptions.tsx'
 import type { WorkoutTask } from './ExerciseSheet.tsx'
-import { doneIn, dropRoutine, LONGEST_ROUTINE, MOST_EXERCISES, MOST_ROUTINES, nextIn, putRoutine, routineProblem } from './routines.ts'
+import { doneIn, dropRoutine, LONGEST_ROUTINE, MOST_EXERCISES, MOST_ROUTINES, nextIn, putRoutine, routineProblem, standIn } from './routines.ts'
 import './workout.css'
 
 export type RoutineTask = { routine: Routine | null; exercises?: string[] } // null = a new one, maybe with exercises already in it
@@ -45,7 +45,7 @@ export function RoutineList({ data, today, onExercise, onTask }: { data: Data; t
                     </span>
                   </button>
                   {next ? (
-                    <button type="button" className={done ? 'key small' : 'key dark small'} aria-label={`${done ? 'Go on with' : 'Start'} ${r.name}`} onClick={() => onExercise({ exercise: null, pick: next, routine: r.id })}>
+                    <button type="button" className={done ? 'key small' : 'key dark small'} aria-label={`${done ? 'Go on with' : 'Start'} ${r.name}`} onClick={() => onExercise({ exercise: null, pick: standIn(data, today, next), place: next, routine: r.id })}>
                       {done ? 'Go on' : 'Start'}
                     </button>
                   ) : (
@@ -65,14 +65,36 @@ export function RoutineSheet({ task, data, onClose }: { task: RoutineTask | null
   // Keeps the form's content while the sheet slides away
   const [form, setForm] = useState<{ task: RoutineTask | null; key: number }>({ task: null, key: 0 })
   if (task && task !== form.task) setForm({ task, key: form.key + 1 })
+  const routine = form.task?.routine ?? null
+  const save = (name: string, exercises: string[]) => {
+    undoable(routine ? 'Changes saved' : `${name} saved`, () => putRoutine({ id: routine?.id, name, exercises }))
+    onClose()
+  }
+  const drop = () => {
+    undoable(`Deleted ${routine!.name}`, () => dropRoutine(routine!.id))
+    onClose()
+  }
   return (
-    <Sheet open={task !== null} title={form.task?.routine ? 'Edit workout' : 'New workout'} onClose={onClose}>
-      {form.task && <RoutineForm key={form.key} task={form.task} data={data} onDone={onClose} />}
+    <Sheet open={task !== null} title={routine ? 'Edit workout' : 'New workout'} onClose={onClose}>
+      {form.task && (
+        <RoutineForm
+          key={form.key}
+          routine={routine}
+          exercises={form.task.exercises}
+          data={data}
+          others={data.routines.filter((r) => r.id !== routine?.id)}
+          onSave={save}
+          drop={routine ? { label: 'Delete this workout', onDrop: drop } : undefined}
+        />
+      )}
     </Sheet>
   )
 }
 
-function RoutineForm({ task: { routine, exercises = [] }, data, onDone }: { task: RoutineTask; data: Data; onDone: () => void }) {
+// `others` can't have the same name. `drop` = the way to get rid of it
+type FormProps = { routine: Routine | null; exercises?: string[]; data: Data; others: Routine[]; onSave: (name: string, exercises: string[]) => void; drop?: { label: string; onDrop: () => void } }
+
+export function RoutineForm({ routine, exercises = [], data, others, onSave, drop }: FormProps) {
   const [name, setName] = useState(routine?.name ?? '')
   const [list, setList] = useState(routine?.exercises ?? exercises.slice(0, MOST_EXERCISES))
   const [problem, setProblem] = useState('')
@@ -84,16 +106,9 @@ function RoutineForm({ task: { routine, exercises = [] }, data, onDone }: { task
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const called = name.replace(/\s+/g, ' ').trim()
-    const wrong = routineProblem(called, list, data.routines.filter((r) => r.id !== routine?.id))
+    const wrong = routineProblem(called, list, others)
     if (wrong) return setProblem(wrong)
-    const made = putRoutine({ id: routine?.id, name: called, exercises: list })
-    showToast(routine ? 'Changes saved' : `${called} saved`, () => (routine ? putRoutine(routine) : dropRoutine(made.id)))
-    onDone()
-  }
-  const remove = () => {
-    dropRoutine(routine!.id)
-    showToast(`Deleted ${routine!.name}`, () => putRoutine(routine!))
-    onDone()
+    onSave(called, list)
   }
   return (
     <form className="food-form" onSubmit={submit} noValidate>
@@ -151,9 +166,9 @@ function RoutineForm({ task: { routine, exercises = [] }, data, onDone }: { task
         <button type="submit" className="key block">
           {routine ? 'Save changes' : 'Save workout'}
         </button>
-        {routine && (
-          <button type="button" className="link danger" onClick={remove}>
-            Delete this workout
+        {drop && (
+          <button type="button" className="link danger" onClick={drop.onDrop}>
+            {drop.label}
           </button>
         )}
       </div>

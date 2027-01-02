@@ -1,17 +1,19 @@
 import { motion } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AskAi } from '../components/AskAi.tsx'
 import { Dock } from '../components/Dock.tsx'
 import { FeelSheet, type FeelTask } from '../components/Feel.tsx'
 import { LogMenu } from '../components/LogMenu.tsx'
 import { Party } from '../components/Party.tsx'
+import { RecapSheet } from '../components/Recap.tsx'
 import { ProfileSheet, type ProfileTask } from '../components/ProfileSheet.tsx'
 import { FoodSheet, type FoodTask } from '../food/FoodSheet.tsx'
 import { accountsConnected, type User } from '../lib/auth.ts'
 import { applyFix, fixFor } from '../lib/correct.ts'
-import { addDays } from '../lib/dates.ts'
-import { loadFriends, shareStreak, useFriends } from '../lib/friends.ts'
-import { goTo, useOpenDay, usePage } from '../lib/page.ts'
+import { addDays, type DateKey } from '../lib/dates.ts'
+import { loadFriends, newCheers, shareStreak, useFriends } from '../lib/friends.ts'
+import { goTo, useOpenDay, usePage, watchRecap } from '../lib/page.ts'
+import { latestRecap } from '../lib/recap.ts'
 import { isAdult, usesWeight } from '../lib/progress.ts'
 import { loadProfile, useProfile } from '../lib/profile.ts'
 import { pastDay } from '../lib/repeat.ts'
@@ -60,6 +62,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
   const [rankUp, setRankUp] = useState<RankUp | null>(null)
   const [weigh, setWeigh] = useState<WeighTask | null>(null)
   const [feel, setFeel] = useState<FeelTask | null>(null)
+  const [recap, setRecap] = useState<DateKey | null>(null) // the Monday of the week you look back on
   const [picked, setPicked] = useState<ProfileTask | null>(null)
   const [later, setLater] = useState(false)
   const [again, setAgain] = useState(false) // answering the first-time questions once more
@@ -81,6 +84,10 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     setArranging(false)
   }
 
+  const lastWeek = useMemo(() => latestRecap(data, today), [data, today])
+  // From the notification on Sunday evening
+  useEffect(() => watchRecap(() => setRecap(lastWeek)), [lastWeek])
+
   const log = useCallback((id: WidgetId) => {
     if (id === 'muscles') setWorkout({ exercise: null })
     else if (id === 'nutrition') setFood({ kind: 'new' })
@@ -94,6 +101,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     else if (to.to === 'exercise') setWorkout(dayOf(data, today).sets.some((s) => s.exercise === to.id) ? { exercise: to.id } : { exercise: null, pick: to.id })
     else if (to.to === 'place') showPiece(to.id)
     else if (to.to === 'page') goTo(to.page)
+    else if (to.to === 'recap') setRecap(lastWeek)
     else setProfile(to.view)
   }
   const closeMenu = useCallback(() => setMenu(false), [])
@@ -107,7 +115,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
     setPicked(task)
     if (!task) setLater(true)
   }
-  const { people } = useFriends()
+  const { people, seen } = useFriends()
   const requests = people?.filter((p) => p.state === 'asked_me').length ?? 0
   // Checks for friends and requests when the app opens or comes back to the front
   useEffect(() => {
@@ -156,10 +164,10 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
   return (
     <main className="shell">
       <Backdrop />
-      <Top page={page} about={about} data={data} editing={editing} onEdit={movable ? setArranging : null} onGo={page === 'food-bank' || page === 'day' ? null : go} onProfile={() => setProfile('menu')} />
+      <Top page={page} about={about} data={data} today={today} editing={editing} onEdit={movable ? setArranging : null} onGo={page === 'food-bank' || page === 'day' ? null : go} onProfile={() => setProfile('menu')} />
       <motion.div key={page} className="page" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
-        {page === 'home' && <Home data={data} today={today} editing={editing} onEdit={setArranging} onOpen={open} onLog={log} onWeigh={() => setWeigh('log')} onFeel={setFeel} />}
-        {page === 'workout' && <Workout data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} onProgress={setProgress} onCardio={setCardio} />}
+        {page === 'home' && <Home data={data} today={today} editing={editing} onEdit={setArranging} onOpen={open} onLog={log} onWeigh={() => setWeigh('log')} onFeel={setFeel} onRecap={setRecap} />}
+        {page === 'workout' && <Workout data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onExercise={setWorkout} onRanks={() => setRanks(true)} onWeigh={setWeigh} onProgress={setProgress} onCardio={setCardio} onRecap={lastWeek ? () => setRecap(lastWeek) : null} />}
         {page === 'diet' && <Diet data={data} today={today} editing={editing} onEdit={setArranging} onLog={log} onFood={setFood} />}
         {page === 'food-bank' && <FoodBank onFood={setFood} />}
         {page === 'day' && past && <Day data={data} day={past} today={today} onLog={log} onFood={setFood} onExercise={setWorkout} onCardio={setCardio} />}
@@ -167,7 +175,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
       </motion.div>
 
       <RestBar floating />
-      <Dock page={page} hidden={editing} plus={plus} requests={requests} about={name} onAdd={() => setMenu(true)} />
+      <Dock page={page} hidden={editing} plus={plus} requests={requests} cheers={newCheers(people ?? [], seen, today)} about={name} onAdd={() => setMenu(true)} />
       <LogMenu
         open={menu}
         anchor={plus}
@@ -256,6 +264,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
         data={data}
         today={today}
       />
+      <RecapSheet week={recap} data={data} today={today} onClose={() => setRecap(null)} />
       <FeelSheet task={feel} onTask={setFeel} data={data} today={today} />
       <RankUpCard up={rankUp} data={data} onClose={() => setRankUp(null)} />
       <ProfileSheet
@@ -269,7 +278,7 @@ export function Shell({ user, onLeave }: { user: User; onLeave: () => void }) {
         data={data}
         onLeave={onLeave}
       />
-      <Party data={data} today={today} paused={menu || widget !== null || food !== null || workout !== null || cardio !== null || progress !== null || profile !== null || ranks || rankUp !== null || weigh !== null || feel !== null || editing} />
+      <Party data={data} today={today} paused={menu || widget !== null || food !== null || workout !== null || cardio !== null || progress !== null || profile !== null || ranks || rankUp !== null || weigh !== null || feel !== null || recap !== null || editing} />
     </main>
   )
 }

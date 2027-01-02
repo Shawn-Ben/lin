@@ -1,0 +1,109 @@
+/* Workout plans: whose turn it is, and the sheet to choose one */
+.plan {
+  display: grid;
+  gap: 18px;
+}
+.plan .rows small,
+.plan-open small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.plan .problem:empty {
+  display: none;
+}
+.plan-after {
+  margin-top: -6px;
+}
+.routine-exercises li > .plan-open {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  text-align: left;
+}
+.plan-open b {
+  font-weight: 600;
+}
+.plan-open small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  -webkit-line-clamp: 2;
+}
+
+.plan-line {
+  margin-top: 14px;
+}
+.plan-line .segmented button {
+  min-width: 0;
+  min-height: 60px;
+  padding: 0 6px;
+}
+/* More workouts than fit next to each other: slide them sideways */
+.plan-line.many {
+  border-radius: var(--radius-key);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.plan-line.many .segmented {
+  grid-auto-columns: minmax(76px, 1fr);
+  width: max-content;
+  min-width: 100%;
+}
+.plan-tab {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+.segmented .on-top:has(.plan-tab) {
+  min-width: 0;
+}
+.plan-name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+}
+.plan-ticks {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 12px;
+}
+.plan-ticks i {
+  flex: 0 1 4px;
+  border-radius: 2px;
+  background: var(--rail);
+  transition: background-color 0.25s linear;
+  transition-delay: calc(var(--i) * 20ms);
+}
+.plan-ticks i.on {
+  background: var(--ember);
+}
+/* On the pill, which has the opposite color of the page */
+.segmented [aria-checked='true'] .plan-ticks i {
+  background: light-dark(rgb(255 255 255 / 0.34), rgb(20 16 14 / 0.24));
+}
+.segmented [aria-checked='true'] .plan-ticks i.on {
+  background: light-dark(#ff7a38, #d1480d);
+}
+.plan-now {
+  margin-top: 20px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.02em * var(--tight));
+}
+.plan-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.plan-done svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ember);
+}

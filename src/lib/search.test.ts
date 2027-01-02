@@ -6,7 +6,7 @@ import { emptyData, type Data } from './store.ts'
 const food = (name: string, type: BankFood['type'] = 'Meat') => ({ id: name, name, type, serving: '100 g', amount: 100, unit: 'g', kcal: 100, protein: 1, carbs: 1, fat: 1 }) as unknown as BankFood
 const FOODS = [food('Chicken breast, cooked'), food('Chicken breast, raw'), food('Egg, boiled', 'Egg'), food('Water spinach', 'Vegetable')]
 const data: Data = { ...emptyData(), dishes: [{ id: 'd', name: 'Lola’s chicken adobo', servings: 4, cooked: null, parts: [] }] }
-const find = (typed: string, change: Partial<Data> = {}, account = true) => searchAll(typed, { data: { ...data, ...change }, foods: FOODS, account })
+const find = (typed: string, change: Partial<Data> = {}, account = true) => searchAll(typed, { data: { ...data, ...change }, today: '2027-01-03', foods: FOODS, account })
 const names = (typed: string, title: string) => find(typed).find((f) => f.title === title)?.hits.map((h) => h.name) ?? []
 
 test('finds foods, dishes and recipes with one word', () => {

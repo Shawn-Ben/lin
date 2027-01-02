@@ -72,7 +72,8 @@ export async function keepReminder() {
 export function watchReminderTaps() {
   const onMessage = (e: MessageEvent) => {
     const page = e.data?.goTo
-    if (page === 'workout' || page === 'home') goTo(page)
+    if (page === 'workout' || page === 'home' || page === 'friends') goTo(page)
+    else if (page === 'recap') location.hash = page // opens on top of Home
   }
   navigator.serviceWorker?.addEventListener('message', onMessage)
   return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
