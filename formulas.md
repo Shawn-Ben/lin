@@ -215,7 +215,7 @@ The paper does not give the age, height or body fat behind the last two rows, so
 
 ### 3.1 Weekly sets per muscle [P: S4]
 
-| Hard sets per muscle per week | Tier | Message |
+| Sets per muscle per week | Tier | Message |
 |---|---|---|
 | under 5 | `low` | Still useful. Adding sets is likely to help. |
 | 5 to 9.5 | `moderate` | Good progress zone. |
@@ -224,7 +224,7 @@ The paper does not give the age, height or body fat behind the last two rows, so
 - Each extra weekly set was linked to about 0.37% more growth.
 - **The three tiers were only a trend (P = 0.074).** Treat them as guidance, not pass or fail.
 - Suggested range: beginners 10–15, trained 10–20 [P: S13]. Above 20, show a recovery warning.
-- Count a set only if RPE ≥ 7: **1 for the main muscle, 0.5 for each helper muscle** [A].
+- Count every set, easy ones too: **1 for the main muscle, 0.5 for each helper muscle** [A]. Until 2 January 2027 only sets from RPE 7 counted. The papers counted hard sets, so a week of easy sets grows less muscle than this number suggests. XP still shows the difference: 10 for a hard set, 2 for an easy one.
 - Helpers count toward the tracked muscle they belong to: front or rear shoulders → shoulders, middle back and lower back → back. Inner thighs are not tracked, so they add nothing [A].
 - One set never counts twice for the same muscle. If a muscle is both main and helper, use 1.
 - Example: 10 pulldown sets and 4 curl sets give back **10** and biceps 4 + 10 × 0.5 = **9**.
@@ -998,9 +998,15 @@ Everything here is an assumption [A], added while building. The approved rules a
 
 ### 13.2 What to train today (11.3)
 
-- Only muscles without a hard set in the last 2 days. At most 5 exercises of 3 sets, which stays under 45 minutes. The goal can change these numbers: see 13.13.
+- Only muscles that weren't trained in the last 2 days. At most 5 exercises of 3 sets, which stays under 45 minutes. The goal can change these numbers: see 13.13.
 - Muscles with the fewest sets this week come first. The aim is 10 sets, or 14 for a muscle the person wants to build. Biceps, triceps, calves and core come a little later, because the big lifts already work the arms.
 - An exercise done in the last 6 weeks is kept (11.4). After that: a region that is still missing, a compound lift, then the stretched position as a tiebreak.
+
+**When someone taps a muscle on the body,** the list shows only that muscle, or that part of it, until they let go of it:
+
+- First its own exercises. When there are fewer than 3, exercises that help that muscle come after them, with a line that says so.
+- Exercises from the last 6 weeks first, then big lifts. Harder ones come last for people who are new to lifting.
+- What was done today stays in the list with a tick. What hurt in the last 14 days is left out.
 
 ### 13.3 Correcting the calorie goal (5.4)
 
@@ -1192,7 +1198,7 @@ Upper, Core, Legs is there for people who want it. It trains the upper body once
 a workout counts when at least half of its exercises were done that day, also when they were logged without the plan
 next = the one after the last workout that counted
 picking another one for today → the plan goes on after that one
-most of its muscles did hard sets yesterday → say that resting is fine
+most of its muscles were trained yesterday → say that resting is fine
 ```
 
 **Filling a workout** [A]. Every kind of day is a list of muscles, the most important first. For each one the app takes the exercise that fits best:
@@ -1206,7 +1212,7 @@ never: no gear for it, hurt in the last 14 days, twice in one workout
 - Exercises that are harder to learn are only for people who did them before, or when a muscle would be left out otherwise.
 - A muscle someone wants to build moves up 3 places and gets one more exercise when there is room.
 - A workout has one exercise more than 13.13 gives for the goal (5 or 6), and not that extra one from 6 workouts a week. With 3 sets each that is about 45 minutes: 45 seconds for a set, and the rest time from Settings.
-- More than 20 hard sets a week for a muscle → a note about recovery (3.1). Only 6 days of Push, Pull, Legs gets there, for the shoulders.
+- More than 20 sets a week for a muscle → a note about recovery (3.1). Only 6 days of Push, Pull, Legs gets there, for the shoulders.
 
 ### 13.21 Losing XP, and the redemption streak
 

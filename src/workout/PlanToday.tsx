@@ -25,6 +25,8 @@ export function PlanToday({ data, today, turn: { at, now, done, next, round }, o
   const first = nextIn(now, data, today)
   const start = (place: string): WorkoutTask => ({ exercise: null, pick: standIn(data, today, place), place, routine: now.id })
   const tired = useMemo(() => (done ? [] : tiredFor(data, today, now)), [data, today, now, done])
+  // What is there now: the exercise itself, or what you swapped it for
+  const shown = (place: string) => [place, standIn(data, today, place)].find((e) => dayOf(data, today).sets.some((s) => s.exercise === e)) ?? standIn(data, today, place)
   const count = now.exercises.length
   const about = `${count} ${count === 1 ? 'exercise' : 'exercises'}, about ${minutesOf(data, now.exercises.map((e) => standIn(data, today, e)), today)} minutes.`
   // With many workouts the row slides, so bring today's into view
@@ -66,14 +68,14 @@ export function PlanToday({ data, today, turn: { at, now, done, next, round }, o
           : done
             ? `${done} of ${count} done.${then}`
             : tired.length
-              ? `Your ${list(tired)} did hard sets yesterday. You can rest today: ${now.name} stays next in line.`
+              ? `You trained your ${list(tired)} yesterday. You can rest today: ${now.name} stays next in line.`
               : about + then}
       </p>
       <ul className="rows">
         <AnimatePresence initial={false} mode="popLayout">
           {now.exercises.map((place) => (
             <motion.li key={`${now.id} ${place}`} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={settle}>
-              <Row data={data} today={today} place={place} onOpen={onExercise} task={start(place)} />
+              <ExerciseRow data={data} today={today} id={shown(place)} onOpen={onExercise} task={start(place)} />
             </motion.li>
           ))}
           <CardioRow key="move" data={data} today={today} onCardio={onCardio} />
@@ -104,9 +106,9 @@ function Tab({ name, count, on }: { name: string; count: number; on: number }) {
   )
 }
 
-function Row({ data, today, place, task, onOpen }: { data: Data; today: DateKey; place: string; task: WorkoutTask; onOpen: (task: WorkoutTask) => void }) {
+// `helps` = why it's in the list, when it mainly trains another muscle
+export function ExerciseRow({ data, today, id, task, helps, onOpen }: { data: Data; today: DateKey; id: string; task: WorkoutTask; helps?: string; onOpen: (task: WorkoutTask) => void }) {
   const day = dayOf(data, today)
-  const id = [place, standIn(data, today, place)].find((e) => day.sets.some((s) => s.exercise === e)) ?? task.pick!
   const sets = day.sets.filter((s) => s.exercise === id)
   const known = nextFor(data, id, today)
   const e: Exercise | undefined = exerciseOf(id)
@@ -115,7 +117,7 @@ function Row({ data, today, place, task, onOpen }: { data: Data; today: DateKey;
     <button type="button" className="row" onClick={() => onOpen(sets.length ? { exercise: id } : task)}>
       <span>
         <b>{e?.name ?? id}</b>
-        {e && PARTS[e.main].some((p) => p.id === e.part) && <small>{fullPart(e.main, e.part)}</small>}
+        {e && PARTS[e.main].some((p) => p.id === e.part) && <small>{fullPart(e.main, e.part)}{helps && `, and also your ${helps}`}</small>}
         <small>{sets.length ? describeSets(id, sets) : hurts(data, id, today) ? 'It hurt you lately. Open it and tap Swap' : e && isHard(data, e, today) ? 'Harder to learn, so start light or ask a coach' : adviceOn(id, known?.next ?? null, known?.last ?? null)}</small>
       </span>
       <strong className={sets.length ? 'plan-done' : undefined}>

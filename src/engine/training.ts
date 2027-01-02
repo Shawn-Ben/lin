@@ -81,5 +81,5 @@ export const WITHOUT_GEAR = ['push_up', 'pull_up', 'bulgarian_split_squat', 'hip
 export const BODYWEIGHT = [...WITHOUT_GEAR, 'chest_dip', 'back_extension'] // the last two need a bar or a bench
 export const TIMED = ['plank', 'side_plank'] // counted in seconds instead of reps
 
-export const WEEKLY_AIM = 10 // hard sets per muscle (section 3.1)
+export const WEEKLY_AIM = 10 // sets per muscle (section 3.1)
 export const WANTED_AIM = 14 // for a muscle someone wants to build

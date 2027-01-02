@@ -5,7 +5,7 @@ import { partSets } from '../engine/volume.ts'
 import { show } from '../lib/number.ts'
 import type { DoneSet, OwnExercise } from '../lib/store.ts'
 
-// The specific muscles in a group, with this week's hard sets and what trains each one
+// The specific muscles in a group, with this week's sets and what trains each one
 export function Parts({ group, week, own, single, onPick }: { group: Muscle; week: DoneSet[]; own: OwnExercise[]; single: string | null; onPick: (part: string) => void }) {
   const { of, loose } = partSets(week, group, [...EXERCISES, ...own])
   const listed = [...EXERCISES, ...own.filter((e) => !e.gone)]

@@ -20,10 +20,10 @@ test('levels come from all logged sets, and can be read for an earlier day', () 
 test('the weekly cap counts per calendar week, across days', () => {
   expect(levelsOf(withDays({ '2026-12-28': { sets: Array(15).fill(bench) }, '2026-12-30': { sets: Array(15).fill(bench) } }), SATURDAY).of.chest.xp).toBe(200)
 })
-test('a muscle is rested after 2 days, and easy sets do not count', () => {
+test('a muscle is rested after 2 days, and easy sets count too', () => {
   const rest = restOf(withDays({ '2026-12-30': { sets: [bench] }, '2027-01-01': { sets: [{ ...bench, main: 'back', helpers: ['biceps'] }, { ...bench, main: 'core', helpers: [], rpe: 5 }] } }), SATURDAY)
-  expect(rest).toMatchObject({ chest: 3, triceps: 3, back: 1, biceps: 1, core: null })
-  expect([rest.chest, rest.back, rest.core].map(isRested)).toEqual([true, false, true])
+  expect(rest).toMatchObject({ chest: 3, triceps: 3, back: 1, biceps: 1, core: 1 })
+  expect([rest.chest, rest.back, rest.core].map(isRested)).toEqual([true, false, false])
 })
 test('week streaks: this week does not break it, a missed week does', () => {
   const data = withDays({}, { trainWeeks: ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-21'] })

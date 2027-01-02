@@ -4,7 +4,7 @@ import { WANTED_AIM, WEEKLY_AIM } from './training.ts'
 export type Aim = 'lose' | 'lose_build' | 'keep' | 'gain' | 'build' | 'gain_build'
 
 export type Training = {
-  sets: number // hard sets a week for each muscle
+  sets: number // sets a week for each muscle
   wanted: number // the same, for a muscle someone wants to build
   exercises: number // in one workout
   extra: number // how many big lifts get a 4th set. Never more than 2, so a workout stays around 45 minutes

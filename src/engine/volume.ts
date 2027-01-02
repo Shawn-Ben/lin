@@ -1,6 +1,7 @@
 import { EXERCISES, MUSCLES, PARTS, type Exercise, type Muscle } from './exercises.ts'
 
 // Weekly sets per muscle: formulas.md section 3.1
+// Every set counts, however hard it was. Only XP and the one-rep max look at this.
 export const HARD_SET_MIN_RPE = 7
 export const HELPER_CREDIT = 0.5
 
@@ -9,8 +10,7 @@ export type Tier = 'low' | 'moderate' | 'high'
 
 export function weeklySets(sets: LoggedSet[]): Record<Muscle, number> {
   const total = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>
-  for (const { main, helpers, rpe } of sets) {
-    if (rpe < HARD_SET_MIN_RPE) continue
+  for (const { main, helpers } of sets) {
     total[main] += 1
     for (const m of new Set(helpers)) if (m !== main) total[m] += HELPER_CREDIT
   }
@@ -25,8 +25,7 @@ export function volumeTier(sets: number): Tier {
 export function partSets(sets: (LoggedSet & { exercise: string })[], group: Muscle, all: Exercise[] = EXERCISES): { of: Record<string, number>; loose: number } {
   const of = Object.fromEntries(PARTS[group].map((p) => [p.id, 0]))
   let loose = 0
-  for (const { exercise, main, helpers, rpe } of sets) {
-    if (rpe < HARD_SET_MIN_RPE) continue
+  for (const { exercise, main, helpers } of sets) {
     const known = all.find((e) => e.id === exercise)
     const helped = main === group || helpers.includes(group) ? known?.helps?.[group] : undefined
     // Someone's own exercise can move to another muscle later. Sets from before that stay where they were counted.

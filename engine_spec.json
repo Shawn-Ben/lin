@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:fitness-app:engine-spec:0.4.0",
+  "$id": "urn:fitness-app:engine-spec:0.5.0",
   "title": "Fitness app calculation engine",
   "description": "Inputs and outputs for each engine module. Formulas and rules are in formulas.md. Module schemas are at #/modules/<name>/input and /output.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "approved",
   "units": "metric",
   "sources": {
@@ -3181,7 +3181,7 @@
               "additionalProperties": false,
               "required": [
                 "muscle",
-                "hardSets",
+                "weeklySets",
                 "tier",
                 "suggestedRange"
               ],
@@ -3189,7 +3189,7 @@
                 "muscle": {
                   "$ref": "#/$defs/muscle"
                 },
-                "hardSets": {
+                "weeklySets": {
                   "type": "number",
                   "minimum": 0,
                   "maximum": 200,
@@ -3266,7 +3266,7 @@
             "muscles": [
               {
                 "muscle": "chest",
-                "hardSets": 6,
+                "weeklySets": 7,
                 "tier": "moderate",
                 "suggestedRange": [
                   10,
@@ -3377,7 +3377,7 @@
             "muscles": [
               {
                 "muscle": "back",
-                "hardSets": 10,
+                "weeklySets": 10,
                 "tier": "high",
                 "suggestedRange": [
                   10,
@@ -3386,7 +3386,7 @@
               },
               {
                 "muscle": "biceps",
-                "hardSets": 9,
+                "weeklySets": 9,
                 "tier": "moderate",
                 "suggestedRange": [
                   10,
@@ -3502,8 +3502,8 @@
             "muscles": [
               {
                 "muscle": "back",
-                "hardSets": 9,
-                "tier": "moderate",
+                "weeklySets": 10,
+                "tier": "high",
                 "suggestedRange": [
                   10,
                   15
@@ -3511,8 +3511,8 @@
               },
               {
                 "muscle": "biceps",
-                "hardSets": 4.5,
-                "tier": "low",
+                "weeklySets": 5,
+                "tier": "moderate",
                 "suggestedRange": [
                   10,
                   15
@@ -3520,7 +3520,7 @@
               },
               {
                 "muscle": "shoulders",
-                "hardSets": 2,
+                "weeklySets": 2,
                 "tier": "low",
                 "suggestedRange": [
                   10,
@@ -3529,7 +3529,7 @@
               },
               {
                 "muscle": "triceps",
-                "hardSets": 1,
+                "weeklySets": 1,
                 "tier": "low",
                 "suggestedRange": [
                   10,

@@ -23,7 +23,7 @@ export const WIDGETS: WidgetInfo[] = [
   { id: 'workout', name: 'Exercise', about: 'Active minutes today', sizes: ['small', 'wide'], target: 'workout', streak: true, unit: 'min', left: (x) => `${n(x)} min of exercise` },
   { id: 'sleep', name: 'Sleep', about: 'Last night, and the past week', sizes: ['small', 'wide'], target: 'sleep', streak: true, unit: 'h', left: (x) => `${n(x)} h of sleep` },
   { id: 'weight', name: 'Weight trend', about: 'A smooth line through your weigh-ins', sizes: ['wide', 'small'], streak: false, unit: 'kg', left: () => '' },
-  { id: 'muscles', name: 'Muscle sets', about: 'Hard sets per muscle this week', sizes: ['large', 'small'], streak: false, unit: 'sets', left: () => '' },
+  { id: 'muscles', name: 'Muscle sets', about: 'Sets per muscle this week', sizes: ['large', 'small'], streak: false, unit: 'sets', left: () => '' },
 ]
 
 export const infoOf = (id: WidgetId) => WIDGETS.find((w) => w.id === id)!

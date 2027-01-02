@@ -83,6 +83,8 @@ Levels are worked out from the sets that were logged, so nothing extra is saved.
 - `RANKS` is the list of ranks and the level each one starts at.
 - `HARD` and `EASY` are the XP for one set. Helping muscles get half.
 - A week without a goal takes 50 XP off the overall level, and 3 days in a row win half of it back. That is in `src/lib/stake.ts`. The notification on day 6 uses the same rules in the newest `due_now()` in `supabase/migrations`, so change both.
+- Every set counts toward the week, easy ones too. Only XP looks at how hard it was.
+- Tapping a muscle on the body fills "What to train" with exercises for it: `exercisesFor` in `src/lib/suggest.ts`.
 - `xpToReach` decides how slow it is. Now it takes about a year of 10 hard sets a week per muscle to reach Gold.
 
 The body is made by two scripts, not by hand. To change it:

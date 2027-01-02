@@ -19,6 +19,7 @@ import type { WorkoutTask } from '../workout/ExerciseSheet.tsx'
 import { PlanSheet, type PlanTask } from '../workout/PlanSheet.tsx'
 import { PlanToday } from '../workout/PlanToday.tsx'
 import { ProgressList } from '../workout/Progress.tsx'
+import { TrainMuscle } from '../workout/TrainMuscle.tsx'
 import { TrainToday } from '../workout/TrainToday.tsx'
 import { RoutineList, RoutineSheet, type RoutineTask } from '../workout/Routines.tsx'
 import { MOST_ROUTINES, sameExercises } from '../workout/routines.ts'
@@ -124,7 +125,16 @@ export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRan
   )
   const pieces: Piece[] = [
     { ...list('level'), body: levels.card },
-    { ...list('train'), body: turn ? <PlanToday data={data} today={today} turn={turn} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('yours')} /> : <TrainToday data={data} today={today} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('choose')} /> },
+    {
+      ...list('train'),
+      body: levels.picked ? (
+        <TrainMuscle data={data} today={today} {...levels.picked} back={turn ? 'Your plan' : 'Show all'} onBack={levels.letGo} onExercise={onExercise} />
+      ) : turn ? (
+        <PlanToday data={data} today={today} turn={turn} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('yours')} />
+      ) : (
+        <TrainToday data={data} today={today} onExercise={onExercise} onCardio={onCardio} onPlan={() => setPlan('choose')} />
+      ),
+    },
     { ...list('today'), body: todayList },
     { ...list('routines'), body: <RoutineList data={data} today={today} onExercise={onExercise} onTask={setRoutine} /> },
     { ...list('muscle-levels'), body: levels.muscles },

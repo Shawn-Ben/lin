@@ -180,7 +180,7 @@ function Look({ id, data, today, draft, gear, aiming, problem, onDraft, onGear, 
       )}
       {much.length > 0 && (
         <p className="note">
-          With {week} workouts a week, your {list(much)} {much.length === 1 && !much[0].endsWith('s') ? 'gets' : 'get'} more than 20 hard sets. Skip an exercise when {much.length === 1 && !much[0].endsWith('s') ? 'it’s' : 'they’re'} still sore.
+          With {week} workouts a week, your {list(much)} {much.length === 1 && !much[0].endsWith('s') ? 'gets' : 'get'} more than 20 sets. Skip an exercise when {much.length === 1 && !much[0].endsWith('s') ? 'it’s' : 'they’re'} still sore.
         </p>
       )}
       {!own && aim !== data.trainDays && (

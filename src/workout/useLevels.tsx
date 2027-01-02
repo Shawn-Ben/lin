@@ -95,7 +95,7 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
             </p>
             <LevelProgress level={shown} />
             <p className="level-note">
-              {lastTrained(rest[picked])}. {show(sets[picked])} {sets[picked] === 1 ? 'hard set' : 'hard sets'} this week.
+              {lastTrained(rest[picked])}. {show(sets[picked])} {sets[picked] === 1 ? 'set' : 'sets'} this week.
             </p>
           </>
         ) : view === 'levels' ? (
@@ -109,7 +109,7 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
               'Every muscle is rested. Train whatever you like today.'
             ) : (
               <>
-                Give these a break: <b>{list(resting)}</b>. A muscle usually needs about 2 days after hard sets. The glowing ones are ready.
+                Give these a break: <b>{list(resting)}</b>. A muscle usually needs about 2 days after training. The glowing ones are ready.
               </>
             )}
           </p>
@@ -185,5 +185,5 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
       </ul>
     </section>
   )
-  return { card, muscles }
+  return { card, muscles, picked: picked && { muscle: picked, part: single }, letGo: () => pick(null) }
 }

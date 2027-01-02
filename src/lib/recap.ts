@@ -1,5 +1,5 @@
 import { MUSCLES, type Muscle } from '../engine/exercises.ts'
-import { HARD_SET_MIN_RPE, weeklySets } from '../engine/volume.ts'
+import { weeklySets } from '../engine/volume.ts'
 import { addDays, fromKey, MONTHS, weekday, weekOf, type DateKey } from './dates.ts'
 import { exerciseOf } from './exercises.ts'
 import { historyOf, isNewBest } from './history.ts'
@@ -14,8 +14,8 @@ export type Recap = {
   workouts: number
   before: number | null // workouts the week before; null when nothing was logged then
   reached: boolean // the weekly workout goal
-  hardSets: number
-  most: Muscle[] // the muscles with the most hard sets, two at most
+  sets: number
+  most: Muscle[] // the muscles with the most sets, two at most
   kcal: Average | null
   protein: Average | null
   proteinDays: number // how often the protein goal was reached
@@ -63,7 +63,7 @@ export function recapOf(data: Data, monday: DateKey, today: DateKey): Recap | nu
     workouts: trained.filter(Boolean).length,
     before: last.some(logged) ? last.filter(isWorkout).length : null,
     reached: data.trainWeeks.includes(monday),
-    hardSets: sets.filter((s) => s.rpe >= HARD_SET_MIN_RPE).length,
+    sets: sets.length,
     most: MUSCLES.filter((m) => perMuscle[m] > 0).sort((a, b) => perMuscle[b] - perMuscle[a]).slice(0, 2),
     kcal: numbers ? average((d) => d.kcal) : null,
     protein: average((d) => d.protein),

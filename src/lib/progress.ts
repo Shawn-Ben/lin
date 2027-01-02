@@ -1,7 +1,6 @@
 import { MUSCLES, type Muscle } from '../engine/exercises.ts'
 import { heatOf, levelOf, overallXp, xpFrom, type Level, type Xp } from '../engine/levels.ts'
 import { bmi, type Sex } from '../engine/plan.ts'
-import { HARD_SET_MIN_RPE } from '../engine/volume.ts'
 import type { Answers } from './answers.ts'
 import { addDays, fromKey, weekday, weekOf, type DateKey } from './dates.ts'
 import { stakeOf, type Stake } from './stake.ts'
@@ -34,12 +33,12 @@ export function levelsOf(data: Data, day: DateKey): Levels {
   return { overall: levelOf(Math.max(0, overallXp(xp) - stakeFor(data, day).gone)), of, heat: MUSCLES.map((m) => heatOf(of[m])) }
 }
 
-// Days since each muscle last did a hard set, as the main muscle or as a helper. null = never
+// Days since each muscle last did a set, as the main muscle or as a helper. null = never
 export function restOf(data: Data, today: DateKey): Record<Muscle, number | null> {
   const rest = Object.fromEntries(MUSCLES.map((m) => [m, null])) as Record<Muscle, number | null>
   for (const day of Object.keys(data.days).filter((d) => d <= today).sort()) {
     const ago = Math.round((fromKey(today).getTime() - fromKey(day).getTime()) / 86_400_000)
-    for (const { main, helpers, rpe } of data.days[day].sets) if (rpe >= HARD_SET_MIN_RPE) for (const m of [main, ...helpers]) rest[m] = ago
+    for (const { main, helpers } of data.days[day].sets) for (const m of [main, ...helpers]) rest[m] = ago
   }
   return rest
 }

@@ -122,7 +122,7 @@ export function OwnForm({ id, data, onDone, onUndone }: { id: string | null; dat
       </div>
       {main && (
         <p className="note">
-          A hard set counts as 1 for {main}
+          A set counts as 1 for {main}
           {helping.length > 0 && `, and 0.5 for ${list(helping)}`}.
         </p>
       )}

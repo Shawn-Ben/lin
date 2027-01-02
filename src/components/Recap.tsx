@@ -105,7 +105,7 @@ export function RecapSheet({ week, data, today, onClose }: { week: DateKey | nul
 }
 
 function Whole({ recap }: { recap: Recap }) {
-  const { trained, workouts, before, reached, hardSets, most, kcal, protein, proteinDays, steps, water, sleep, weight, bests, unfinished } = recap
+  const { trained, workouts, before, reached, sets, most, kcal, protein, proteinDays, steps, water, sleep, weight, bests, unfinished } = recap
   const more = before === null ? 0 : workouts - before
   const daily = [
     kcal && ['Calories', `${show(kcal.amount, 0)} kcal`, kcal],
@@ -133,9 +133,9 @@ function Whole({ recap }: { recap: Recap }) {
             </li>
           ))}
         </ul>
-        {hardSets > 0 && (
+        {sets > 0 && (
           <p className="note">
-            {many(hardSets, 'hard set')}, most of them for your {list(most)}.
+            {many(sets, 'set')}, most of them for your {list(most)}.
           </p>
         )}
       </section>

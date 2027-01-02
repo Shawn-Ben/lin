@@ -24,26 +24,17 @@ export function TrainToday({ data, today, onExercise, onCardio, onPlan }: Props)
       <h2 id="train-title">What to train</h2>
       <p className="train-why">
         {resting && !done
-          ? 'Every muscle did hard sets in the last 2 days. Rest today, or go for a walk.'
+          ? 'You trained every muscle in the last 2 days. Rest today, or go for a walk.'
           : done >= most
             ? 'That’s a full workout. Eat some protein and rest.'
             : picks.length === 0
               ? done || data.gear === 'gym'
-                ? 'You have enough hard sets for this week. Rest counts too.'
+                ? 'You have enough sets for this week. Rest counts too.'
                 : 'Nothing that fits today. Try the gym list, or rest.'
               : `${done ? 'Next up' : 'Rested and ready'}: ${list(muscles)}.`}{' '}
         {aim && picks.length > 0 && !done && WHY_TRAIN[aim]}
       </p>
-      <Segmented<Gear>
-        label="What you can use"
-        value={data.gear}
-        onChange={(gear) => undoable(gear === 'gym' ? 'Showing gym exercises' : gear === 'dumbbells' ? 'Showing dumbbell exercises' : 'Showing exercises without gear', () => setData((d) => ({ ...d, gear })), { steps: 'gear' })}
-        options={[
-          { id: 'gym', label: 'Gym' },
-          { id: 'dumbbells', label: 'Dumbbells' },
-          { id: 'none', label: 'No gear' },
-        ]}
-      />
+      <GearKeys gear={data.gear} />
       <ul className="rows">
         <AnimatePresence initial={false} mode="popLayout">
           {picks.map((p) => (
@@ -58,6 +49,21 @@ export function TrainToday({ data, today, onExercise, onCardio, onPlan }: Props)
         Choose workout plan
       </button>
     </section>
+  )
+}
+
+export function GearKeys({ gear }: { gear: Gear }) {
+  return (
+    <Segmented<Gear>
+      label="What you can use"
+      value={gear}
+      onChange={(next) => undoable(next === 'gym' ? 'Showing gym exercises' : next === 'dumbbells' ? 'Showing dumbbell exercises' : 'Showing exercises without gear', () => setData((d) => ({ ...d, gear: next })), { steps: 'gear' })}
+      options={[
+        { id: 'gym', label: 'Gym' },
+        { id: 'dumbbells', label: 'Dumbbells' },
+        { id: 'none', label: 'No gear' },
+      ]}
+    />
   )
 }
 

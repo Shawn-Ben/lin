@@ -94,7 +94,7 @@ export function fillSplit(data: Data, today: DateKey, id: Exclude<SplitId, 'own'
 // How many workouts a week fit a plan, as close as possible to what someone does now
 export const daysFor = (id: SplitId, now: number) => (id === 'own' ? now : SPLITS[id].days.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)))
 
-// Muscles that would get more than 20 hard sets a week. Above that, recovering gets hard (formulas.md section 3.1).
+// Muscles that would get more than 20 sets a week. Above that, recovering gets hard (formulas.md section 3.1).
 const PLENTY = 20
 export function overdone(data: Data, workouts: Routine[], week: number): Muscle[] {
   const all = allExercises(data)
@@ -145,7 +145,7 @@ export function turnOf(data: Data, today: DateKey): Turn | null {
   return { at, now: all[at], done: doneIn(all[at], data, today), next: all[(at + 1) % all.length], round: round.filter((i) => i !== at) }
 }
 
-// The muscles of a workout that did hard sets yesterday, when that is most of it
+// The muscles of a workout that were trained yesterday, when that is most of it
 export function tiredFor(data: Data, today: DateKey, workout: Routine): Muscle[] {
   const before = Object.fromEntries(Object.entries(data.days).filter(([d]) => d < today && d >= addDays(today, -3)))
   const rest = restOf({ ...data, days: before }, today)

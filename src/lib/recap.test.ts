@@ -22,7 +22,7 @@ const WEEK = make({
 test('counts workouts, and averages only the days you logged', () => {
   const r = recapOf(WEEK, MON, '2027-01-04')!
   expect(r.trained).toEqual([true, false, true, false, false, false, false])
-  expect([r.workouts, r.before, r.hardSets]).toEqual([2, 1, 6])
+  expect([r.workouts, r.before, r.sets]).toEqual([2, 1, 6])
   expect(r.kcal).toEqual({ amount: (2000 + 1800 + 300) / 3, days: 3 })
   expect(r.water).toEqual({ amount: 2000, days: 1 })
   expect(r.sleep).toBe(null)

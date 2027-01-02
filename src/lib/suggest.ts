@@ -1,6 +1,6 @@
 import { MUSCLES, type Exercise, type Muscle } from '../engine/exercises.ts'
 import { DETAILS, nextLoad, WITH_DUMBBELLS, WITHOUT_GEAR, type Detail, type Next, type Session } from '../engine/training.ts'
-import { HARD_SET_MIN_RPE, HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
+import { HELPER_CREDIT, weeklySets } from '../engine/volume.ts'
 import { addDays, weekOf, type DateKey } from './dates.ts'
 import { allExercises, isTimed } from './exercises.ts'
 import { trainingOf } from './newPlan.ts'
@@ -64,7 +64,7 @@ export function suggest(data: Data, today: DateKey): Suggested {
   const sets = weeklySets(setsThisWeek(data, today))
   const beginner = isBeginner(data, today)
   const recent = new Set(Object.keys(data.days).filter((d) => d > addDays(today, -KEEP)).flatMap((d) => data.days[d].sets.map((s) => s.exercise)))
-  const thisWeek = new Set(weekOf(today).flatMap((d) => dayOf(data, d).sets.filter((s) => s.rpe >= HARD_SET_MIN_RPE).map((s) => s.exercise)))
+  const thisWeek = new Set(weekOf(today).flatMap((d) => dayOf(data, d).sets.map((s) => s.exercise)))
   const all = allExercises(data)
   const fits = (e: Exercise) =>
     canDo(data, e.id, data.gear) && !doneToday.includes(e.id) && !hurts(data, e.id, today) && (!beginner || detailOf(e).level === 'beginner' || recent.has(e.id))
@@ -105,4 +105,17 @@ export function suggest(data: Data, today: DateKey): Suggested {
     most: goal.exercises,
     resting: free.length === 0,
   }
+}
+
+// Everything for one muscle, for when someone taps it on the body. What was done today stays in the list.
+const ENOUGH = 3
+export function exercisesFor(data: Data, today: DateKey, muscle: Muscle, part: string | null): Exercise[] {
+  const done = new Set(dayOf(data, today).sets.map((s) => s.exercise))
+  const all = allExercises(data).filter((e) => done.has(e.id) || (canDo(data, e.id, data.gear) && !hurts(data, e.id, today)))
+  const worth = (e: Exercise) => (isHard(data, e, today) ? -5 : 0) + (isRecent(data, e.id, today) ? 3 : 0) + (detailOf(e).compound ? 1.5 : 0) + (detailOf(e).stretched ? 0.3 : 0)
+  const best = (list: Exercise[]) => list.sort((a, b) => worth(b) - worth(a))
+  const own = best(all.filter((e) => e.main === muscle && (!part || e.part === part)))
+  // Exercises that only help that muscle are for when there is little else
+  const help = best(all.filter((e) => e.main !== muscle && (part ? e.helps?.[muscle] === part : e.helpers.includes(muscle))))
+  return own.length < ENOUGH ? [...own, ...help.slice(0, ENOUGH)] : own
 }

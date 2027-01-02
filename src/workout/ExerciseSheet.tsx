@@ -30,7 +30,7 @@ import { WarmUp } from './WarmUp.tsx'
 import { amountOf, describeNext, describeSets, list, partName, title } from './words.ts'
 import './workout.css'
 
-const EFFORT = { easy: 5, hard: 8, max: 10 } // RPE. Only 7 and up counts as a hard set (spec section 3.1)
+const EFFORT = { easy: 5, hard: 8, max: 10 } // RPE. From 7 on a set is hard: that gives more XP (formulas.md section 3.1)
 type Effort = keyof typeof EFFORT
 const effortOf = (rpe: number): Effort => (rpe < 7 ? 'easy' : rpe < 10 ? 'hard' : 'max')
 
@@ -416,9 +416,7 @@ function Form({ start, pick: picked, place: turn, sets = 1, routine, data, day, 
         />
       </div>
       <p className="note">
-        {effort === 'easy'
-          ? 'Easy sets don’t count toward your weekly total. A hard set leaves you 3 reps or fewer from failure.'
-          : `Counts as ${count} for ${main} (${partName(main, part)})${helping.length ? `, and ${count / 2} for ${list(helping)}` : ''}.`}
+        Counts as {count} for {main} ({partName(main, part)}){helping.length > 0 && `, and ${count / 2} for ${list(helping)}`}.{effort === 'easy' && ' Easy sets give less XP. A hard one leaves you 3 reps or fewer from failure.'}
       </p>
       <label className="ask-tick">
         <input type="checkbox" checked={hurt} onChange={(e) => setHurt(e.target.checked)} />
