@@ -4,6 +4,7 @@ import { BodyFigure } from '../body/BodyFigure.tsx'
 import { PartyBox } from '../components/Party.tsx'
 import { MUSCLES } from '../engine/exercises.ts'
 import { RANKS } from '../engine/levels.ts'
+import type { DateKey } from '../lib/dates.ts'
 import { show } from '../lib/number.ts'
 import { figureOf, levelsOf } from '../lib/progress.ts'
 import type { Data } from '../lib/store.ts'
@@ -11,7 +12,7 @@ import type { RankUp } from './rankUp.ts'
 import { list, title } from './words.ts'
 import './levels.css'
 
-export function RankUpCard({ up, data, onClose }: { up: RankUp | null; data: Data; onClose: () => void }) {
+export function RankUpCard({ up, data, today, onClose }: { up: RankUp | null; data: Data; today: DateKey; onClose: () => void }) {
   // Waits until the exercise sheet has slid away
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -22,13 +23,13 @@ export function RankUpCard({ up, data, onClose }: { up: RankUp | null; data: Dat
       setReady(false)
     }
   }, [up])
-  return <AnimatePresence>{up && ready && <Card up={up} data={data} onClose={onClose} />}</AnimatePresence>
+  return <AnimatePresence>{up && ready && <Card up={up} data={data} today={today} onClose={onClose} />}</AnimatePresence>
 }
 
 const BEHIND = ['back', 'triceps', 'hamstrings', 'glutes', 'calves']
 
-function Card({ up, data, onClose }: { up: RankUp; data: Data; onClose: () => void }) {
-  const levels = useMemo(() => levelsOf(data), [data])
+function Card({ up, data, today, onClose }: { up: RankUp; data: Data; today: DateKey; onClose: () => void }) {
+  const levels = useMemo(() => levelsOf(data, today), [data, today])
   const lit = [up.who, ...up.also]
   // Only what just moved up glows
   const heat = up.who === 'overall' ? levels.heat : MUSCLES.map((m) => (lit.includes(m) ? 0.75 : 0))

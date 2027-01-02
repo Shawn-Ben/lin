@@ -4,6 +4,7 @@ import { BodyFigure } from '../body/BodyFigure.tsx'
 import { Dots } from '../components/Dots.tsx'
 import { ChevronRight, Target, Turn } from '../components/Icons.tsx'
 import { Segmented } from '../components/Segmented.tsx'
+import { Redemption } from '../components/Stake.tsx'
 import { Ticks } from '../components/Ticks.tsx'
 import { HIDDEN, MUSCLES, type Muscle } from '../engine/exercises.ts'
 import { RANKS } from '../engine/levels.ts'
@@ -11,7 +12,7 @@ import { weeklySets } from '../engine/volume.ts'
 import type { DateKey } from '../lib/dates.ts'
 import { calm, settle } from '../lib/motion.ts'
 import { show } from '../lib/number.ts'
-import { answersOf, figureOf, isRested, levelsOf, restOf } from '../lib/progress.ts'
+import { answersOf, figureOf, isRested, levelsOf, restOf, stakeFor } from '../lib/progress.ts'
 import { setsThisWeek, type Data } from '../lib/store.ts'
 import { LevelProgress, Parts } from './Parts.tsx'
 import { list, title } from './words.ts'
@@ -31,8 +32,9 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
   const [picked, setPicked] = useState<Muscle | null>(null)
   const [single, setSingle] = useState<string | null>(null) // one muscle inside the picked group
 
-  const levels = useMemo(() => levelsOf(data), [data])
+  const levels = useMemo(() => levelsOf(data, today), [data, today])
   const rest = useMemo(() => restOf(data, today), [data, today])
+  const { redeem } = useMemo(() => stakeFor(data, today), [data, today])
   const figure = figureOf(data)
   const heat = useMemo(() => (view === 'levels' ? levels.heat : MUSCLES.map((m) => (isRested(rest[m]) ? 0.62 : rest[m] === 1 ? 0.2 : 0))), [view, levels, rest])
   const week = setsThisWeek(data, today)
@@ -120,6 +122,7 @@ export function useLevels({ data, today, onRanks, onCompare, onWeigh }: Props) {
           </motion.div>
         )}
       </AnimatePresence>
+      <Redemption redeem={redeem} />
 
       <Segmented
         label="What the glow shows"

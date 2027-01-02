@@ -4,11 +4,13 @@
 const about = (id) =>
   id === 'streak'
     ? ['Reach one goal today to keep it going.', 'home']
-    : id === 'recap'
-      ? ['See your workouts, averages and personal bests.', 'recap']
-      : id.startsWith('cheer-')
-        ? ['Tap to cheer back.', 'friends']
-        : ['Tap to open Lin.', 'home']
+    : id === 'xp'
+      ? ['You haven’t reached one in 6 days. Any goal before tomorrow ends is enough.', 'home']
+      : id === 'recap'
+        ? ['See your workouts, averages and personal bests.', 'recap']
+        : id.startsWith('cheer-')
+          ? ['Tap to cheer back.', 'friends']
+          : ['Tap to open Lin.', 'home']
 
 self.addEventListener('push', (event) => {
   let sent = null

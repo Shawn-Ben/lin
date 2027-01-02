@@ -227,11 +227,11 @@ function Form({ start, pick: picked, place: turn, sets = 1, routine, data, day, 
     if (missing >= 0) return setProblem(missing)
     const today = dayOf(data, day)
     const old: Data = { ...data, days: { ...data.days, [day]: { ...today, sets: [...today.sets.filter((s) => s.exercise !== id), ...before] } } }
-    const was = levelsOf(old)
+    const was = levelsOf(old, getState().today)
     saveSets(id, toSets(list), day)
     if (painful) setPain(hurt ? day : undefined)
     const after = getState().data
-    const now = levelsOf(after)
+    const now = levelsOf(after, getState().today)
     const xp = now.of[main].xp - was.of[main].xp
     const top = list.reduce((a, b) => ((b.kg ?? 0) - (a.kg ?? 0) || b.reps! - a.reps!) > 0 ? b : a)
     const best = isNewBest(after, id, day) && !isNewBest(old, id, day) ? `. New best: ${amountOf(id, { kg: top.kg, reps: top.reps! })}` : ''

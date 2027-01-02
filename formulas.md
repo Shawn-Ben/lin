@@ -1207,3 +1207,21 @@ never: no gear for it, hurt in the last 14 days, twice in one workout
 - A muscle someone wants to build moves up 3 places and gets one more exercise when there is room.
 - A workout has one exercise more than 13.13 gives for the goal (5 or 6), and not that extra one from 6 workouts a week. With 3 sets each that is about 45 minutes: 45 seconds for a set, and the rest time from Settings.
 - More than 20 hard sets a week for a muscle → a note about recovery (3.1). Only 6 days of Push, Pull, Legs gets there, for the shoulders.
+
+### 13.21 Losing XP, and the redemption streak
+
+A game rule, not science: nobody gets weaker on day 8. The muscle levels and the 3D body therefore never drop, only the overall level.
+
+```
+streak to lose     = a goal reached 3 days in a row
+loss               = 50 XP of the overall level after 7 whole days without a goal
+redemption streak  = a goal reached 3 days in a row after that → half of it comes back
+```
+
+- It costs 50 XP once, however long the break is. There is nothing more to lose until there is a new streak of 3 days.
+- One goal within those 7 days is enough to keep everything. The app warns on day 6 and day 7, and sends a notification on the evening of day 6.
+- Any goal counts, such as water, steps or sleep. Nobody has to train, and it never depends on eating less.
+- Never more than someone has. Half of an odd number is rounded up.
+- Nothing is saved for it. It follows from the days that were logged, so fixing an earlier day also fixes the XP.
+- Days before 3 January 2027, when this came out, never count as missed.
+- People who told the app that a doctor should set their goals don't lose XP, the same as with the streak warning.

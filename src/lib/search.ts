@@ -29,7 +29,7 @@ const SETTINGS: { view: 'menu' | 'name' | SettingsView; name: string; words: str
   { view: 'name', name: 'Your name', words: 'change username', account: true },
   { view: 'settings', name: 'Settings', words: 'dark light mode automatic saturday weigh in sync' },
   { view: 'theme', name: 'Theme maker', words: 'dark light mode look style font color background preset' },
-  { view: 'reminders', name: 'Reminders', words: 'notifications alarm remind me streak warning', account: true },
+  { view: 'reminders', name: 'Reminders', words: 'notifications alarm remind me streak xp warning', account: true },
   { view: 'rest', name: 'Rest timer', words: 'seconds between sets pause' },
   { view: 'bukas', name: 'Bukas', words: 'doo tasks calendar schedule', account: true },
   { view: 'blocked', name: 'Blocked people', words: 'unblock', account: true },

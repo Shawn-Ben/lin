@@ -112,6 +112,7 @@ export type Data = {
   streakTime: string // "20:00"
   recapRemind: boolean // a notification on Sunday evening, when there is a week to look back on
   cheerRemind: boolean // a notification when a friend cheers you on
+  xpRemind: boolean // a notification the day before the last day to keep your XP
 }
 
 const EMPTY_DAY: Day = { kcal: 0, protein: 0, foods: [], water: 0, steps: 0, workout: 0, sleep: 0, weight: null, sets: [], closed: [] }
@@ -175,6 +176,7 @@ export function emptyData(): Data {
     streakTime: '20:00',
     recapRemind: true,
     cheerRemind: true,
+    xpRemind: true,
   }
 }
 

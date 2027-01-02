@@ -166,7 +166,7 @@ function Compare({ data, today, onDone, onAnswers }: Props & { onDone: () => voi
 }
 
 function Then({ data, at, back, today, name, current = false }: { data: Data; at: WeighIn; back: boolean; today: DateKey; name: string; current?: boolean }) {
-  const levels = useMemo(() => levelsOf(data, current ? undefined : at.day), [data, at.day, current])
+  const levels = useMemo(() => levelsOf(data, current ? today : at.day), [data, at.day, current, today])
   return (
     <figure>
       <div className="compare-stage">

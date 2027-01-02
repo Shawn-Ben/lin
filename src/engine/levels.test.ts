@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { MUSCLES } from './exercises.ts'
-import { heatOf, levelOf, overall, RANKS, xpFrom, xpToReach } from './levels.ts'
+import { heatOf, levelOf, overallXp, RANKS, xpFrom, xpToReach } from './levels.ts'
 import type { LoggedSet } from './volume.ts'
 
 const bench: LoggedSet = { main: 'chest', helpers: ['triceps', 'shoulders'], rpe: 8 }
@@ -35,7 +35,7 @@ test('levels and XP agree both ways, and every level costs something', () => {
 test('overall is the average, and the glow only grows', () => {
   const xp = xpFrom([])
   xp.chest = 1000
-  expect(overall(xp)).toEqual(levelOf(100))
+  expect(levelOf(overallXp(xp))).toEqual(levelOf(100))
   expect(heatOf(levelOf(0))).toBe(0)
   const glow = Array.from({ length: 60 }, (_, i) => heatOf(levelOf(10 + i * 400)))
   expect(glow).toEqual(glow.toSorted((a, b) => a - b))

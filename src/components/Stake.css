@@ -1,0 +1,66 @@
+/* The warning: glows from below like the weigh-in card, with the XP in dots */
+.stake {
+  margin: 0 var(--gutter);
+}
+.stake-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(to top, var(--e3) 0, var(--e4) 34%, var(--e5) 75%, var(--e6));
+  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--rim) 18%, transparent), color-mix(in srgb, var(--gleam) 14%, transparent));
+}
+.stake-card h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.03em * var(--tight));
+  line-height: 1.2;
+}
+.stake-card p {
+  margin-top: 4px;
+  color: var(--on-ember);
+  text-wrap: pretty;
+}
+.stake-card .dots {
+  flex: none;
+  height: 44px;
+}
+
+/* Three flames to light, inside the level card */
+.redeem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 14px 0;
+  border-block: 1px solid var(--hair-soft);
+}
+.redeem h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: calc(-0.015em * var(--tight));
+}
+.redeem-flames {
+  display: flex;
+  gap: 4px;
+  color: var(--faint);
+}
+.redeem-flames span:not(.sr-only) {
+  display: grid;
+}
+.redeem-flames .on {
+  color: var(--ember);
+}
+.redeem > :last-child {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+.redeem b {
+  color: var(--ink);
+  font-weight: 600;
+}

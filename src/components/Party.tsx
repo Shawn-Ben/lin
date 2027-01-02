@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { DateKey } from '../lib/dates.ts'
 import { calm } from '../lib/motion.ts'
+import { stakeFor } from '../lib/progress.ts'
+import { IN_A_ROW } from '../lib/stake.ts'
 import { isClosed, setData, streakOf, type Data } from '../lib/store.ts'
 import { useModal } from '../lib/useModal.ts'
 import { Dots } from './Dots.tsx'
@@ -32,6 +34,9 @@ const SPARKS = Array.from({ length: 22 }, (_, i) => {
 function Card({ data, today, onClose }: { data: Data; today: DateKey; onClose: () => void }) {
   const [count, setCount] = useState(0)
   const streak = streakOf(data, today)
+  const { redeem, losses } = stakeFor(data, today)
+  const won = losses.find((l) => l.wonBack === today)
+  const left = redeem ? IN_A_ROW - redeem.done : 0
   // Starts at yesterday's number so the dots visibly change to the new one
   useEffect(() => {
     const timer = setTimeout(() => setCount(streak), 380)
@@ -44,7 +49,13 @@ function Card({ data, today, onClose }: { data: Data; today: DateKey; onClose: (
         <Dots text={String(count || Math.max(0, streak - 1))} />
       </div>
       <h2 id="party-title">{streak === 1 ? 'Your streak starts today' : `${streak} days in a row`}</h2>
-      <p>You finished a goal, so today counts. One goal tomorrow keeps it going.</p>
+      <p>
+        {won
+          ? `Redemption streak done: ${won.back} XP are back.`
+          : redeem
+            ? `You finished a goal, so today counts. ${left} more ${left === 1 ? 'day' : 'days'} in a row and ${redeem.loss.back} XP come back.`
+            : 'You finished a goal, so today counts. One goal tomorrow keeps it going.'}
+      </p>
       <WeekFlames data={data} today={today} />
     </PartyBox>
   )

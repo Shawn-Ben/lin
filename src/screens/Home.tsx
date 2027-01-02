@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { FeelCard, type FeelTask } from '../components/Feel.tsx'
 import { Goals } from '../components/Goals.tsx'
 import { RecapCard } from '../components/Recap.tsx'
+import { AtStake } from '../components/Stake.tsx'
 import { Streak } from '../components/Streak.tsx'
 import type { DateKey } from '../lib/dates.ts'
 import { recapDue } from '../lib/recap.ts'
@@ -39,6 +40,7 @@ export function Home({ data, today, editing, onEdit, onOpen, onLog, onWeigh, onF
   ]
   return (
     <>
+      {!editing && <AtStake data={data} today={today} />}
       {!editing && <WeighInCard data={data} today={today} onWeigh={onWeigh} />}
       {!editing && <GoalFixed data={data} />}
       <Pieces page="home" pieces={pieces} data={data} editing={editing} onEdit={onEdit} />

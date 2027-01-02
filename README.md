@@ -32,7 +32,7 @@ Without any keys the app opens in "look around" mode with sample data. What you 
 | `src/lib` | Saved data, syncing between devices, login, dates, photo sending, the connection to Bukas |
 | `supabase/functions/read-food` | Runs on Supabase. Sends a food photo, or typed food names, to Gemini and returns the answer. |
 | `supabase/functions/ask` | Runs on Supabase. Sends a question, or the ingredients someone has at home, to Gemini and returns the answer or the recipes. |
-| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in, the streak warning, the weekly recap and cheers from friends. |
+| `supabase/functions/remind` | Runs on Supabase whenever a reminder is due. Sends your own reminders, the Saturday weigh-in, the streak warning, the XP warning, the weekly recap and cheers from friends. |
 | `supabase/functions/food-lookup` | Runs on Supabase. Looks up a barcode in Open Food Facts and keeps a copy, so the next person gets it faster. |
 | `supabase/functions/food-search` | Runs on Supabase. Searches Open Food Facts and USDA FoodData Central by name, and keeps a copy of the answers. |
 | `supabase/migrations` | The database: names, photos, friends, cheers, blocking, the Food Bank, scanned products, online searches, synced logs, reminders, how many AI questions someone asked today, and deleting an account |
@@ -82,6 +82,7 @@ Levels are worked out from the sets that were logged, so nothing extra is saved.
 
 - `RANKS` is the list of ranks and the level each one starts at.
 - `HARD` and `EASY` are the XP for one set. Helping muscles get half.
+- A week without a goal takes 50 XP off the overall level, and 3 days in a row win half of it back. That is in `src/lib/stake.ts`. The notification on day 6 uses the same rules in the newest `due_now()` in `supabase/migrations`, so change both.
 - `xpToReach` decides how slow it is. Now it takes about a year of 10 hard sets a week per muscle to reach Gold.
 
 The body is made by two scripts, not by hand. To change it:

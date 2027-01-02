@@ -30,7 +30,7 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
     </li>
   )
   const rows = alarms.map((a) => ({ time: a.time, row: row(a) }))
-  // The ones that Lin has by itself. People whose doctor should set their goals don't get the first two, and the database checks that too.
+  // The ones that Lin has by itself. People whose doctor should set their goals only get the recap, and the database checks that too.
   if (usesWeight(data) && data.weighAsk)
     rows.push({
       time: WEIGH,
@@ -56,6 +56,20 @@ export function Reminders({ data, onOpen, onStreak }: { data: Data; onOpen: (ala
             <small>Only when your streak is about to end</small>
           </button>
           <Toggle name="Streak warning" on={data.streakRemind} onChange={(streakRemind) => undoable(`Streak warning is ${streakRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, streakRemind })), { steps: 'streakRemind' })} />
+        </li>
+      ),
+    })
+  if (usesWeight(data))
+    rows.push({
+      time: data.streakTime,
+      row: (
+        <li key="xp" className={data.xpRemind ? 'alarm' : 'alarm off'}>
+          <div className="alarm-open">
+            <strong>{clock(data.streakTime)}</strong>
+            <b>XP warning</b>
+            <small>A day before a week without a goal costs you XP</small>
+          </div>
+          <Toggle name="XP warning" on={data.xpRemind} onChange={(xpRemind) => undoable(`XP warning is ${xpRemind ? 'on' : 'off'}`, () => setData((d) => ({ ...d, xpRemind })), { steps: 'xpRemind' })} />
         </li>
       ),
     })

@@ -11,7 +11,7 @@ export type Flat = Record<string, unknown>
 
 const NUMBERS = ['water', 'steps', 'sleep', 'weight'] as const
 const TOTALS = ['kcal', 'protein'] as const
-const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime', 'recapRemind', 'cheerRemind', 'atHome', 'glass', 'pages', 'askNumbers', 'split'] as const
+const SETTINGS = ['layout', 'streakView', 'caloriesAs', 'celebrated', 'answers', 'figure', 'trainDays', 'weighSkip', 'weighAsk', 'weighRemind', 'gear', 'meals', 'bedtime', 'tuned', 'auto', 'diabetes', 'eatingAsked', 'schedule', 'rest', 'streakRemind', 'streakTime', 'recapRemind', 'cheerRemind', 'xpRemind', 'atHome', 'glass', 'pages', 'askNumbers', 'split'] as const
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 const round = (n: number) => Math.round(n * 10) / 10

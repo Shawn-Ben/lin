@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Plus } from '../components/Icons.tsx'
+import { AtStake } from '../components/Stake.tsx'
 import { CARDIO, describe, hours } from '../lib/cardio.ts'
 import { addDays, type DateKey } from '../lib/dates.ts'
 import { exerciseOf } from '../lib/exercises.ts'
@@ -139,6 +140,7 @@ export function Workout({ data, today, editing, onEdit, onLog, onExercise, onRan
 
   return (
     <>
+      {!editing && <AtStake data={data} today={today} />}
       {!editing && <WeighInCard data={data} today={today} onWeigh={() => onWeigh('log')} />}
       <Pieces page="workout" pieces={[...pieces, ...otherCards(pieces, cards, weight ? [] : ['weight'])]} data={data} editing={editing} onEdit={onEdit} />
       <RoutineSheet task={routine} data={data} onClose={() => setRoutine(null)} />

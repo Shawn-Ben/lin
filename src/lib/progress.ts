@@ -1,24 +1,37 @@
 import { MUSCLES, type Muscle } from '../engine/exercises.ts'
-import { heatOf, levelOf, overall, xpFrom, type Level } from '../engine/levels.ts'
+import { heatOf, levelOf, overallXp, xpFrom, type Level, type Xp } from '../engine/levels.ts'
 import { bmi, type Sex } from '../engine/plan.ts'
 import { HARD_SET_MIN_RPE } from '../engine/volume.ts'
 import type { Answers } from './answers.ts'
 import { addDays, fromKey, weekday, weekOf, type DateKey } from './dates.ts'
-import { dayOf, isWorkout, latestWeight, type Data, type DoneSet } from './store.ts'
+import { stakeOf, type Stake } from './stake.ts'
+import { dayOf, isClosed, isWorkout, latestWeight, type Data, type DoneSet } from './store.ts'
 
 export type Levels = { overall: Level; of: Record<Muscle, Level>; heat: number[] }
 
-// Levels come from the sets that were logged, so fixing or removing an exercise fixes the levels too
-export function levelsOf(data: Data, until?: DateKey): Levels {
+function xpOn(data: Data, until: DateKey): Xp {
   const weeks = new Map<DateKey, DoneSet[]>()
   for (const [day, { sets }] of Object.entries(data.days)) {
-    if (!sets.length || (until && day > until)) continue
+    if (!sets.length || day > until) continue
     const monday = addDays(day, -weekday(day))
     weeks.set(monday, [...(weeks.get(monday) ?? []), ...sets])
   }
-  const xp = xpFrom([...weeks.values()])
+  return xpFrom([...weeks.values()])
+}
+
+// XP lost after a week away, and what can be won back. Not for people whose doctor should set their goals.
+export function stakeFor(data: Data, today: DateKey): Stake {
+  if (!usesWeight(data)) return { losses: [], gone: 0, redeem: null, risk: null }
+  const closed = Object.keys(data.days).filter((d) => d <= today && isClosed(data, d)).sort()
+  return stakeOf(closed, today, (day) => overallXp(xpOn(data, day)))
+}
+
+// How it is today, or was at the end of an earlier day.
+// Levels come from the sets that were logged, so fixing or removing an exercise fixes the levels too.
+export function levelsOf(data: Data, day: DateKey): Levels {
+  const xp = xpOn(data, day)
   const of = Object.fromEntries(MUSCLES.map((m) => [m, levelOf(xp[m])])) as Record<Muscle, Level>
-  return { overall: overall(xp), of, heat: MUSCLES.map((m) => heatOf(of[m])) }
+  return { overall: levelOf(Math.max(0, overallXp(xp) - stakeFor(data, day).gone)), of, heat: MUSCLES.map((m) => heatOf(of[m])) }
 }
 
 // Days since each muscle last did a hard set, as the main muscle or as a helper. null = never

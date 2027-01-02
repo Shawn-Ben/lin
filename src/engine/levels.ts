@@ -71,7 +71,7 @@ export function levelOf(xp: number): Level {
 }
 
 // Your overall level is the average of all muscles, so training everything counts most
-export const overall = (xp: Xp): Level => levelOf(MUSCLES.reduce((sum, m) => sum + xp[m], 0) / MUSCLES.length)
+export const overallXp = (xp: Xp): number => MUSCLES.reduce((sum, m) => sum + xp[m], 0) / MUSCLES.length
 
 // How brightly a muscle glows on the body: 0 = never trained, a dull ember for beginners, white-hot from Titanium on
 export function heatOf({ level, rank, xp }: Level): number {
